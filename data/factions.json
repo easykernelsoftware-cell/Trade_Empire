@@ -13,7 +13,16 @@
 			"first_route": [
 				"guangzhou",
 				"xiamen"
-			]
+			],
+			"effects": {
+				"premium_cut": {
+					"goods": [
+						"silk",
+						"porcelain"
+					],
+					"bp": 500
+				}
+			}
 		},
 		{
 			"id": "joseon",
@@ -27,7 +36,19 @@
 			"first_route": [
 				"busan",
 				"izuhara"
-			]
+			],
+			"effects": {
+				"premium_cut": {
+					"goods": [
+						"ginseng"
+					],
+					"bp": 500
+				},
+				"speed": {
+					"region": "east_asia",
+					"mult": 1.1
+				}
+			}
 		},
 		{
 			"id": "japan",
@@ -41,7 +62,16 @@
 			"first_route": [
 				"nagasaki",
 				"hirado"
-			]
+			],
+			"effects": {
+				"premium_cut": {
+					"goods": [
+						"silver",
+						"copper"
+					],
+					"bp": 500
+				}
+			}
 		}
 	]
 }

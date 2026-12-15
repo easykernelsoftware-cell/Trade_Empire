@@ -1,0 +1,106 @@
+{
+	"version": 1,
+	"note": "M2 draft (design.md §6.1): 10 slice goods. base = 기본가 G/unit, decay = value loss per sea day (fraction). Tuned by tools/econ_sim.gd.",
+	"goods": [
+		{
+			"id": "ginseng",
+			"name": {
+				"en": "Ginseng",
+				"ko": "인삼"
+			},
+			"grade": "rare",
+			"base": 180,
+			"decay": 0.0
+		},
+		{
+			"id": "rice",
+			"name": {
+				"en": "Rice",
+				"ko": "쌀"
+			},
+			"grade": "common",
+			"base": 12,
+			"decay": 0.001
+		},
+		{
+			"id": "silver",
+			"name": {
+				"en": "Silver",
+				"ko": "은"
+			},
+			"grade": "fine",
+			"base": 120,
+			"decay": 0.0
+		},
+		{
+			"id": "copper",
+			"name": {
+				"en": "Copper",
+				"ko": "구리"
+			},
+			"grade": "common",
+			"base": 40,
+			"decay": 0.0
+		},
+		{
+			"id": "lacquerware",
+			"name": {
+				"en": "Lacquerware",
+				"ko": "칠기"
+			},
+			"grade": "fine",
+			"base": 150,
+			"decay": 0.0
+		},
+		{
+			"id": "raw_silk",
+			"name": {
+				"en": "Raw silk",
+				"ko": "생사"
+			},
+			"grade": "fine",
+			"base": 90,
+			"decay": 0.0
+		},
+		{
+			"id": "silk",
+			"name": {
+				"en": "Silk",
+				"ko": "비단"
+			},
+			"grade": "fine",
+			"base": 160,
+			"decay": 0.0
+		},
+		{
+			"id": "porcelain",
+			"name": {
+				"en": "Porcelain",
+				"ko": "도자기"
+			},
+			"grade": "fine",
+			"base": 110,
+			"decay": 0.0
+		},
+		{
+			"id": "ginger",
+			"name": {
+				"en": "Ginger",
+				"ko": "생강"
+			},
+			"grade": "common",
+			"base": 30,
+			"decay": 0.0
+		},
+		{
+			"id": "tea",
+			"name": {
+				"en": "Tea",
+				"ko": "차"
+			},
+			"grade": "common",
+			"base": 60,
+			"decay": 0.005
+		}
+	]
+}

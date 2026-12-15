@@ -42,7 +42,28 @@
 				"copper"
 			],
 			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
-			"note": "1602년 스냅샷: 일본 본토와 교역 제한, 쓰시마와는 제한 운송 의뢰만 (design.md §6.2, §7.3)"
+			"note": "1602년 스냅샷: 일본 본토와 교역 제한, 쓰시마와는 제한 운송 의뢰만 (design.md §6.2, §7.3)",
+			"reexport": [],
+			"market": {
+				"ginseng": {
+					"factor": 0.62,
+					"target": 40
+				},
+				"rice": {
+					"factor": 0.68,
+					"target": 80
+				},
+				"silver": {
+					"factor": 1.22,
+					"target": 30
+				},
+				"copper": {
+					"factor": 1.2,
+					"target": 40
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.05
 		},
 		{
 			"port_id": "izuhara",
@@ -65,7 +86,7 @@
 			"controller": null,
 			"access": {
 				"ming": "deny",
-				"joseon": "permit",
+				"joseon": "contract",
 				"japan": "allow"
 			},
 			"depth": "shallow",
@@ -84,7 +105,30 @@
 				"copper"
 			],
 			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
-			"note": "조선 세력은 사절 교역을 바탕으로 각색한 제한 운송 의뢰만 가능(각색)"
+			"note": "조선 세력은 사절 교역을 바탕으로 각색한 제한 운송 의뢰만 가능(각색)",
+			"reexport": [
+				"silver"
+			],
+			"market": {
+				"ginseng": {
+					"factor": 1.3,
+					"target": 25
+				},
+				"rice": {
+					"factor": 1.2,
+					"target": 40
+				},
+				"silver": {
+					"factor": 1.0,
+					"target": 30
+				},
+				"copper": {
+					"factor": 0.7,
+					"target": 50
+				}
+			},
+			"half_life_days": 8,
+			"daily_var": 0.06
 		},
 		{
 			"port_id": "nagasaki",
@@ -130,7 +174,36 @@
 				"silk",
 				"porcelain"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"reexport": [],
+			"market": {
+				"silver": {
+					"factor": 0.66,
+					"target": 60
+				},
+				"copper": {
+					"factor": 0.68,
+					"target": 60
+				},
+				"lacquerware": {
+					"factor": 0.65,
+					"target": 40
+				},
+				"raw_silk": {
+					"factor": 1.3,
+					"target": 40
+				},
+				"silk": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"porcelain": {
+					"factor": 1.28,
+					"target": 30
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.06
 		},
 		{
 			"port_id": "hirado",
@@ -158,9 +231,7 @@
 			},
 			"depth": "shallow",
 			"size": 3,
-			"produces": [
-				"silver"
-			],
+			"produces": [],
 			"demands": [
 				"silver",
 				"copper",
@@ -173,7 +244,30 @@
 				"lacquerware"
 			],
 			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
-			"note": "중국 생사는 명 민간 상인의 재수출(reexport)"
+			"note": "중국 생사는 명 민간 상인의 재수출(reexport, 항구계수 1.00)",
+			"reexport": [
+				"raw_silk"
+			],
+			"market": {
+				"raw_silk": {
+					"factor": 1.0,
+					"target": 40
+				},
+				"silver": {
+					"factor": 1.2,
+					"target": 30
+				},
+				"copper": {
+					"factor": 1.2,
+					"target": 30
+				},
+				"lacquerware": {
+					"factor": 1.2,
+					"target": 25
+				}
+			},
+			"half_life_days": 8,
+			"daily_var": 0.07
 		},
 		{
 			"port_id": "hakata",
@@ -214,7 +308,28 @@
 				"porcelain",
 				"rice"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"reexport": [],
+			"market": {
+				"copper": {
+					"factor": 0.7,
+					"target": 50
+				},
+				"raw_silk": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"porcelain": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"rice": {
+					"factor": 1.0,
+					"target": 50
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
 		},
 		{
 			"port_id": "sakai",
@@ -248,7 +363,8 @@
 			"demands": [
 				"raw_silk",
 				"silk",
-				"porcelain"
+				"porcelain",
+				"copper"
 			],
 			"trades": [
 				"lacquerware",
@@ -257,7 +373,32 @@
 				"porcelain",
 				"copper"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"reexport": [],
+			"market": {
+				"lacquerware": {
+					"factor": 0.65,
+					"target": 50
+				},
+				"raw_silk": {
+					"factor": 1.45,
+					"target": 40
+				},
+				"silk": {
+					"factor": 1.45,
+					"target": 30
+				},
+				"porcelain": {
+					"factor": 1.4,
+					"target": 30
+				},
+				"copper": {
+					"factor": 1.2,
+					"target": 40
+				}
+			},
+			"half_life_days": 14,
+			"daily_var": 0.06
 		},
 		{
 			"port_id": "kagoshima",
@@ -297,7 +438,24 @@
 				"raw_silk",
 				"porcelain"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"reexport": [],
+			"market": {
+				"rice": {
+					"factor": 0.66,
+					"target": 60
+				},
+				"raw_silk": {
+					"factor": 1.3,
+					"target": 25
+				},
+				"porcelain": {
+					"factor": 1.3,
+					"target": 25
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.07
 		},
 		{
 			"port_id": "naha",
@@ -329,16 +487,44 @@
 			"demands": [
 				"silk",
 				"porcelain",
-				"silver"
+				"silver",
+				"ginger",
+				"ginseng"
 			],
 			"trades": [
 				"silk",
 				"porcelain",
 				"silver",
-				"ginger"
+				"ginger",
+				"ginseng"
 			],
 			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
-			"note": "중계 무역항. 재수출 위주"
+			"note": "중계 무역항. 재수출 위주",
+			"reexport": [],
+			"market": {
+				"silk": {
+					"factor": 1.2,
+					"target": 30
+				},
+				"porcelain": {
+					"factor": 1.2,
+					"target": 30
+				},
+				"silver": {
+					"factor": 1.2,
+					"target": 30
+				},
+				"ginger": {
+					"factor": 1.2,
+					"target": 30
+				},
+				"ginseng": {
+					"factor": 1.3,
+					"target": 20
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.08
 		},
 		{
 			"port_id": "guangzhou",
@@ -381,7 +567,32 @@
 				"tea",
 				"silver"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"reexport": [],
+			"market": {
+				"porcelain": {
+					"factor": 0.62,
+					"target": 80
+				},
+				"ginger": {
+					"factor": 0.62,
+					"target": 80
+				},
+				"silk": {
+					"factor": 0.7,
+					"target": 60
+				},
+				"tea": {
+					"factor": 1.0,
+					"target": 50
+				},
+				"silver": {
+					"factor": 1.4,
+					"target": 40
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.05
 		},
 		{
 			"port_id": "macau",
@@ -413,9 +624,7 @@
 				"silk",
 				"porcelain"
 			],
-			"demands": [
-				"silver"
-			],
+			"demands": [],
 			"trades": [
 				"silk",
 				"porcelain",
@@ -423,7 +632,30 @@
 				"ginger"
 			],
 			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
-			"note": "명 영토, 포르투갈 거류지"
+			"note": "명 영토, 포르투갈 거류지",
+			"reexport": [
+				"silver"
+			],
+			"market": {
+				"silk": {
+					"factor": 0.7,
+					"target": 50
+				},
+				"porcelain": {
+					"factor": 0.7,
+					"target": 50
+				},
+				"silver": {
+					"factor": 1.0,
+					"target": 40
+				},
+				"ginger": {
+					"factor": 1.0,
+					"target": 40
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
 		},
 		{
 			"port_id": "xiamen",
@@ -465,7 +697,28 @@
 				"silk"
 			],
 			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
-			"note": "1567년 이후 명 민간 해상무역 합법항은 장저우 월항(해징). 정박지 검수 필요"
+			"note": "1567년 이후 명 민간 해상무역 합법항은 장저우 월항(해징). 정박지 검수 필요",
+			"reexport": [],
+			"market": {
+				"tea": {
+					"factor": 0.62,
+					"target": 70
+				},
+				"porcelain": {
+					"factor": 1.2,
+					"target": 40
+				},
+				"ginger": {
+					"factor": 1.2,
+					"target": 40
+				},
+				"silk": {
+					"factor": 1.0,
+					"target": 30
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
 		},
 		{
 			"port_id": "ningbo",
@@ -497,15 +750,42 @@
 				"silk"
 			],
 			"demands": [
-				"silver"
+				"silver",
+				"ginseng"
 			],
 			"trades": [
 				"silk",
 				"tea",
 				"porcelain",
-				"silver"
+				"silver",
+				"ginseng"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"reexport": [],
+			"market": {
+				"silk": {
+					"factor": 0.65,
+					"target": 60
+				},
+				"tea": {
+					"factor": 1.0,
+					"target": 40
+				},
+				"porcelain": {
+					"factor": 1.0,
+					"target": 40
+				},
+				"silver": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"ginseng": {
+					"factor": 1.35,
+					"target": 20
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.05
 		},
 		{
 			"port_id": "shanghai",
@@ -537,7 +817,8 @@
 				"silk"
 			],
 			"demands": [
-				"silver"
+				"silver",
+				"rice"
 			],
 			"trades": [
 				"silk",
@@ -545,7 +826,28 @@
 				"silver",
 				"rice"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"reexport": [],
+			"market": {
+				"silk": {
+					"factor": 0.68,
+					"target": 50
+				},
+				"tea": {
+					"factor": 1.0,
+					"target": 40
+				},
+				"silver": {
+					"factor": 1.28,
+					"target": 30
+				},
+				"rice": {
+					"factor": 1.2,
+					"target": 50
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.06
 		}
 	]
 }

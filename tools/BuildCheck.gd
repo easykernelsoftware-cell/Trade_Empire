@@ -7,6 +7,7 @@ const CHECKS := [
 	"res://tools/checks/check_autoloads.gd",
 	"res://tools/checks/check_globe.gd",
 	"res://tools/checks/check_routes.gd",
+	"res://tools/checks/check_market.gd",
 ]
 
 var _fail := 0
