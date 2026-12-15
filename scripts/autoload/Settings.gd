@@ -18,6 +18,8 @@ const DEFAULTS := {
 	# Economy (design.md §4.1, §5.1, §9.3). Premiums in basis points (1000 = 10 %). Wage / supplies in G per sea day.
 	"economy": {"startGold": 1000, "premiumBp": 1000, "premiumMinBp": 200, "postCutBp": 300,
 		"crewWagePerDay": 1.25, "suppliesPerDay": 2.5, "loadSlowdown": 0.10, "minVoyageSec": 10.0, "portFixedSec": 4.0},
+	# Fleets (design.md §9.3, slice §11.1): fleets the player may own, ships per fleet, ships the shipyards sell.
+	"fleet": {"maxFleets": 2, "maxShipsPerFleet": 5, "shipyard": ["sloop", "caravel", "junk"]},
 	# Game calendar (design.md §4.2-4.4): 1 game day = daySeconds real seconds; offline time counted up to offlineMaxHours.
 	"clock": {"daySeconds": 4.0, "offlineMaxHours": 12.0},
 	# Interstitials: none for the first intervalSeconds of play, then again intervalSeconds after each ad.

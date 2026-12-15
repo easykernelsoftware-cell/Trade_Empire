@@ -25,6 +25,7 @@ var purchased: Dictionary = {}   # one-time product id -> true
 var granted_tokens: Dictionary = {}   # purchase token -> product id, so a replayed purchase is never granted twice
 var ad_elapsed: float = 0.0   # seconds of play since the last interstitial (AdService)
 var world := World.new()   # markets, fleets, voyages, settlement ledger (design.md §4.4): saved in the same file
+var world_epoch: int = 0   # +1 whenever another world replaces this one (load, restore, new game); a rollback keeps it
 var read_only: bool = false   # set by test tools: save() writes nothing
 var fail_next_saves: int = 0   # test tools: the next n save() calls fail as if the disk refused the write
 var _inject_fail: String = ""   # test tools: "final_rename" / "final_rename_no_cleanup" make _save_to fail at the last step
@@ -138,6 +139,7 @@ func apply_dict(d: Dictionary) -> void:
 	granted_tokens = _dict_of(d.get("granted_tokens"))
 	ad_elapsed = maxf(0.0, _float_of(d.get("ad_elapsed"), 0.0))
 	world = World.new()
+	world_epoch += 1
 	if faction != "":
 		if _int_of(d.get("version"), 1) >= 2 and World.validate(d.get("world")) == "":
 			world.from_dict(d["world"])
@@ -153,10 +155,12 @@ func new_game() -> bool:
 	var keep := {"version": SAVE_VERSION, "entitlements": entitlements, "purchased": purchased,
 		"granted_tokens": granted_tokens, "ad_elapsed": ad_elapsed, "generation": generation + 1,
 		"paid_gold": clampi(paid_gold, 0, maxi(0, gold)), "gold": clampi(paid_gold, 0, maxi(0, gold))}
+	var epoch := world_epoch
 	apply_dict(keep)
 	if save():
 		return true
 	apply_dict(before)
+	world_epoch = epoch
 	return false
 
 
@@ -167,11 +171,14 @@ func start_faction(id: String, port_id: String) -> bool:
 	faction = id
 	start_port = port_id
 	gold = Settings.i("economy", "startGold") * 100 + paid_gold
+	var epoch := world_epoch
 	world = World.new()
+	world_epoch += 1
 	world.start(port_id, START_SHIPS, int(Time.get_unix_time_from_system()))
 	if save():
 		return true
 	apply_dict(before)
+	world_epoch = epoch
 	return false
 
 
@@ -215,10 +222,12 @@ func commit(change: Callable) -> bool:
 		push_error("SaveData.commit inside a batch")
 		return false
 	var before := to_dict()
+	var epoch := world_epoch
 	change.call()
 	if save():
 		return true
 	apply_dict(before)
+	world_epoch = epoch   # the same world, rolled back: the fleet selection stays
 	return false
 
 

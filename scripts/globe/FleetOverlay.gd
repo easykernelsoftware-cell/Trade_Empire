@@ -1,11 +1,13 @@
 class_name FleetOverlay
 extends Control
-## The player's fleet over the globe: its route line while at sea and a ship marker at its position (design.md §8.1).
+## The player's fleets over the globe: route lines while at sea and a ship marker at each position (design.md §8.1);
+## the fleet the player controls is drawn in the main colour, the other one (§11.1, two fleets) in OTHER.
 ## Same projection and visibility rule as PortMarkers; drawn every frame while sailing (the fleet moves).
 ## Position at sea = fraction of the voyage time along the route's length (great-circle segments).
 
 const LINE := Color("#F6B23C")
 const SHIP := Color("#E8605A")
+const OTHER := Color("#4A90C8")
 
 var camera: Camera3D
 var globe: Node3D
@@ -24,11 +26,14 @@ func setup(cam: Camera3D, globe_node: Node3D, ctl: GlobeCamera) -> void:
 var _drawn_key := ""
 
 
-## Redraw while sailing (the fleet moves) and once whenever the fleet's state, port or voyage changes (arrival).
+## Redraw while a fleet sails (it moves) and once whenever a fleet's state, port or voyage or the selection changes.
 func _process(_delta: float) -> void:
-	var f := GameState.main_fleet()
-	var key := "" if f.is_empty() else "%s|%s|%s" % [f["state"], f["port"], f.get("voyage", {}).get("id", "")]
-	if key != _drawn_key or (not f.is_empty() and str(f["state"]) == "sailing"):
+	var key := str(GameState.main_fleet().get("id", 0))
+	var moving := false
+	for f in GameState.world().fleets:
+		key += "|%s:%s:%s:%s" % [f["id"], f["state"], f["port"], f.get("voyage", {}).get("id", "")]
+		moving = moving or str(f["state"]) == "sailing"
+	if key != _drawn_key or moving:
 		_drawn_key = key
 		queue_redraw()
 
@@ -65,9 +70,18 @@ func _project(v: Vector3) -> Variant:
 
 
 func _draw() -> void:
-	var f := GameState.main_fleet()
-	if f.is_empty() or camera == null:
+	if camera == null:
 		return
+	var sel := int(GameState.main_fleet().get("id", 0))
+	for f in GameState.world().fleets:
+		if int(f["id"]) != sel:
+			_draw_fleet(f, OTHER)
+	var main := GameState.main_fleet()
+	if not main.is_empty():
+		_draw_fleet(main, SHIP)   # on top
+
+
+func _draw_fleet(f: Dictionary, color: Color) -> void:
 	if str(f["state"]) == "sailing":
 		var v: Dictionary = f["voyage"]
 		var pts := GameData.routes.points(str(v["from"]), str(v["to"]))
@@ -79,9 +93,9 @@ func _draw() -> void:
 			for s in steps + 1:
 				var q: Variant = _project(a.slerp(b, float(s) / steps))
 				if prev != null and q != null:
-					draw_line(prev, q, LINE, 4.0, true)
+					draw_line(prev, q, LINE if color == SHIP else color, 4.0, true)
 				prev = q
 	var pos: Variant = _project(fleet_vec(f, GameState.world().game_seconds))
 	if pos != null:
 		draw_circle(pos, 14.0, Color.WHITE)
-		draw_circle(pos, 10.0, SHIP)
+		draw_circle(pos, 10.0, color)

@@ -16,6 +16,10 @@ extends RefCounted
 
 const LEDGER_MAX := 512   # ids are monotonic and settled voyages are marked, so old ids can drop out
 const STATES := ["docked", "sailing", "waiting"]
+## Loading limits (design.md §9.3 final game: 5 fleets of 5 ships). Fixed, not the settings: a save stays loadable
+## when a release stage allows fewer (Shipyard enforces fleet.maxFleets / maxShipsPerFleet when buying).
+const MAX_FLEETS := 5
+const MAX_SHIPS_PER_FLEET := 5
 
 var game_seconds: float = 0.0
 var clock_unix: int = 0   # wall-clock second up to which real time has been counted into game_seconds
@@ -45,6 +49,16 @@ func start(port_id: String, ships: Array, now_unix: int) -> void:
 	clock_unix = now_unix
 	fleets = [{"id": 1, "ships": ships.duplicate(), "port": port_id, "state": "docked", "cargo": [], "voyage": {}}]
 	next_id = 2
+
+
+## A new fleet of `ships` docked at `port_id` (a ship bought in port, design.md §9.3). Returns its id (ids never reused
+## while the world holds them: one more than the largest).
+func add_fleet(port_id: String, ships: Array) -> int:
+	var id := 1
+	for f in fleets:
+		id = maxi(id, int(f["id"]) + 1)
+	fleets.append({"id": id, "ships": ships.duplicate(), "port": port_id, "state": "docked", "cargo": [], "voyage": {}})
+	return id
 
 
 func fleet(id: int) -> Dictionary:
@@ -287,6 +301,8 @@ static func validate(d: Variant) -> String:
 	for s in d["ledger"]:
 		if typeof(s) != TYPE_STRING:
 			return "bad ledger id"
+	if d["fleets"].size() > MAX_FLEETS:
+		return "too many fleets"
 	var ids := {}
 	var voyages := {}
 	for f in d["fleets"]:
@@ -317,6 +333,8 @@ static func _is_num(v: Variant) -> bool:
 static func _bad_fleet(f: Variant, next_id_: float) -> String:
 	if typeof(f) != TYPE_DICTIONARY or not _is_num(f.get("id")) or typeof(f.get("ships")) != TYPE_ARRAY or f["ships"].is_empty():
 		return "bad fleet"
+	if f["ships"].size() > MAX_SHIPS_PER_FLEET:
+		return "too many ships in a fleet"
 	for s in f["ships"]:
 		if GameData.ship(str(s)).is_empty():
 			return "unknown ship type"

@@ -47,6 +47,13 @@ func _ready() -> void:
 
 
 static func line(e: Dictionary) -> String:
+	var text := _event_text(e)
+	if GameState.world().fleets.size() > 1 and e.has("fleet"):
+		return TranslationServer.translate("Fleet %d: %s") % [int(e["fleet"]), text]
+	return text
+
+
+static func _event_text(e: Dictionary) -> String:
 	var port := GameData.port_name(str(e.get("port", "")))
 	match str(e.get("kind", "")):
 		"arrival":

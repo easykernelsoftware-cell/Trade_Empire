@@ -2,8 +2,9 @@ class_name PortPanel
 extends Control
 ## Port screen (M2 minimum, no new art): the market of the port the fleet is docked in (buy / sell with a quantity
 ## slider and a live preview of total, average unit price and the price after the trade, design.md §5.2), or the
-## departure plan to this port (distance, time, cost, or why it is not possible, §8.2). Every action goes through
-## GameState, which saves before the panel shows the result.
+## departure plan to this port (distance, time, cost, or why it is not possible, §8.2). In port a second tab is the
+## shipyard (§9.1, M3). With two fleets (§11.1) a row of fleet buttons picks the fleet the screen is for. Every action
+## goes through GameState, which saves before the panel shows the result.
 
 signal closed
 
@@ -16,6 +17,7 @@ const REASONS := {
 	"denied": "This port refuses your ships", "permit_needed": "Needs a trade licence (coming soon)", "too_deep": "Your ship draws too much water",
 	"inactive": "Closed to shipping", "no_route": "No sea route", "same_port": "Already here", "closed": "Port closed",
 	"bad_qty": "Choose a quantity", "market_full": "The market cannot take more",
+	"not_for_sale": "Not sold here", "no_fleet_here": "Your fleet must be in this port", "fleet_full": "Every fleet is full",
 }
 
 var port_id := ""
@@ -30,6 +32,7 @@ var _shown_day := -1   # game day the prices on screen are for; a new day refres
 var _shown_total := -1   # cents of the preview on screen; confirm refuses if the real total differs
 var _rows := {}   # good id -> its row button (text refreshed on a new day)
 var _eta_label: Label
+var _tab := "market"   # in port: "market" or "shipyard"
 
 
 func _ready() -> void:
@@ -45,9 +48,10 @@ func _ready() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 	_vb = VBoxContainer.new()
-	_vb.add_theme_constant_override("separation", 8)
+	_vb.add_theme_constant_override("separation", 6)
 	panel.add_child(_vb)
 	GameState.changed.connect(_rebuild)
+	GameState.fleet_selected.connect(_rebuild)
 	_rebuild()
 
 
@@ -74,6 +78,10 @@ func _refresh_prices() -> void:
 func open(id: String) -> void:
 	port_id = id
 	_good = ""
+	_tab = "market"
+	var here := Shipyard.docked_fleets(GameState.world(), id)
+	if not here.is_empty() and not int(GameState.main_fleet().get("id", 0)) in here:
+		GameState.select_fleet(int(here[0]))   # the screen of a port is for the fleet lying there
 	if is_inside_tree():
 		_rebuild()
 
@@ -111,17 +119,27 @@ func _rebuild() -> void:
 	var p := GameData.port(port_id)
 	if p.is_empty():
 		return
+	var f := GameState.main_fleet()
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
 	_vb.add_child(head)
 	var title := _label(GameData.port_name(port_id), 44)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
+	if not f.is_empty():
+		_build_tabs(f, head)
 	var x := _button("X", Color.WHITE, Vector2(72, 72))
 	x.pressed.connect(close)
 	head.add_child(x)
 	var lang := "ko" if TranslationServer.get_locale().begins_with("ko") else "en"
-	_vb.add_child(_label(tr("1602: %s") % str(p["name_1602"][lang]), 22))
-	var f := GameState.main_fleet()
+	var sub := HBoxContainer.new()
+	sub.add_theme_constant_override("separation", 10)
+	_vb.add_child(sub)
+	var old := _label(tr("1602: %s") % str(p["name_1602"][lang]), 22)
+	old.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.add_child(old)
+	if not f.is_empty():
+		_build_fleet_buttons(f, sub)
 	_message = _label("", 24)
 	_message.add_theme_color_override("font_color", Color("#B0413E"))
 	if f.is_empty():
@@ -131,12 +149,71 @@ func _rebuild() -> void:
 		_eta_label = _label(_eta_text(f), 28)
 		_vb.add_child(_eta_label)
 	elif str(f["port"]) == port_id and state == "docked":
-		_build_market(f)
+		if _tab == "shipyard":
+			_build_shipyard(f)
+		else:
+			_build_market(f)
 	elif str(f["port"]) == port_id:
 		_vb.add_child(_label(tr("Waiting outside: the port is closed"), 28))
 	else:
 		_build_departure()
 	_vb.add_child(_message)
+
+
+## Market / Shipyard tabs in the title row, when the fleet lies in this port.
+func _build_tabs(f: Dictionary, row: HBoxContainer) -> void:
+	if not (str(f["state"]) == "docked" and str(f["port"]) == port_id):
+		return
+	for t in [["market", "Market"], ["shipyard", "Shipyard"]]:
+		var b := _button(tr(t[1]), Hud.C_SELECTED if _tab == t[0] else Color.WHITE, Vector2(150, 64))
+		b.add_theme_font_size_override("font_size", 26)
+		b.pressed.connect(func() -> void:
+			_tab = t[0]
+			_rebuild())
+		row.add_child(b)
+
+
+## With two fleets (design.md §11.1): a small button per fleet next to the 1602 name, the selected one highlighted.
+func _build_fleet_buttons(f: Dictionary, row: HBoxContainer) -> void:
+	var w := GameState.world()
+	if w.fleets.size() < 2:
+		return
+	for fl in w.fleets:
+		var id := int(fl["id"])
+		var b := _button(tr("Fleet %d") % id, Hud.C_SELECTED if id == int(f["id"]) else Color.WHITE, Vector2(130, 48))
+		b.add_theme_font_size_override("font_size", 22)
+		b.pressed.connect(func() -> void: GameState.select_fleet(id))
+		row.add_child(b)
+
+
+## Shipyard (design.md §9.1): every ship on sale with its numbers, its price and where it would go.
+func _build_shipyard(f: Dictionary) -> void:
+	var names := []
+	for s in f["ships"]:
+		names.append(GameData.ship_name(str(s)))
+	_vb.add_child(_label(tr("Gold %s   Fleet %d: %s") % [gold_text_exact(SaveData.gold), int(f["id"]), ", ".join(names)], 26))
+	var gen := _gen
+	for sid in Shipyard.catalog():
+		var sh := GameData.ship(sid)
+		var p := Shipyard.plan(GameState.world(), SaveData.faction, SaveData.gold, port_id, sid, int(f["id"]))
+		var where := ""
+		if p["ok"]:
+			where = tr("new fleet") if int(p["fleet"]) == 0 else tr("joins fleet %d") % int(p["fleet"])
+		else:
+			where = reason_text(str(p["reason"]))
+		_vb.add_child(_label("%s   %s" % [GameData.ship_name(sid), tr("hold %d, %.1f kn, hull %d, cannons %d, crew %d") % [int(sh["cargo"]),
+			float(sh["speed"]), int(sh["hull"]), int(sh["cannons"]), int(sh["crew"])]], 26))
+		var b := _button("%s   %s" % [gold_text_exact(int(p["price"])), where], Hud.C_PLUS if p["ok"] else Color.WHITE, Vector2(0, 64))
+		b.add_theme_font_size_override("font_size", 26)
+		b.disabled = not p["ok"]
+		b.pressed.connect(func() -> void:
+			if gen != _gen:
+				return   # a press from an older build of this panel
+			var r := GameState.buy_ship(sid, port_id)
+			if not r.get("ok", false):
+				_rebuild()
+				_message.text = reason_text(str(r.get("reason", ""))))
+		_vb.add_child(b)
 
 
 func _eta_text(f: Dictionary) -> String:

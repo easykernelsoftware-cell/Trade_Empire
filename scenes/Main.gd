@@ -59,6 +59,10 @@ func _connect() -> void:
 	hud.zoom_out_pressed.connect(func() -> void: cam_ctl.zoom_by(1.0 / Settings.f("camera", "zoomStep")))
 	hud.locate_pressed.connect(locate)
 	hud.settings_pressed.connect(_open_settings)
+	hud.menu_pressed.connect(func(id: String) -> void:
+		if id == "fleet":   # two fleets (design.md §11.1): switch to the other one and show it
+			GameState.cycle_fleet()
+			locate())
 	markers.port_tapped.connect(open_port)
 	GameState.changed.connect(hud.update_gold)
 	GameState.inbox_ready.connect(show_summary)

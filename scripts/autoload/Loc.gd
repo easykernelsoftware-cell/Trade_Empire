@@ -92,6 +92,16 @@ const T := {
 	"Keeping this device replaces the cloud save.": "이 기기를 남기면 클라우드 저장이 바뀝니다.",
 	"Use cloud save": "클라우드 저장 사용",
 	"Keep this device": "이 기기 저장 유지",
+	"Shipyard": "조선소",
+	"Fleet %d": "함대 %d",
+	"Fleet %d: %s": "함대 %d: %s",
+	"Gold %s   Fleet %d: %s": "금 %s   함대 %d: %s",
+	"new fleet": "새 함대",
+	"joins fleet %d": "함대 %d에 합류",
+	"hold %d, %.1f kn, hull %d, cannons %d, crew %d": "적재 %d, %.1f노트, 내구 %d, 대포 %d, 선원 %d",
+	"Not sold here": "여기서 팔지 않음",
+	"Your fleet must be in this port": "내 함대가 이 항구에 있어야 합니다",
+	"Every fleet is full": "모든 함대가 가득 찼습니다",
 }
 
 var lang: String = "ko"

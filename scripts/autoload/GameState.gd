@@ -10,7 +10,10 @@ extends Node
 signal changed   # gold, cargo, fleets or markets changed (after a successful save)
 signal inbox_ready   # World.inbox has events the player has not seen (return summary)
 signal save_failed
+signal fleet_selected   # the player switched the fleet they control (UI only, nothing saved)
 
+var selected_fleet := 0   # id of the fleet the player controls; 0 or a missing id = the first fleet
+var _selected_epoch := -1   # SaveData.world_epoch `selected_fleet` was chosen in: a new game or a restore forgets it
 var _pending_fail := false
 var _resume_pending := false   # a resume whose save failed: retried (same wall-clock base) before any normal tick
 const MAX_FRAME_DELTA := 1.0   # a long frame (e.g. the first one after the OS resumes us) is never counted twice
@@ -90,9 +93,48 @@ func _event_due(w: World, delta: float) -> bool:
 	return false
 
 
-## Fleet the player controls in the slice (one fleet, design.md §11.1).
+## The fleet the player is controlling (design.md §11.1 slice: up to two fleets): the selected one, else the first.
+## The selection is not saved: a new launch starts on the first fleet.
 func main_fleet() -> Dictionary:
+	var f := world().fleet(selected_fleet) if _selected_epoch == SaveData.world_epoch else {}
+	if not f.is_empty():
+		return f
 	return world().fleets[0] if not world().fleets.is_empty() else {}
+
+
+func select_fleet(id: int) -> void:
+	if world().fleet(id).is_empty() or (id == selected_fleet and _selected_epoch == SaveData.world_epoch):
+		return
+	selected_fleet = id
+	_selected_epoch = SaveData.world_epoch
+	fleet_selected.emit()
+
+
+## The next fleet after the selected one (Fleet menu button), wrapping around.
+func cycle_fleet() -> void:
+	var ids: Array = world().fleets.map(func(f: Dictionary) -> int: return int(f["id"]))
+	ids.sort()
+	if ids.size() < 2:
+		return
+	var i := ids.find(int(main_fleet()["id"]))
+	select_fleet(int(ids[(i + 1) % ids.size()]))
+
+
+## Buys `ship_id` at `port_id` (Shipyard rules), saved like a trade; a new fleet becomes the selected one.
+func buy_ship(ship_id: String, port_id: String) -> Dictionary:
+	var prefer := int(main_fleet().get("id", 0))
+	var preview := Shipyard.plan(world(), SaveData.faction, SaveData.gold, port_id, ship_id, prefer)
+	if not preview["ok"]:
+		return preview
+	var res: Dictionary = {}
+	var ok := SaveData.commit(func() -> void:
+		res.merge(Shipyard.buy(SaveData.world, SaveData.faction, SaveData.gold, port_id, ship_id, prefer))
+		if res["ok"]:
+			SaveData.gold -= int(res["price"]))
+	var out := _finish(res, ok)
+	if out.get("ok", false):
+		select_fleet(int(out["fleet"]))
+	return out
 
 
 func buy(good_id: String, qty: int) -> Dictionary:

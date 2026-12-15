@@ -253,6 +253,11 @@ func market(port_id: String, good_id: String) -> Dictionary:
 	return port(port_id).get("market", {}).get(good_id, {})
 
 
+func ship_name(id: String) -> String:
+	var sh := ship(id)
+	return tr(str(sh["name"]["en"])) if not sh.is_empty() else id
+
+
 func good_name(id: String) -> String:
 	var g := good(id)
 	return tr(str(g["name"]["en"])) if not g.is_empty() else id

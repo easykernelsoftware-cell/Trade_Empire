@@ -76,6 +76,7 @@ func _check_fits() -> void:
 		if busiest == "" or pd["trades"].size() > GameData.port(busiest)["trades"].size():
 			busiest = str(pd["port_id"])
 	f["port"] = busiest
+	SaveData.world.add_fleet(busiest, ["caravel"])   # two fleets (M3): the fleet buttons take their row too
 	var gid := str(GameData.port(busiest)["trades"][0])
 	f["cargo"] = [{"good": gid, "port": "nagasaki", "day": 0, "qty": 5, "cost": 500, "sea_days": 1.0}]
 	var pp := _panel(busiest)
@@ -88,7 +89,7 @@ func _check_fits() -> void:
 	var panel: Control = pp.get_child(0)
 	var need := panel.get_combined_minimum_size().y
 	var room := 1080.0 - panel.offset_top + panel.offset_bottom
-	t.check(need > 400.0 and need <= room, "tallest port screen (%s, %d goods, sell preview) needs %.0f px of %.0f" % [busiest,
+	t.check(need > 400.0 and need <= room, "tallest port screen (%s, %d goods, sell preview, two fleets) needs %.0f px of %.0f" % [busiest,
 		GameData.port(busiest)["trades"].size(), need, room])
 	pp.free()
 
