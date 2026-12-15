@@ -1,0 +1,47 @@
+{
+	"version": 1,
+	"factions": [
+		{
+			"id": "ming",
+			"name": {
+				"en": "China (Ming)",
+				"ko": "중국 (명)"
+			},
+			"start_port": "guangzhou",
+			"color": "#E8605A",
+			"bonus": "Silk and porcelain cost less to buy",
+			"first_route": [
+				"guangzhou",
+				"xiamen"
+			]
+		},
+		{
+			"id": "joseon",
+			"name": {
+				"en": "Korea (Joseon)",
+				"ko": "한국 (조선)"
+			},
+			"start_port": "busan",
+			"color": "#4A90C8",
+			"bonus": "Ginseng costs less; faster on East Asian coasts",
+			"first_route": [
+				"busan",
+				"izuhara"
+			]
+		},
+		{
+			"id": "japan",
+			"name": {
+				"en": "Japan",
+				"ko": "일본"
+			},
+			"start_port": "nagasaki",
+			"color": "#F6B23C",
+			"bonus": "Silver and copper cost less to buy",
+			"first_route": [
+				"nagasaki",
+				"hirado"
+			]
+		}
+	]
+}

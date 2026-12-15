@@ -1,0 +1,551 @@
+{
+	"version": 1,
+	"ports": [
+		{
+			"port_id": "busan",
+			"region": "east_asia",
+			"name": {
+				"en": "Busan",
+				"ko": "부산"
+			},
+			"name_1602": {
+				"en": "Busanpo",
+				"ko": "부산포"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 35.1,
+				"lon": 129.04
+			},
+			"type": "market",
+			"ruler": "joseon",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "deny"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [
+				"ginseng",
+				"rice"
+			],
+			"demands": [
+				"silver",
+				"copper"
+			],
+			"trades": [
+				"ginseng",
+				"rice",
+				"silver",
+				"copper"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"note": "1602년 스냅샷: 일본 본토와 교역 제한, 쓰시마와는 제한 운송 의뢰만 (design.md §6.2, §7.3)"
+		},
+		{
+			"port_id": "izuhara",
+			"region": "east_asia",
+			"name": {
+				"en": "Izuhara",
+				"ko": "이즈하라"
+			},
+			"name_1602": {
+				"en": "Kaneishi (Tsushima)",
+				"ko": "가네이시 (쓰시마)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 34.2,
+				"lon": 129.29
+			},
+			"type": "market",
+			"ruler": "tsushima_so",
+			"controller": null,
+			"access": {
+				"ming": "deny",
+				"joseon": "permit",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 2,
+			"produces": [
+				"copper"
+			],
+			"demands": [
+				"ginseng",
+				"rice"
+			],
+			"trades": [
+				"ginseng",
+				"rice",
+				"silver",
+				"copper"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"note": "조선 세력은 사절 교역을 바탕으로 각색한 제한 운송 의뢰만 가능(각색)"
+		},
+		{
+			"port_id": "nagasaki",
+			"region": "east_asia",
+			"name": {
+				"en": "Nagasaki",
+				"ko": "나가사키"
+			},
+			"name_1602": {
+				"en": "Nagasaki",
+				"ko": "나가사키"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 32.745,
+				"lon": 129.87
+			},
+			"type": "market",
+			"ruler": "japan",
+			"controller": null,
+			"access": {
+				"ming": "deny",
+				"joseon": "permit",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 4,
+			"produces": [
+				"silver",
+				"copper",
+				"lacquerware"
+			],
+			"demands": [
+				"raw_silk",
+				"silk",
+				"porcelain"
+			],
+			"trades": [
+				"silver",
+				"copper",
+				"lacquerware",
+				"raw_silk",
+				"silk",
+				"porcelain"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+		},
+		{
+			"port_id": "hirado",
+			"region": "east_asia",
+			"name": {
+				"en": "Hirado",
+				"ko": "히라도"
+			},
+			"name_1602": {
+				"en": "Hirado",
+				"ko": "히라도"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 33.37,
+				"lon": 129.555
+			},
+			"type": "market",
+			"ruler": "matsura",
+			"controller": null,
+			"access": {
+				"ming": "deny",
+				"joseon": "permit",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [
+				"silver"
+			],
+			"demands": [
+				"silver",
+				"copper",
+				"lacquerware"
+			],
+			"trades": [
+				"raw_silk",
+				"silver",
+				"copper",
+				"lacquerware"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"note": "중국 생사는 명 민간 상인의 재수출(reexport)"
+		},
+		{
+			"port_id": "hakata",
+			"region": "east_asia",
+			"name": {
+				"en": "Fukuoka",
+				"ko": "후쿠오카"
+			},
+			"name_1602": {
+				"en": "Hakata",
+				"ko": "하카타"
+			},
+			"nearby_city": "Hakata",
+			"anchorage": {
+				"lat": 33.6,
+				"lon": 130.4
+			},
+			"type": "market",
+			"ruler": "japan",
+			"controller": null,
+			"access": {
+				"ming": "deny",
+				"joseon": "permit",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [
+				"copper"
+			],
+			"demands": [
+				"raw_silk",
+				"porcelain"
+			],
+			"trades": [
+				"copper",
+				"raw_silk",
+				"porcelain",
+				"rice"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+		},
+		{
+			"port_id": "sakai",
+			"region": "east_asia",
+			"name": {
+				"en": "Sakai",
+				"ko": "사카이"
+			},
+			"name_1602": {
+				"en": "Sakai",
+				"ko": "사카이"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 34.58,
+				"lon": 135.46
+			},
+			"type": "market",
+			"ruler": "japan",
+			"controller": null,
+			"access": {
+				"ming": "deny",
+				"joseon": "permit",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 4,
+			"produces": [
+				"lacquerware"
+			],
+			"demands": [
+				"raw_silk",
+				"silk",
+				"porcelain"
+			],
+			"trades": [
+				"lacquerware",
+				"raw_silk",
+				"silk",
+				"porcelain",
+				"copper"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+		},
+		{
+			"port_id": "kagoshima",
+			"region": "east_asia",
+			"name": {
+				"en": "Kagoshima",
+				"ko": "가고시마"
+			},
+			"name_1602": {
+				"en": "Kagoshima (Satsuma)",
+				"ko": "가고시마 (사쓰마)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 31.59,
+				"lon": 130.56
+			},
+			"type": "market",
+			"ruler": "shimazu",
+			"controller": null,
+			"access": {
+				"ming": "deny",
+				"joseon": "permit",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 2,
+			"produces": [
+				"rice"
+			],
+			"demands": [
+				"raw_silk",
+				"porcelain"
+			],
+			"trades": [
+				"rice",
+				"raw_silk",
+				"porcelain"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+		},
+		{
+			"port_id": "naha",
+			"region": "east_asia",
+			"name": {
+				"en": "Naha",
+				"ko": "나하"
+			},
+			"name_1602": {
+				"en": "Naha (Ryukyu)",
+				"ko": "나하 (류큐 왕국)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 26.215,
+				"lon": 127.67
+			},
+			"type": "market",
+			"ruler": "ryukyu",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [],
+			"demands": [
+				"silk",
+				"porcelain",
+				"silver"
+			],
+			"trades": [
+				"silk",
+				"porcelain",
+				"silver",
+				"ginger"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"note": "중계 무역항. 재수출 위주"
+		},
+		{
+			"port_id": "guangzhou",
+			"region": "east_asia",
+			"name": {
+				"en": "Guangzhou",
+				"ko": "광저우"
+			},
+			"name_1602": {
+				"en": "Guangzhou (Canton)",
+				"ko": "광저우 (광주부)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 23.11,
+				"lon": 113.25
+			},
+			"type": "market",
+			"ruler": "ming",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "deny"
+			},
+			"depth": "shallow",
+			"size": 5,
+			"produces": [
+				"porcelain",
+				"ginger",
+				"silk"
+			],
+			"demands": [
+				"silver"
+			],
+			"trades": [
+				"porcelain",
+				"ginger",
+				"silk",
+				"tea",
+				"silver"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+		},
+		{
+			"port_id": "macau",
+			"region": "east_asia",
+			"name": {
+				"en": "Macau",
+				"ko": "마카오"
+			},
+			"name_1602": {
+				"en": "Amacao",
+				"ko": "아오먼 (마카오)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 22.19,
+				"lon": 113.54
+			},
+			"type": "market",
+			"ruler": "ming",
+			"controller": "portugal",
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "deny"
+			},
+			"depth": "shallow",
+			"size": 4,
+			"produces": [
+				"silk",
+				"porcelain"
+			],
+			"demands": [
+				"silver"
+			],
+			"trades": [
+				"silk",
+				"porcelain",
+				"silver",
+				"ginger"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"note": "명 영토, 포르투갈 거류지"
+		},
+		{
+			"port_id": "xiamen",
+			"region": "east_asia",
+			"name": {
+				"en": "Xiamen",
+				"ko": "샤먼"
+			},
+			"name_1602": {
+				"en": "Zhongzuosuo (Amoy)",
+				"ko": "중좌소 (아모이)"
+			},
+			"nearby_city": "Yuegang (Haicheng)",
+			"anchorage": {
+				"lat": 24.45,
+				"lon": 118.08
+			},
+			"type": "market",
+			"ruler": "ming",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "deny"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [
+				"tea"
+			],
+			"demands": [
+				"porcelain",
+				"ginger"
+			],
+			"trades": [
+				"tea",
+				"porcelain",
+				"ginger",
+				"silk"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"note": "1567년 이후 명 민간 해상무역 합법항은 장저우 월항(해징). 정박지 검수 필요"
+		},
+		{
+			"port_id": "ningbo",
+			"region": "east_asia",
+			"name": {
+				"en": "Ningbo",
+				"ko": "닝보"
+			},
+			"name_1602": {
+				"en": "Ningbo",
+				"ko": "닝보 (영파부)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 29.87,
+				"lon": 121.55
+			},
+			"type": "market",
+			"ruler": "ming",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "deny"
+			},
+			"depth": "shallow",
+			"size": 4,
+			"produces": [
+				"silk"
+			],
+			"demands": [
+				"silver"
+			],
+			"trades": [
+				"silk",
+				"tea",
+				"porcelain",
+				"silver"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+		},
+		{
+			"port_id": "shanghai",
+			"region": "east_asia",
+			"name": {
+				"en": "Shanghai",
+				"ko": "상하이"
+			},
+			"name_1602": {
+				"en": "Shanghai County",
+				"ko": "상해현"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 31.23,
+				"lon": 121.49
+			},
+			"type": "market",
+			"ruler": "ming",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "deny"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [
+				"silk"
+			],
+			"demands": [
+				"silver"
+			],
+			"trades": [
+				"silk",
+				"tea",
+				"silver",
+				"rice"
+			],
+			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)"
+		}
+	]
+}
