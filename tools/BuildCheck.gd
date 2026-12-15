@@ -6,6 +6,7 @@ extends Node
 const CHECKS := [
 	"res://tools/checks/check_autoloads.gd",
 	"res://tools/checks/check_globe.gd",
+	"res://tools/checks/check_routes.gd",
 ]
 
 var _fail := 0
@@ -16,7 +17,7 @@ func _ready() -> void:
 	SaveData.use_test_profile()   # never touch the player's save
 	for path in CHECKS:
 		var script: GDScript = load(path)
-		if script == null:
+		if script == null or not script.can_instantiate():
 			_report(false, "load " + path)
 			continue
 		var c: Object = script.new()

@@ -1,0 +1,215 @@
+{
+	"version": 1,
+	"note": "Manual route data (design.md §3.1). nodes: [lat, lon] in open water; ports: the node each anchorage leaves through; edges: reviewed node links that skip the land check (river mouths, straits). M2 draft: positions picked from the land mask, to be reviewed against charts in M4.",
+	"nodes": {
+		"busan_out": [
+			34.95,
+			129.05
+		],
+		"izuhara_out": [
+			34.15,
+			129.38
+		],
+		"nagasaki_out": [
+			32.72,
+			129.62
+		],
+		"hirado_out": [
+			33.55,
+			129.45
+		],
+		"hakata_out": [
+			33.75,
+			130.22
+		],
+		"sakai_out": [
+			34.58,
+			135.32
+		],
+		"osaka_kitan": [
+			34.38,
+			135.02
+		],
+		"kii_channel": [
+			34.12,
+			134.95
+		],
+		"kagoshima_bay": [
+			31.45,
+			130.62
+		],
+		"kagoshima_narrows": [
+			31.25,
+			130.7
+		],
+		"kagoshima_out": [
+			31.0,
+			130.75
+		],
+		"naha_out": [
+			26.28,
+			127.58
+		],
+		"guangzhou_river": [
+			22.95,
+			113.48
+		],
+		"pearl_humen": [
+			22.78,
+			113.62
+		],
+		"pearl_out": [
+			22.55,
+			113.72
+		],
+		"macau_out": [
+			22.18,
+			113.68
+		],
+		"xiamen_out": [
+			24.32,
+			118.22
+		],
+		"ningbo_zhenhai": [
+			29.96,
+			121.72
+		],
+		"ningbo_out": [
+			30.08,
+			121.75
+		],
+		"shanghai_wusong": [
+			31.4,
+			121.51
+		],
+		"shanghai_out": [
+			31.22,
+			121.92
+		]
+	},
+	"ports": {
+		"busan": {
+			"approach": "busan_out",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"izuhara": {
+			"approach": "izuhara_out",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"nagasaki": {
+			"approach": "nagasaki_out",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"hirado": {
+			"approach": "hirado_out",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"hakata": {
+			"approach": "hakata_out",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"sakai": {
+			"approach": "sakai_out",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"kagoshima": {
+			"approach": "kagoshima_bay",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"naha": {
+			"approach": "naha_out",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"guangzhou": {
+			"approach": "guangzhou_river",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"macau": {
+			"approach": "macau_out",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"xiamen": {
+			"approach": "xiamen_out",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"ningbo": {
+			"approach": "ningbo_zhenhai",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		"shanghai": {
+			"approach": "shanghai_wusong",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		}
+	},
+	"edges": [
+		{
+			"a": "sakai_out",
+			"b": "osaka_kitan",
+			"note": "Osaka Bay to the Kitan Strait",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		{
+			"a": "osaka_kitan",
+			"b": "kii_channel",
+			"note": "Kitan Strait into the Kii Channel",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		{
+			"a": "kagoshima_bay",
+			"b": "kagoshima_narrows",
+			"note": "Kagoshima Bay",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		{
+			"a": "kagoshima_narrows",
+			"b": "kagoshima_out",
+			"note": "Kagoshima Bay mouth",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		{
+			"a": "guangzhou_river",
+			"b": "pearl_humen",
+			"note": "Pearl River below Guangzhou",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		{
+			"a": "pearl_humen",
+			"b": "pearl_out",
+			"note": "Humen to Lingdingyang",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		{
+			"a": "ningbo_zhenhai",
+			"b": "ningbo_out",
+			"note": "Yong River mouth at Zhenhai",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		},
+		{
+			"a": "shanghai_wusong",
+			"b": "shanghai_out",
+			"note": "Huangpu mouth at Wusong into the Yangtze estuary",
+			"reviewed_by": "Claude (M2 draft)",
+			"date": "2026-12-15"
+		}
+	]
+}
