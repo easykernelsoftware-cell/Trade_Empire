@@ -57,14 +57,30 @@ static func _event_text(e: Dictionary) -> String:
 	var port := GameData.port_name(str(e.get("port", "")))
 	match str(e.get("kind", "")):
 		"arrival":
+			var fight := _combat_text(e)
 			if bool(e.get("waiting", false)):
-				return TranslationServer.translate("Arrived off %s: the port is closed, waiting at sea") % port
+				return TranslationServer.translate("Arrived off %s: the port is closed, waiting at sea") % port + fight
 			if bool(e.get("lost", false)):
-				return TranslationServer.translate("Driven off course: put in at %s") % port
-			return TranslationServer.translate("Arrived at %s") % port
+				return TranslationServer.translate("Driven off course: put in at %s") % port + fight
+			return TranslationServer.translate("Arrived at %s") % port + fight
 		"docked":
 			return TranslationServer.translate("%s reopened: docked") % port
 	return str(e)
+
+
+## Pirates on the way (Combat.gd), after the arrival line; "" when none were met.
+static func _combat_text(e: Dictionary) -> String:
+	var taken := int(e.get("taken", 0))
+	match str(e.get("combat", "none")):
+		"won":
+			return "\n" + TranslationServer.translate("Beat off pirates: +%s") % PortPanel.gold_text_exact(int(e.get("bounty", 0)))
+		"lost":
+			return "\n" + TranslationServer.translate("Lost a fight with pirates: %d units of cargo taken") % taken
+		"fled":
+			return "\n" + TranslationServer.translate("Outran pirates")
+		"paid":
+			return "\n" + TranslationServer.translate("Paid pirates a toll: %d units of cargo") % taken
+	return ""
 
 
 func _ok() -> void:

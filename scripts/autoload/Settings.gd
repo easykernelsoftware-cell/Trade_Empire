@@ -22,6 +22,10 @@ const DEFAULTS := {
 	"fleet": {"maxFleets": 2, "maxShipsPerFleet": 5, "shipyard": ["sloop", "caravel", "junk"]},
 	# Ship upgrades (design.md §9.2): levels per kind, price of level n = ship price * costPctPerLevel % * n,
 	# effect per level as a fraction (hold +8 % is the design value; the others are slice assumptions).
+	# Automatic combat (design.md §10.1, Combat.gd): weak pirates of the slice. Chance = min(maxChance, perDay * sea days).
+	"combat": {"enabled": true, "perDay": 0.01, "maxChance": 0.25, "pirateFire": [2.0, 5.0], "pirateHull": [40.0, 100.0],
+		"pirateSpeed": [5.5, 7.0], "damagePerGun": 3.0, "fleeSlope": 2.0, "caughtFire": 0.8, "tollBp": 1500,
+		"lostCargoBp": 4000, "bountyG": [30, 120]},
 	"upgrade": {"maxLevel": 5, "costPctPerLevel": 10, "effect": {"hull": 0.10, "sail": 0.03, "hold": 0.08, "cannon": 0.10}},
 	# Game calendar (design.md §4.2-4.4): 1 game day = daySeconds real seconds; offline time counted up to offlineMaxHours.
 	"clock": {"daySeconds": 4.0, "offlineMaxHours": 12.0},

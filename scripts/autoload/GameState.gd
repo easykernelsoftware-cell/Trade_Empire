@@ -47,11 +47,14 @@ func resume_now() -> void:
 	if not active():
 		return
 	var w := world()
-	if w.offline_seconds(_now()) <= 0.0 and w.clock_unix > 0:
-		w.resume(_now(), SaveData.faction)   # clock set back or no time passed: nothing to settle, base handled
+	var now := _now()   # read once: a second boundary between two reads must not settle outside the save
+	if w.offline_seconds(now) <= 0.0 and w.clock_unix > 0 and w.gold_due == 0:
+		w.resume(now, SaveData.faction)   # clock set back or no time passed: nothing to settle, base handled
 		_resume_pending = false
 		return
-	if not SaveData.commit(func() -> void: SaveData.world.resume(_now(), SaveData.faction)):
+	if not SaveData.commit(func() -> void:
+			SaveData.world.resume(now, SaveData.faction)
+			SaveData.gold += SaveData.world.take_gold_due()):
 		if not _resume_pending:
 			save_failed.emit()
 		_resume_pending = true   # nothing counted and no tick moves the base until this succeeds
@@ -73,7 +76,9 @@ func _process(delta: float) -> void:
 	if not _event_due(w, delta):
 		w.tick(delta, _now(), SaveData.faction)
 		return
-	if SaveData.commit(func() -> void: SaveData.world.tick(delta, _now(), SaveData.faction)):
+	if SaveData.commit(func() -> void:
+			SaveData.world.tick(delta, _now(), SaveData.faction)
+			SaveData.gold += SaveData.world.take_gold_due()):
 		_pending_fail = false
 		changed.emit()
 		inbox_ready.emit()
@@ -83,6 +88,8 @@ func _process(delta: float) -> void:
 
 
 func _event_due(w: World, delta: float) -> bool:
+	if w.gold_due > 0:
+		return true   # gold won at an arrival but not yet paid (e.g. a restored save): pay it in a save now
 	var t_end := w.game_seconds + delta
 	for f in w.fleets:
 		if str(f["state"]) == "sailing" and float(f["voyage"].get("eta", INF)) <= t_end:
@@ -175,13 +182,17 @@ func sell(good_id: String, qty: int) -> Dictionary:
 	return _finish(res, ok)
 
 
+## What the selected fleet does if pirates meet it (Combat.POLICIES), chosen on the departure screen. Not saved.
+var encounter_policy := "fight"
+
+
 func depart(to_id: String) -> Dictionary:
 	var plan := world().plan_departure(int(main_fleet().get("id", 0)), to_id, SaveData.faction, SaveData.gold)
 	if not plan["ok"]:
 		return plan
 	var res: Dictionary = {}
 	var ok := SaveData.commit(func() -> void:
-		res.merge(SaveData.world.depart(int(main_fleet()["id"]), to_id, SaveData.faction, SaveData.gold))
+		res.merge(SaveData.world.depart(int(main_fleet()["id"]), to_id, SaveData.faction, SaveData.gold, encounter_policy))
 		if res["ok"]:
 			SaveData.gold -= int(res["cost"]))
 	return _finish(res, ok)
