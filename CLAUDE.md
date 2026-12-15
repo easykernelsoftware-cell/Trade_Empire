@@ -29,9 +29,18 @@ python -I tools/clean_alpha.py <원본.png> <게임용.png> --size 256          
 - 줄바꿈: 기본 LF, `.bat`만 CRLF (`.gitattributes`). 스크립트로 파일을 쓸 때 맞춘다.
 - 내려받은 파일은 새 빈 폴더에 두고, Python은 `-I`로 실행한다.
 
+## 세션 진행
+
+- 진행 상태는 `docs/progress.md`에 있다. 세션을 시작하면 이 파일과 design.md의 해당 마일스톤 범위부터 읽는다.
+- 작업 세션 하나 = 마일스톤 하나. 시작할 때 그 마일스톤을 단계별 계획으로 나누고, 애매한 부분은 가정을 밝혀 사용자에게 확인한다.
+- 단계마다: 구현 → 검사 추가 → 임포트 + BuildCheck 통과 → 그 단계 diff만 Codex 검토 → 수정 → 다시 검사 → 커밋.
+- 작업 세션은 끝날 때 `docs/progress.md`(상태, 남은 결정, 다음 할 일, 작업 기록)를 갱신해 커밋하고, 실기기 체크리스트 `docs/device-test-m<N>.md`를 만든다. push는 하지 않는다.
+- 진행자 세션은 보고를 받으면 diff와 BuildCheck 결과를 직접 확인하고, push 승인을 받고, 다음 작업 세션을 연다.
+- 코드를 쓰는 세션은 한 번에 하나만. 파일이 겹치지 않는 작업(아트 에셋 등)만 동시에 돌린다.
+
 ## 작업 방식
 
-- 단계마다: 구현 → `tools/checks/`에 검사 추가 → 임포트 + BuildCheck 통과 → 그 단계 변경만 Codex 검토 → 수정 → 커밋.
+- 검사는 `tools/checks/check_*.gd`에 추가하고 `tools/BuildCheck.gd`의 CHECKS에 등록한다.
 - 저장·클라우드·결제·입력 코드는 Codex 검토 대상으로 꼭 지정한다.
 - APK 빌드는 내보내기 설정·플러그인이 바뀐 단계에서만. 셰이더·UI 배치를 바꾸면 Snap으로 전후 비교.
 - SDF를 다시 구우면 기존 PNG와 픽셀 비교로 바뀐 범위를 확인한다.
