@@ -8,6 +8,7 @@ var t: Node
 func run(tester: Node) -> void:
 	t = tester
 	_check_every_port()
+	await _check_fits()
 	_check_max_qty()
 	_check_buttons()
 	_check_day_change()
@@ -60,6 +61,36 @@ func _check_every_port() -> void:
 				bad.append("%s@%s" % [fid, pid])
 			pp.free()
 	t.check(bad.is_empty(), "every faction x port: market rows at home, Set sail exactly when departure is possible %s" % [bad])
+	var most := 0
+	for pd in GameData.ports:
+		most = maxi(most, pd["trades"].size())
+	t.check(most <= PortPanel.MAX_GOODS, "no port trades more goods (%d) than the port screen fits (%d, checked with Snap)" % [most, PortPanel.MAX_GOODS])
+
+
+## The tallest port screen (most goods, selling a held good: two preview lines) fits the 1080 px screen.
+func _check_fits() -> void:
+	_start("japan")
+	var f := GameState.main_fleet()
+	var busiest := ""
+	for pd in GameData.ports:
+		if busiest == "" or pd["trades"].size() > GameData.port(busiest)["trades"].size():
+			busiest = str(pd["port_id"])
+	f["port"] = busiest
+	var gid := str(GameData.port(busiest)["trades"][0])
+	f["cargo"] = [{"good": gid, "port": "nagasaki", "day": 0, "qty": 5, "cost": 500, "sea_days": 1.0}]
+	var pp := _panel(busiest)
+	pp._good = gid
+	pp._side = Market.SELL
+	pp._rebuild()
+	pp.size = Vector2(1920, 1080)   # headless: no parent Control gives it the screen size
+	for i in 3:
+		await t.get_tree().process_frame   # containers lay out (wrapping labels need their width)
+	var panel: Control = pp.get_child(0)
+	var need := panel.get_combined_minimum_size().y
+	var room := 1080.0 - panel.offset_top + panel.offset_bottom
+	t.check(need > 400.0 and need <= room, "tallest port screen (%s, %d goods, sell preview) needs %.0f px of %.0f" % [busiest,
+		GameData.port(busiest)["trades"].size(), need, room])
+	pp.free()
 
 
 ## The binary search finds the same largest affordable quantity as counting down one by one.

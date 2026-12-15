@@ -8,6 +8,7 @@ extends Control
 signal closed
 
 const WIDTH := 820.0
+const MAX_GOODS := 7   # market rows that fit 1080 px with the sell preview (Snap: naha); more needs a scrolling list
 const REASONS := {
 	"not_docked": "The fleet is not in port", "no_free_trade": "Transport contracts only here (coming soon)",
 	"not_traded": "Not traded here", "no_space": "Not enough hold space", "no_gold": "Not enough gold",
@@ -44,7 +45,7 @@ func _ready() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 	_vb = VBoxContainer.new()
-	_vb.add_theme_constant_override("separation", 10)
+	_vb.add_theme_constant_override("separation", 8)
 	panel.add_child(_vb)
 	GameState.changed.connect(_rebuild)
 	_rebuild()
@@ -160,7 +161,7 @@ func _build_market(f: Dictionary) -> void:
 		return
 	for g in GameData.port(port_id)["trades"]:
 		var gid := str(g)
-		var row := _button(_row_text(f, gid), Hud.C_SELECTED if gid == _good else Color.WHITE, Vector2(0, 58))
+		var row := _button(_row_text(f, gid), Hud.C_SELECTED if gid == _good else Color.WHITE, Vector2(0, 48))
 		_rows[gid] = row
 		row.add_theme_font_size_override("font_size", 24)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT

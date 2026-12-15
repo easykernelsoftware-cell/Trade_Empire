@@ -33,7 +33,20 @@ var _batch_dirty: bool = false
 
 
 func _ready() -> void:
+	if launched_as_tool():
+		use_test_profile()   # BuildCheck, Snap, EconSim: never read (or repair) the player's save before they switch
+		return
 	load_save()
+
+
+## A scene under tools/ was given on the command line (the headless checks and tools), as res://tools/x.tscn or as a
+## plain path such as tools/x.tscn. The game itself is never started with a scene argument.
+static func launched_as_tool() -> bool:
+	for a in OS.get_cmdline_args():
+		var p := a.replace("\\", "/").trim_prefix("res://").trim_prefix("./")
+		if p.begins_with("tools/") or (p.ends_with(".tscn") and p.contains("/tools/")):
+			return true
+	return false
 
 
 func _process(delta: float) -> void:
