@@ -30,6 +30,8 @@ var _preview: Label
 var _message: Label
 var _gen := 0   # bumped by every rebuild: a press from a button of an older build is ignored
 var _shown_day := -1   # game day the prices on screen are for; a new day refreshes them in place
+var _dep_seconds := -1.0   # departure screen: voyage seconds of the forecast shown (-1: none shown)
+var _dep_arrive_day := -1   # ... and the arrival day it was made for: when "now + voyage" crosses a day, it is rebuilt
 var _shown_total := -1   # cents of the preview on screen; confirm refuses if the real total differs
 var _rows := {}   # good id -> its row button (text refreshed on a new day)
 var _eta_label: Label
@@ -64,6 +66,8 @@ func _process(_delta: float) -> void:
 	if GameState.world().day() != _shown_day:
 		_shown_day = GameState.world().day()
 		_refresh_prices()
+	if _dep_seconds >= 0.0 and int(floor((GameState.world().game_seconds + _dep_seconds) / World.day_seconds())) != _dep_arrive_day:
+		_rebuild()   # the forecast was for another arrival day
 
 
 func _refresh_prices() -> void:
@@ -108,6 +112,7 @@ static func gold_text_exact(cents: int) -> String:
 
 func _rebuild() -> void:
 	_gen += 1
+	_dep_seconds = -1.0
 	_shown_day = GameState.world().day()
 	_shown_total = -1
 	_rows = {}
@@ -422,11 +427,11 @@ func _build_departure() -> void:
 	var plan := GameState.world().plan_departure(int(f["id"]), port_id, SaveData.faction, SaveData.gold)
 	_vb.add_child(_label(tr("From %s") % GameData.port_name(str(f["port"])), 26))
 	if plan["nm"] > 0.0:
-		_vb.add_child(_label(tr("%d nm, %d s (%.1f days), cost %s") % [int(plan["nm"]), int(ceil(plan["seconds"])), plan["days"],
-			gold_text(int(plan["cost"]))], 28))
+		_build_forecast(f, plan)
 	if not plan["ok"]:
 		_vb.add_child(_label(reason_text(str(plan["reason"])), 28))
 		return
+	_build_policy(f, plan)
 	var go := _button(tr("Set sail"), Hud.C_PLUS, Vector2(0, 96))
 	var gen := _gen
 	go.pressed.connect(func() -> void:
@@ -438,6 +443,64 @@ func _build_departure() -> void:
 		else:
 			_message.text = reason_text(str(r.get("reason", ""))))
 	_vb.add_child(go)
+
+
+const POLICY_NAMES := {"fight": "Fight", "flee": "Flee", "toll": "Pay toll"}
+
+
+## §8.2: arrival, voyage cost, expected net range and trade-rule warnings for the selected fleet's hold.
+func _build_forecast(f: Dictionary, plan: Dictionary) -> void:
+	var w := GameState.world()
+	var e := Forecast.estimate(w, f, port_id, SaveData.faction, plan)
+	_dep_seconds = float(plan["seconds"])
+	_dep_arrive_day = int(e["arrive_day"])
+	_vb.add_child(_label(tr("%d nm, arrives in %d s (day %d), voyage cost %s") % [int(plan["nm"]), int(ceil(plan["seconds"])),
+		int(e["arrive_day"]), gold_text_exact(int(plan["cost"]))], 26))
+	if e["closed_on_arrival"]:
+		_vb.add_child(_label(tr("Port closed on arrival: waits at sea until day %d") % int(e["sell_day"]), 24))
+	if int(e["units"]) == 0:
+		_vb.add_child(_label(tr("Empty hold: net %s") % gold_text_exact(int(e["net_hi"])), 26))
+	else:
+		var l := _label(tr("Expected net %s to %s (cargo %d, bought for %s)") % [gold_text_exact(int(e["net_lo"])),
+			gold_text_exact(int(e["net_hi"])), int(e["units"]), gold_text_exact(int(e["cargo_cost"]))], 26)
+		if int(e["net_hi"]) < 0:
+			l.add_theme_color_override("font_color", Color("#B0413E"))
+		_vb.add_child(l)
+	if not e["free_trade"]:
+		_vb.add_child(_label(reason_text("no_free_trade"), 24))
+	elif int(e["unsold"]) > 0:
+		_vb.add_child(_label(tr("%d units cannot be sold there") % int(e["unsold"]), 24))
+	if int(e["units"]) > 0:
+		_vb.add_child(_label(tr("At today's stock there; the market recovers on the way"), 22))
+
+
+## Pirate risk (Combat.risk) and the choice of what the fleet does if it meets them.
+func _build_policy(f: Dictionary, plan: Dictionary) -> void:
+	var pol := GameState.encounter_policy
+	var r := Combat.risk(f, float(plan["days"]), float(plan["speed"]), pol)
+	var txt := tr("Pirates: %d%% chance") % int(round(100.0 * float(r["chance"])))
+	if float(r["chance"]) > 0.0:
+		match pol:
+			"toll":
+				txt += "   " + tr("then %d%% of the cargo as toll") % int(int(r["loss_bp"]) / 100)
+			_:
+				txt += "   " + tr("then %d%% to lose %d%% of the cargo") % [int(round(100.0 * float(r["bad"]))), int(int(r["loss_bp"]) / 100)]
+	_vb.add_child(_label(txt, 24))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var gen := _gen
+	for p in Combat.POLICIES:
+		var b := _button(tr(POLICY_NAMES[p]), Hud.C_SELECTED if p == pol else Color.WHITE, Vector2(0, 56))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 24)
+		var choice: String = p
+		b.pressed.connect(func() -> void:
+			if gen != _gen:
+				return   # a press from an older build of this panel
+			GameState.encounter_policy = choice   # a session choice for every fleet (not saved)
+			_rebuild())
+		row.add_child(b)
+	_vb.add_child(row)
 
 
 func _label(text: String, size: int) -> Label:
