@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.webp binary
+*.ttf binary
+*.aar binary
+*.jar binary
+*.shp binary
+*.shx binary
+*.dbf binary

@@ -1,0 +1,19 @@
+.godot/
+*.apk
+*.aab
+*.idsig
+android/build/
+export_credentials.cfg
+*.keystore
+*.jks
+
+# local scratch / tool caches
+tools/_tmp/
+__pycache__/
+
+# signing keys and other private files (never commit)
+Private/
+
+# build output
+dist/
+build/
