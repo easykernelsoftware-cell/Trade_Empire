@@ -2,6 +2,8 @@ extends Node
 ## Renders the game screen to a PNG (needs a real renderer, not --headless). Never touches the player's save.
 ##   godot --path . --resolution 1920x1080 res://tools/Snap.tscn -- out=C:/tmp/a.png view=35,129,1.6 faction=joseon panel=1
 ## view = lat,lon,dist; faction = choose that faction first; panel=1 keeps the faction panel open.
+## M2: buy=good:qty (buy at the start port), sail=port_id, t=seconds (game time after sailing), port=port_id (open the
+## port screen), good=good_id (select it there), side=buy/sell, summary=1 (show the return summary).
 
 func _ready() -> void:
 	var args := {}
@@ -25,6 +27,22 @@ func _ready() -> void:
 		main.cam_ctl._tween.custom_step(10.0)
 	if args.has("settings"):
 		main._open_settings()
+	if args.has("buy"):
+		var bq: PackedStringArray = str(args["buy"]).split(":")
+		GameState.buy(bq[0], int(bq[1]))
+	if args.has("sail"):
+		GameState.depart(str(args["sail"]))
+	if args.has("t"):
+		SaveData.world.advance(float(args["t"]), false, SaveData.faction)
+	if args.has("port"):
+		main.open_port(str(args["port"]))
+		if args.has("good"):
+			main.port_panel._good = str(args["good"])
+			if args.has("side"):
+				main.port_panel._side = Market.SELL if str(args["side"]) == "sell" else Market.BUY
+			main.port_panel._rebuild()
+	if args.has("summary"):
+		main.show_summary()
 	for i in 8:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

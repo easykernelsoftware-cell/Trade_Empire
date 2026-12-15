@@ -10,21 +10,47 @@ const CHECKS := [
 	"res://tools/checks/check_market.gd",
 	"res://tools/checks/check_clock.gd",
 	"res://tools/checks/check_voyage.gd",
+	"res://tools/checks/check_port_ui.gd",
 ]
 
 var _fail := 0
 var _pass := 0
+var _errors := ScriptErrors.new()
+
+
+## Counts script runtime errors: one aborts the rest of that check file silently, so it must fail the build.
+class ScriptErrors extends Logger:
+	var _count := 0
+	var _lock := Mutex.new()   # the engine may log from any thread
+
+	var count: int:
+		get:
+			_lock.lock()
+			var n := _count
+			_lock.unlock()
+			return n
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool,
+			error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			_lock.lock()
+			_count += 1
+			_lock.unlock()
 
 
 func _ready() -> void:
 	SaveData.use_test_profile()   # never touch the player's save
+	OS.add_logger(_errors)
 	for path in CHECKS:
 		var script: GDScript = load(path)
 		if script == null or not script.can_instantiate():
 			_report(false, "load " + path)
 			continue
 		var c: Object = script.new()
+		var before := _errors.count
 		await c.run(self)
+		if _errors.count != before:
+			_report(false, "%s ran without script errors (%d)" % [path.get_file(), _errors.count - before])
 	print("BuildCheck: %d passed, %d failed" % [_pass, _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 

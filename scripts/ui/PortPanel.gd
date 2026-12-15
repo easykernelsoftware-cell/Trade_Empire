@@ -1,0 +1,342 @@
+class_name PortPanel
+extends Control
+## Port screen (M2 minimum, no new art): the market of the port the fleet is docked in (buy / sell with a quantity
+## slider and a live preview of total, average unit price and the price after the trade, design.md §5.2), or the
+## departure plan to this port (distance, time, cost, or why it is not possible, §8.2). Every action goes through
+## GameState, which saves before the panel shows the result.
+
+signal closed
+
+const WIDTH := 820.0
+const REASONS := {
+	"not_docked": "The fleet is not in port", "no_free_trade": "Transport contracts only here (coming soon)",
+	"not_traded": "Not traded here", "no_space": "Not enough hold space", "no_gold": "Not enough gold",
+	"no_stock": "Not enough stock", "not_held": "Not in the hold", "save_failed": "Could not save. Check free storage and try again.",
+	"denied": "This port refuses your ships", "permit_needed": "Needs a trade licence (coming soon)", "too_deep": "Your ship draws too much water",
+	"inactive": "Closed to shipping", "no_route": "No sea route", "same_port": "Already here", "closed": "Port closed",
+	"bad_qty": "Choose a quantity", "market_full": "The market cannot take more",
+}
+
+var port_id := ""
+var _side := Market.BUY
+var _good := ""
+var _vb: VBoxContainer
+var _slider: HSlider
+var _preview: Label
+var _message: Label
+var _gen := 0   # bumped by every rebuild: a press from a button of an older build is ignored
+var _shown_day := -1   # game day the prices on screen are for; a new day refreshes them in place
+var _shown_total := -1   # cents of the preview on screen; confirm refuses if the real total differs
+var _rows := {}   # good id -> its row button (text refreshed on a new day)
+var _eta_label: Label
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Hud.box(Hud.C_CREAM, 40, 32, Hud.C_SHADOW, 8))
+	panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	panel.offset_left = -WIDTH - Hud.SAFE - 140.0
+	panel.offset_right = -Hud.SAFE - 140.0
+	panel.offset_top = 120
+	panel.offset_bottom = -24
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(panel)
+	_vb = VBoxContainer.new()
+	_vb.add_theme_constant_override("separation", 10)
+	panel.add_child(_vb)
+	GameState.changed.connect(_rebuild)
+	_rebuild()
+
+
+## Prices change at every day boundary and the time left at sea every frame, without GameState.changed.
+func _process(_delta: float) -> void:
+	var f := GameState.main_fleet()
+	if _eta_label != null and not f.is_empty() and str(f["state"]) == "sailing":
+		_eta_label.text = _eta_text(f)
+	if GameState.world().day() != _shown_day:
+		_shown_day = GameState.world().day()
+		_refresh_prices()
+
+
+func _refresh_prices() -> void:
+	var f := GameState.main_fleet()
+	if f.is_empty():
+		return
+	for gid in _rows:
+		if is_instance_valid(_rows[gid]):
+			_rows[gid].text = _row_text(f, gid)
+	_update_preview()
+
+
+func open(id: String) -> void:
+	port_id = id
+	_good = ""
+	if is_inside_tree():
+		_rebuild()
+
+
+func close() -> void:
+	closed.emit()
+	queue_free()
+
+
+static func reason_text(r: String) -> String:
+	return TranslationServer.translate(REASONS.get(r, r))
+
+
+static func gold_text(cents: int) -> String:
+	return "%sG" % Hud._thousands(int(round(cents / 100.0)))
+
+
+## Exact amount (what is charged): 1,234.56G.
+static func gold_text_exact(cents: int) -> String:
+	var a := absi(cents)
+	return "%s%s.%02dG" % ["-" if cents < 0 else "", Hud._thousands(a / 100), a % 100]
+
+
+func _rebuild() -> void:
+	_gen += 1
+	_shown_day = GameState.world().day()
+	_shown_total = -1
+	_rows = {}
+	_eta_label = null
+	for c in _vb.get_children():
+		_vb.remove_child(c)   # out of the tree now: an old button can no longer be pressed this frame
+		c.queue_free()
+	_slider = null
+	_preview = null
+	var p := GameData.port(port_id)
+	if p.is_empty():
+		return
+	var head := HBoxContainer.new()
+	_vb.add_child(head)
+	var title := _label(GameData.port_name(port_id), 44)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var x := _button("X", Color.WHITE, Vector2(72, 72))
+	x.pressed.connect(close)
+	head.add_child(x)
+	var lang := "ko" if TranslationServer.get_locale().begins_with("ko") else "en"
+	_vb.add_child(_label(tr("1602: %s") % str(p["name_1602"][lang]), 22))
+	var f := GameState.main_fleet()
+	_message = _label("", 24)
+	_message.add_theme_color_override("font_color", Color("#B0413E"))
+	if f.is_empty():
+		return
+	var state := str(f["state"])
+	if state == "sailing":
+		_eta_label = _label(_eta_text(f), 28)
+		_vb.add_child(_eta_label)
+	elif str(f["port"]) == port_id and state == "docked":
+		_build_market(f)
+	elif str(f["port"]) == port_id:
+		_vb.add_child(_label(tr("Waiting outside: the port is closed"), 28))
+	else:
+		_build_departure()
+	_vb.add_child(_message)
+
+
+func _eta_text(f: Dictionary) -> String:
+	var v: Dictionary = f["voyage"]
+	var left := maxf(0.0, float(v["eta"]) - GameState.world().game_seconds)
+	return tr("At sea to %s, %d s left") % [GameData.port_name(str(v["to"])), int(ceil(left))]
+
+
+func _row_text(f: Dictionary, gid: String) -> String:
+	var w := GameState.world()
+	var buy1 := w.market.quote(port_id, gid, 1, Market.BUY, w.day(), PriceCalc.premium_bp(SaveData.faction, gid, false))
+	var sell1 := w.market.quote(port_id, gid, 1, Market.SELL, w.day(), PriceCalc.MIN_PREMIUM_BP)
+	return "%s   %s %s   %s %s   %s %d   %s %d" % [GameData.good_name(gid), tr("Buy"), gold_text(int(buy1["total"])) if buy1["ok"] else "-",
+		tr("Sell"), gold_text(int(sell1["total"])), tr("Stock"), int(floor(w.market.stock(port_id, gid))), tr("Held"), Trade.held(f, gid)]
+
+
+func _build_market(f: Dictionary) -> void:
+	var cap := Voyage.capacity(f["ships"])
+	_vb.add_child(_label(tr("Hold %d / %d   Gold %s") % [GameState.world().cargo_units(f), cap, gold_text(SaveData.gold)], 26))
+	if not AccessRules.can_trade(SaveData.faction, port_id):
+		_vb.add_child(_label(reason_text("no_free_trade"), 26))
+		return
+	for g in GameData.port(port_id)["trades"]:
+		var gid := str(g)
+		var row := _button(_row_text(f, gid), Hud.C_SELECTED if gid == _good else Color.WHITE, Vector2(0, 58))
+		_rows[gid] = row
+		row.add_theme_font_size_override("font_size", 24)
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.pressed.connect(func() -> void:
+			_good = gid
+			_rebuild())
+		_vb.add_child(row)
+	if _good == "":
+		_vb.add_child(_label(tr("Choose a good"), 26))
+		return
+	var sides := HBoxContainer.new()
+	sides.add_theme_constant_override("separation", 12)
+	_vb.add_child(sides)
+	for s in [[Market.BUY, "Buy"], [Market.SELL, "Sell"]]:
+		var b := _button(tr(s[1]), Hud.C_SELECTED if _side == s[0] else Color.WHITE, Vector2(180, 72))
+		b.pressed.connect(func() -> void:
+			_side = s[0]
+			_rebuild())
+		sides.add_child(b)
+	var max_q := _max_qty(f)
+	_slider = HSlider.new()
+	_slider.min_value = 1
+	_slider.max_value = maxi(1, max_q)
+	_slider.step = 1
+	_slider.value = mini(maxi(1, max_q), 10)
+	_slider.editable = max_q > 0
+	_slider.custom_minimum_size = Vector2(0, 64)
+	_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_slider.add_theme_icon_override("grabber", _grabber_icon())
+	_slider.add_theme_icon_override("grabber_highlight", _grabber_icon())
+	_slider.value_changed.connect(func(_v: float) -> void: _update_preview())
+	var qrow := HBoxContainer.new()
+	qrow.add_theme_constant_override("separation", 12)
+	_vb.add_child(qrow)
+	for step in [-1, 1]:
+		var sb := _button("-" if step < 0 else "+", Color.WHITE, Vector2(72, 64))
+		sb.disabled = max_q <= 0
+		sb.pressed.connect(func() -> void: _slider.value += step)
+		qrow.add_child(sb)
+		if step < 0:
+			qrow.add_child(_slider)
+	var mb := _button(tr("Max"), Color.WHITE, Vector2(110, 64))
+	mb.disabled = max_q <= 0
+	mb.pressed.connect(func() -> void: _slider.value = _slider.max_value)
+	qrow.add_child(mb)
+	_preview = _label("", 26)
+	_vb.add_child(_preview)
+	var go := _button(tr("Confirm"), Hud.C_PLUS, Vector2(0, 80))
+	go.disabled = max_q <= 0
+	var gen := _gen
+	go.pressed.connect(func() -> void: _confirm(gen))
+	_vb.add_child(go)
+	_update_preview()
+
+
+## Largest quantity possible now: stock, hold space and gold for buying; units held for selling.
+func _max_qty(f: Dictionary) -> int:
+	if _side == Market.SELL:
+		return Trade.held(f, _good)
+	var w := GameState.world()
+	var lo := 0   # largest affordable quantity found so far; affordability only falls as the quantity rises
+	var hi := mini(Voyage.capacity(f["ships"]) - w.cargo_units(f), w.market.max_qty(port_id, _good, Market.BUY))
+	while lo < hi:
+		var mid := (lo + hi + 1) >> 1
+		if Trade.buy(w, int(f["id"]), _good, mid, SaveData.faction, SaveData.gold, false)["ok"]:
+			lo = mid
+		else:
+			hi = mid - 1
+	return lo
+
+
+static var _grabber: ImageTexture
+
+
+## A 44 px round grabber: the default one is too small for a finger.
+static func _grabber_icon() -> ImageTexture:
+	if _grabber == null:
+		var img := Image.create(44, 44, false, Image.FORMAT_RGBA8)
+		for y in 44:
+			for x in 44:
+				var d := Vector2(x - 21.5, y - 21.5).length()
+				if d <= 21.5:
+					img.set_pixel(x, y, Hud.C_SHADOW if d > 18.0 else Hud.C_SELECTED)
+		_grabber = ImageTexture.create_from_image(img)
+	return _grabber
+
+
+func _quote() -> Dictionary:
+	var f := GameState.main_fleet()
+	var q := int(_slider.value)
+	if _side == Market.BUY:
+		return Trade.buy(GameState.world(), int(f["id"]), _good, q, SaveData.faction, SaveData.gold, false)
+	return Trade.sell(GameState.world(), int(f["id"]), _good, q, SaveData.faction, false)
+
+
+func _update_preview() -> void:
+	_shown_total = -1
+	if _slider == null or not _slider.editable:
+		if _preview != null:
+			_preview.text = reason_text("no_stock" if _side == Market.BUY else "not_held")
+		return
+	var r := _quote()
+	if not r["ok"]:
+		_preview.text = reason_text(str(r["reason"]))
+		return
+	_shown_total = int(r["total"])
+	_preview.text = tr("%d units: total %s, average %s, next unit %s") % [int(_slider.value), gold_text_exact(int(r["total"])),
+		gold_text_exact(int(round(float(r["avg"])))), gold_text_exact(_next_unit(r))]
+	if _side == Market.SELL:
+		_preview.text += "\n" + tr("Profit %s") % gold_text_exact(int(r["profit"]))
+
+
+## Price of one more unit after this trade. Selling: the next unit comes from the next lot, whose freshness may differ,
+## so it is priced as the real (q + 1)-unit sale minus the q-unit one.
+func _next_unit(r: Dictionary) -> int:
+	if _side == Market.BUY:
+		return int(r.get("next_buy", 0))
+	var f := GameState.main_fleet()
+	var q := int(_slider.value)
+	if q + 1 > Trade.held(f, _good):
+		return int(r.get("next_sell", 0))
+	var r2 := Trade.sell(GameState.world(), int(f["id"]), _good, q + 1, SaveData.faction, false)
+	return int(r2["total"]) - int(r["total"]) if r2["ok"] else int(r.get("next_sell", 0))
+
+
+func _confirm(gen: int) -> void:
+	if gen != _gen or _slider == null:
+		return   # a press from an older build of this panel
+	var check := _quote()
+	if not check["ok"] or int(check["total"]) != _shown_total:
+		_update_preview()   # the price moved since the preview was drawn: show the real one, charge nothing
+		_message.text = tr("Prices changed: check the new total")
+		return
+	var q := int(_slider.value)
+	var r := GameState.buy(_good, q) if _side == Market.BUY else GameState.sell(_good, q)
+	if not r.get("ok", false):
+		_rebuild()   # prices may have moved (new game day): show the fresh numbers and why it failed
+		_message.text = reason_text(str(r.get("reason", "")))
+
+
+func _build_departure() -> void:
+	var f := GameState.main_fleet()
+	var plan := GameState.world().plan_departure(int(f["id"]), port_id, SaveData.faction, SaveData.gold)
+	_vb.add_child(_label(tr("From %s") % GameData.port_name(str(f["port"])), 26))
+	if plan["nm"] > 0.0:
+		_vb.add_child(_label(tr("%d nm, %d s (%.1f days), cost %s") % [int(plan["nm"]), int(ceil(plan["seconds"])), plan["days"],
+			gold_text(int(plan["cost"]))], 28))
+	if not plan["ok"]:
+		_vb.add_child(_label(reason_text(str(plan["reason"])), 28))
+		return
+	var go := _button(tr("Set sail"), Hud.C_PLUS, Vector2(0, 96))
+	var gen := _gen
+	go.pressed.connect(func() -> void:
+		if gen != _gen:
+			return
+		var r := GameState.depart(port_id)
+		if r.get("ok", false):
+			close()
+		else:
+			_message.text = reason_text(str(r.get("reason", ""))))
+	_vb.add_child(go)
+
+
+func _label(text: String, size: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", Hud.C_TEXT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+func _button(text: String, color: Color, min_size: Vector2 = Vector2(0, 88)) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = min_size
+	b.add_theme_font_size_override("font_size", 30)
+	Hud.style_button(b, color, Hud.C_TEXT)
+	return b

@@ -12,6 +12,11 @@ var hud: Hud
 var ui: CanvasLayer
 var faction_panel: FactionPanel
 var settings_panel: SettingsPanel
+var fleet_overlay: FleetOverlay
+var port_panel: PortPanel
+var summary: ReturnSummary
+var _toast: Label
+var _toast_gen := 0
 
 
 func _ready() -> void:
@@ -32,6 +37,10 @@ func _ready() -> void:
 	markers.name = "PortMarkers"
 	ui.add_child(markers)
 	markers.setup(camera, globe, cam_ctl)
+	fleet_overlay = FleetOverlay.new()
+	fleet_overlay.name = "FleetOverlay"
+	ui.add_child(fleet_overlay)
+	fleet_overlay.setup(camera, globe, cam_ctl)
 	hud = Hud.new()
 	hud.name = "Hud"
 	ui.add_child(hud)
@@ -39,6 +48,8 @@ func _ready() -> void:
 	_restore_view()
 	if SaveData.faction == "":
 		_show_faction_panel()
+	elif not GameState.world().inbox.is_empty():
+		show_summary.call_deferred()
 
 
 func _connect() -> void:
@@ -48,7 +59,10 @@ func _connect() -> void:
 	hud.zoom_out_pressed.connect(func() -> void: cam_ctl.zoom_by(1.0 / Settings.f("camera", "zoomStep")))
 	hud.locate_pressed.connect(locate)
 	hud.settings_pressed.connect(_open_settings)
-	markers.port_tapped.connect(func(id: String) -> void: print("port tapped: ", id))   # M2: port screen
+	markers.port_tapped.connect(open_port)
+	GameState.changed.connect(hud.update_gold)
+	GameState.inbox_ready.connect(show_summary)
+	GameState.save_failed.connect(func() -> void: toast(tr("Could not save. Check free storage and try again.")))
 
 
 func _restore_view() -> void:
@@ -88,13 +102,58 @@ func choose_faction(id: String) -> void:
 	locate(Settings.f("camera", "focusTime"))
 
 
-## "My position": the start port until fleets exist (M2).
+## "My position": the fleet (in port or at sea).
 func locate(time: float = 0.6) -> void:
-	var p := GameData.port(SaveData.start_port)
-	if p.is_empty():
+	var f := GameState.main_fleet()
+	if f.is_empty():
 		return
-	var a: Dictionary = p["anchorage"]
-	cam_ctl.focus_on(float(a["lat"]), float(a["lon"]), Settings.f("camera", "focusDist"), time)
+	var ll := GlobeMath.to_latlon(FleetOverlay.fleet_vec(f, GameState.world().game_seconds))
+	cam_ctl.focus_on(ll.x, ll.y, Settings.f("camera", "focusDist"), time)
+
+
+## Port screen: the market where the fleet is docked, or the departure plan to another port.
+func open_port(id: String) -> void:
+	if SaveData.faction == "" or summary != null:
+		return
+	if port_panel == null:
+		port_panel = PortPanel.new()
+		port_panel.name = "PortPanel"
+		ui.add_child(port_panel)
+		port_panel.closed.connect(func() -> void: port_panel = null)
+	port_panel.open(id)
+	markers.highlight_id = id
+	markers.queue_redraw()
+
+
+## Return summary (design.md §4.3): shown once the events are saved; OK clears them.
+func show_summary() -> void:
+	if summary != null or GameState.world().inbox.is_empty() or SaveData.faction == "":
+		return
+	summary = ReturnSummary.new()
+	summary.name = "ReturnSummary"
+	ui.add_child(summary)
+	summary.closed.connect(func() -> void:
+		summary = null
+		show_summary.call_deferred())   # events that arrived while it was open get their own summary
+
+
+func toast(text: String) -> void:
+	if _toast == null:
+		_toast = Label.new()
+		_toast.add_theme_font_size_override("font_size", 28)
+		_toast.add_theme_color_override("font_color", Color.WHITE)
+		_toast.add_theme_color_override("font_outline_color", Color("#B0413E"))
+		_toast.add_theme_constant_override("outline_size", 10)
+		ui.add_child(_toast)
+		Hud.place(_toast, Vector2(0.5, 0.0), Vector2(-500, 120), Vector2(1000, 60))
+		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.text = text
+	_toast.visible = true
+	_toast_gen += 1
+	var gen := _toast_gen
+	get_tree().create_timer(4.0).timeout.connect(func() -> void:
+		if is_instance_valid(_toast) and gen == _toast_gen:   # only the latest toast's timer hides it
+			_toast.visible = false)
 
 
 func _open_settings() -> void:
