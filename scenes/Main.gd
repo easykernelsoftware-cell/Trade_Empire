@@ -76,10 +76,10 @@ func choose_faction(id: String) -> void:
 	var f := GameData.faction(id)
 	if f.is_empty():
 		return
-	SaveData.faction = id
-	SaveData.start_port = str(f["start_port"])
-	SaveData.gold = Settings.i("economy", "startGold") * 100
-	SaveData.save()
+	if not SaveData.start_faction(id, str(f["start_port"])):
+		if faction_panel != null:   # nothing changed: the player can try again
+			faction_panel.show_error(tr("Could not save. Check free storage and try again."))
+		return
 	if faction_panel != null:
 		faction_panel.queue_free()
 		faction_panel = null
@@ -90,9 +90,10 @@ func choose_faction(id: String) -> void:
 
 ## "My position": the start port until fleets exist (M2).
 func locate(time: float = 0.6) -> void:
-	if SaveData.start_port == "":
+	var p := GameData.port(SaveData.start_port)
+	if p.is_empty():
 		return
-	var a: Dictionary = GameData.port(SaveData.start_port)["anchorage"]
+	var a: Dictionary = p["anchorage"]
 	cam_ctl.focus_on(float(a["lat"]), float(a["lon"]), Settings.f("camera", "focusDist"), time)
 
 
@@ -103,5 +104,7 @@ func _open_settings() -> void:
 	ui.add_child(settings_panel)
 	settings_panel.closed.connect(func() -> void: settings_panel = null)
 	settings_panel.new_game_requested.connect(func() -> void:
-		SaveData.new_game()
-		get_tree().reload_current_scene.call_deferred())
+		if SaveData.new_game():
+			get_tree().reload_current_scene.call_deferred()
+		else:
+			push_warning("Main: new game could not be saved; progress kept"))

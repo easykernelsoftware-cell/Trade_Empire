@@ -853,7 +853,7 @@ grown island  lon  -80.830  lat  24.844
 grown island  lon  121.926  lat  24.873
 grown island  lon  -81.387  lat  24.710
 grown island  lon  -80.947  lat  24.785
-grown island  lon  124.688  lat  24.705
+grown island  lon  124.687  lat  24.705
 grown island  lon  -81.086  lat  24.734
 grown island  lon  -75.617  lat  24.553
 grown island  lon  -81.598  lat  24.645
@@ -1747,7 +1747,7 @@ grown island  lon  123.267  lat -16.018
 grown island  lon  123.508  lat -15.996
 grown island  lon -145.596  lat -16.155
 grown island  lon  123.367  lat -16.090
-grown island  lon -179.985  lat -16.099
+grown island  lon -179.978  lat -16.084
 grown island  lon  124.036  lat -16.106
 grown island  lon  179.956  lat -16.128
 grown island  lon  123.442  lat -16.216
@@ -1758,14 +1758,14 @@ grown island  lon  123.325  lat -16.370
 grown island  lon  123.113  lat -16.384
 grown island  lon -179.912  lat -16.392
 grown island  lon   59.590  lat -16.392
-grown island  lon -179.978  lat -16.479
+grown island  lon -179.956  lat -16.458
 grown island  lon  147.876  lat -16.458
 grown island  lon  123.340  lat -16.538
 grown island  lon -151.474  lat -16.735
 grown island  lon -143.723  lat -16.567
 grown island  lon   59.678  lat -16.567
 grown island  lon -143.514  lat -16.622
-grown island  lon -179.932  lat -16.794
+grown island  lon -179.903  lat -16.768
 grown island  lon   49.901  lat -16.847
 grown island  lon  179.912  lat -16.743
 grown island  lon   59.480  lat -16.787

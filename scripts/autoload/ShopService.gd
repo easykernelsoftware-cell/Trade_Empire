@@ -174,6 +174,7 @@ func _grant(p: Dictionary) -> void:
 	var g := int(p.get("gold", 0))
 	if g > 0:
 		SaveData.gold += g * 100   # SaveData.gold is in 0.01 G units
+		SaveData.paid_gold += g * 100   # kept through new_game()
 	_apply_entitlements(p)
 	if bool(p.get("once", false)):
 		SaveData.purchased[str(p["id"])] = true

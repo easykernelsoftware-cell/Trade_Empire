@@ -32,43 +32,76 @@ SOURCES = ["ne_50m_land.shp", "ne_10m_minor_islands.shp"]
 
 
 def read_polygons(path):
-    """Yields rings (lists of (lon, lat)) from a polygon shapefile (shape type 5)."""
+    """Yields rings (lists of (lon, lat)) from a polygon shapefile (shape type 5).
+    Every header, record length and part offset is checked: a truncated or damaged file stops with a clear error."""
     with open(path, "rb") as f:
         data = f.read()
-    if struct.unpack(">i", data[0:4])[0] != 9994:
+    if len(data) < 100 or struct.unpack(">i", data[0:4])[0] != 9994:
         raise ValueError("not a shapefile: " + path)
     shape_type = struct.unpack("<i", data[32:36])[0]
     if shape_type != 5:
         raise ValueError("expected polygon shapefile, got type %d: %s" % (shape_type, path))
     pos = 100
     while pos + 8 <= len(data):
-        _num, length_words = struct.unpack(">ii", data[pos:pos + 8])
-        content = data[pos + 8:pos + 8 + length_words * 2]
-        pos += 8 + length_words * 2
+        num, length_words = struct.unpack(">ii", data[pos:pos + 8])
+        end = pos + 8 + length_words * 2
+        if length_words < 2 or end > len(data):
+            raise ValueError("%s: record %d is truncated (offset %d)" % (path, num, pos))
+        content = data[pos + 8:end]
+        pos = end
         if struct.unpack("<i", content[0:4])[0] != 5:
             continue   # null shape
+        if len(content) < 44:
+            raise ValueError("%s: record %d too short for a polygon" % (path, num))
         num_parts, num_points = struct.unpack("<ii", content[36:44])
-        parts = list(struct.unpack("<%di" % num_parts, content[44:44 + 4 * num_parts]))
         off = 44 + 4 * num_parts
-        pts = np.frombuffer(content[off:off + 16 * num_points], dtype="<f8").reshape(-1, 2)
+        if num_parts < 1 or num_points < 0 or off + 16 * num_points > len(content):
+            raise ValueError("%s: record %d has bad part/point counts (%d, %d)" % (path, num, num_parts, num_points))
+        parts = list(struct.unpack("<%di" % num_parts, content[44:off]))
         parts.append(num_points)
+        if parts[0] != 0 or any(b < a for a, b in zip(parts[:-1], parts[1:])):
+            raise ValueError("%s: record %d has bad part offsets" % (path, num))
+        pts = np.frombuffer(content[off:off + 16 * num_points], dtype="<f8").reshape(-1, 2)
         for a, b in zip(parts[:-1], parts[1:]):
-            yield pts[a:b]
+            if b - a >= 3:
+                yield pts[a:b]
+
+
+def _prepare_ring(ring):
+    """Longitudes unwrapped so a ring that crosses the antimeridian (179 -> -179) stays one short shape instead of
+    a band across the whole map. A ring that goes all the way around a pole is closed along that pole."""
+    lon = np.degrees(np.unwrap(np.radians(ring[:, 0])))
+    lat = ring[:, 1]
+    if abs(lon[-1] - lon[0]) > 180.0:   # encircles a pole: close it along the pole on its side
+        pole = 90.0 if lat.mean() > 0 else -90.0
+        lon = np.concatenate([lon, [lon[-1], lon[0]]])
+        lat = np.concatenate([lat, [pole, pole]])
+    return lon, lat
 
 
 def rasterize(rings, w, h):
     """Even-odd fill of all rings (outer rings and holes alike) into a w x h bool mask."""
     mask = np.zeros((h, w), dtype=bool)
     for ring in rings:
-        x = (ring[:, 0] + 180.0) / 360.0 * w
-        y = (90.0 - ring[:, 1]) / 180.0 * h
-        x0, x1 = int(max(0, np.floor(x.min()) - 1)), int(min(w, np.ceil(x.max()) + 2))
+        lon, lat = _prepare_ring(ring)
+        xs = (lon + 180.0) / 360.0 * w
+        y = (90.0 - lat) / 180.0 * h
         y0, y1 = int(max(0, np.floor(y.min()) - 1)), int(min(h, np.ceil(y.max()) + 2))
-        if x1 <= x0 or y1 <= y0:
+        if y1 <= y0:
             continue
-        img = Image.new("1", (x1 - x0, y1 - y0), 0)
-        ImageDraw.Draw(img).polygon(list(zip(x - x0, y - y0)), fill=1, outline=1)
-        mask[y0:y1, x0:x1] ^= np.asarray(img, dtype=bool)
+        ring_mask = None   # the ring's wrapped copies are OR-ed (a pole ring's copies meet), then XOR-ed in (holes)
+        for shift in (-w, 0, w):   # an unwrapped ring can reach past either edge: draw its wrapped copies too
+            x = xs + shift
+            x0, x1 = int(max(0, np.floor(x.min()) - 1)), int(min(w, np.ceil(x.max()) + 2))
+            if x1 <= x0:
+                continue
+            img = Image.new("1", (x1 - x0, y1 - y0), 0)
+            ImageDraw.Draw(img).polygon(list(zip(x - x0, y - y0)), fill=1, outline=1)
+            if ring_mask is None:
+                ring_mask = np.zeros((y1 - y0, w), dtype=bool)
+            ring_mask[:, x0:x1] |= np.asarray(img, dtype=bool)
+        if ring_mask is not None:
+            mask[y0:y1] ^= ring_mask
     return mask
 
 
@@ -81,9 +114,32 @@ def signed_distance(mask, pad):
     return sdf[:, pad:-pad]
 
 
-def grow_small_islands(mask, sdf, scale, report):
-    """Display correction: tiny land components get a minimum radius (in output px of the largest size)."""
+def label_wrapped(mask):
+    """Connected land components with the left and right edges joined (an island cut by the antimeridian is one)."""
     labels, n = ndimage.label(mask)
+    if n == 0:
+        return labels, n
+    parent = np.arange(n + 1)
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b in zip(labels[:, 0], labels[:, -1]):
+        if a and b:
+            ra, rb = find(a), find(b)
+            if ra != rb:
+                parent[max(ra, rb)] = min(ra, rb)
+    roots = np.array([find(i) for i in range(n + 1)])
+    uniq, remap = np.unique(roots, return_inverse=True)   # root 0 (sea) stays 0
+    return remap[labels], len(uniq) - 1
+
+
+def grow_small_islands(mask, sdf, scale, report, pad):
+    """Display correction: tiny land components get a minimum radius (in output px of the largest size)."""
+    labels, n = label_wrapped(mask)
     if n == 0:
         return sdf, np.zeros_like(mask)
     areas = ndimage.sum(np.ones_like(mask, dtype=np.float32), labels, index=np.arange(1, n + 1))
@@ -92,13 +148,19 @@ def grow_small_islands(mask, sdf, scale, report):
     small = np.isin(labels, small_ids)
     if not small.any():
         return sdf, np.zeros_like(mask)
-    d_small = ndimage.distance_transform_edt(~small).astype(np.float32)
+    wrapped = np.concatenate([small[:, -pad:], small, small[:, :pad]], axis=1)
+    d_small = ndimage.distance_transform_edt(~wrapped).astype(np.float32)[:, pad:-pad]
     grown = (MIN_ISLAND_RADIUS * scale) - d_small
     out = np.maximum(sdf, grown)
     flag = (grown > sdf) & (grown > 0)
-    centers = ndimage.center_of_mass(small, labels, small_ids)
     h, w = mask.shape
-    for (cy, cx) in centers:
+    # Mean position on the circle, so an island cut by the antimeridian is not reported at lon 0.
+    ang = np.broadcast_to(np.arange(w) / w * 2.0 * np.pi, mask.shape)
+    sins = ndimage.mean(np.sin(ang), labels, small_ids)
+    coss = ndimage.mean(np.cos(ang), labels, small_ids)
+    rows = ndimage.mean(np.broadcast_to(np.arange(h)[:, None], mask.shape).astype(np.float64), labels, small_ids)
+    for s_, c_, cy in zip(sins, coss, rows):
+        cx = (np.arctan2(s_, c_) % (2.0 * np.pi)) / (2.0 * np.pi) * w
         report.append("grown island  lon %8.3f  lat %7.3f" % (cx / w * 360.0 - 180.0, 90.0 - cy / h * 180.0))
     return out, flag
 
@@ -117,8 +179,14 @@ def main():
     ap.add_argument("out_dir")
     ap.add_argument("--sizes", default="4096,2048")
     args = ap.parse_args()
-    sizes = sorted((int(s) for s in args.sizes.split(",")), reverse=True)
+    try:
+        sizes = sorted({int(s) for s in args.sizes.split(",")}, reverse=True)
+    except ValueError:
+        sys.exit("--sizes: comma-separated integers, e.g. 4096,2048")
     w = sizes[0] * SUPERSAMPLE
+    bad = [s for s in sizes if s < 2 or s % 2 or w % s]
+    if bad:   # every size must be a whole downsample of the raster (the largest size x SUPERSAMPLE)
+        sys.exit("--sizes: %s do not divide %d evenly; use the largest size divided by powers of two" % (bad, w))
     h = w // 2
     mask = None
     for name in SOURCES:   # even-odd within a source, OR between sources (minor islands may overlap the land layer)
@@ -136,7 +204,7 @@ def main():
     pad = int(COARSE_RANGE * SUPERSAMPLE) + 4
     sdf = signed_distance(mask, pad)
     report = []
-    sdf, flag = grow_small_islands(mask, sdf, SUPERSAMPLE, report)
+    sdf, flag = grow_small_islands(mask, sdf, SUPERSAMPLE, report, pad)
     os.makedirs(args.out_dir, exist_ok=True)
     for size in sizes:
         k = w // size

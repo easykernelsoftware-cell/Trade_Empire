@@ -9,6 +9,8 @@ signal closed
 const WIDTH := 620.0
 
 var _confirm: Control
+var cloud_label: Label
+var cloud_button: Button   # null when the cloud backup is off (desktop, no Play Games)
 
 
 func _ready() -> void:
@@ -41,12 +43,14 @@ func _ready() -> void:
 		var b := _button(str(l[1]), Hud.C_SELECTED if Loc.lang == l[0] else Color.WHITE)
 		b.pressed.connect(_set_lang.bind(str(l[0])))
 		langs.add_child(b)
-	vb.add_child(_label(CloudSave.status_text() if CloudSave.is_active() else "", 24))
+	cloud_label = _label("", 24)
+	vb.add_child(cloud_label)
 	if CloudSave.is_active():
-		var cb := _button(CloudSave.action_text(), Color.WHITE)
-		cb.disabled = not CloudSave.can_act()
-		cb.pressed.connect(func() -> void: CloudSave.act())
-		vb.add_child(cb)
+		cloud_button = _button("", Color.WHITE)
+		cloud_button.pressed.connect(func() -> void: CloudSave.act())
+		vb.add_child(cloud_button)
+	_refresh_cloud()
+	CloudSave.state_changed.connect(_refresh_cloud)   # disconnected automatically when the panel is freed
 	if OS.is_debug_build():
 		_add_debug(vb)
 	var spacer := Control.new()
@@ -59,6 +63,13 @@ func _ready() -> void:
 	var close_b := _button(tr("Close"), Color.WHITE)
 	close_b.pressed.connect(close)
 	vb.add_child(close_b)
+
+
+func _refresh_cloud() -> void:
+	cloud_label.text = CloudSave.status_text() if CloudSave.is_active() else ""
+	if cloud_button != null:
+		cloud_button.text = CloudSave.action_text()
+		cloud_button.disabled = not CloudSave.can_act()
 
 
 ## Debug builds only: globe texture comparison (design.md §2.1, §12.4) and a frame-time readout.

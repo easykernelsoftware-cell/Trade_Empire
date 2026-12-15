@@ -8,7 +8,16 @@ if not defined GODOT (
   exit /b 1
 )
 echo [1/2] Importing project...
-"%GODOT%" --headless --path "%~dp0." --import --quit >nul 2>&1
+"%GODOT%" --headless --path "%~dp0." --import > "%TEMP%\te_import.txt" 2>&1
+set RC=%ERRORLEVEL%
+findstr /c:"SCRIPT ERROR" /c:"ERROR: Failed" /c:"Parse Error" "%TEMP%\te_import.txt" >nul && set RC=1
+if not "%RC%"=="0" (
+  type "%TEMP%\te_import.txt"
+  echo.
+  echo Import FAILED ^(log: %TEMP%\te_import.txt^). Fix the errors above, then run Build.bat again.
+  if /i not "%~1"=="nopause" pause
+  exit /b 1
+)
 echo [2/2] Validating config and running smoke test...
 "%GODOT%" --headless --path "%~dp0." res://tools/BuildCheck.tscn > "%TEMP%\te_build.txt" 2>&1
 set RC=%ERRORLEVEL%

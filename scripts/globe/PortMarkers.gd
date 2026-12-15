@@ -1,9 +1,10 @@
 class_name PortMarkers
 extends Control
-## Port dots and names over the globe (design.md §2.2). Every frame the ports are projected to screen space and a
-## "visible list" is built; drawing and tap tests use the same list, so a port that is not drawn can never be tapped.
+## Port dots and names over the globe (design.md §2.2). Whenever the view or the viewport size changes, the ports are
+## projected to screen space and a "visible list" is built; drawing and tap tests use the same list, so a port that is not drawn can never be tapped.
 ## Visibility: n·c > R/d visible, R/d < n·c <= R/d + fade band drawn faded and not tappable.
 ## Tap: nearest visible port within markers.tapRadius (logical units); 2+ ports in range -> a choice list.
+## Ports projected outside the viewport are dropped (a dot partly over the edge is drawn, but only on-screen ports are tappable).
 ## All positions are in the viewport's logical coordinates (the same space as touch events).
 
 signal port_tapped(port_id: String)
@@ -34,6 +35,8 @@ func setup(cam: Camera3D, globe_node: Node3D, ctl: GlobeCamera) -> void:
 	if ResourceLoader.exists("res://assets/art/map/port_dot.png"):
 		dot_texture = load("res://assets/art/map/port_dot.png")
 	cam_ctl.view_changed.connect(refresh)
+	cam_ctl.double_tapped.connect(func(_p: Vector2) -> void: close_chooser())
+	get_viewport().size_changed.connect(refresh)   # a new aspect ratio moves every projected point
 	refresh()
 
 
@@ -58,6 +61,8 @@ func compute_visible() -> Array:
 	var band := Settings.f("markers", "fadeBand")
 	var c := camera.global_position.normalized()
 	var lvl := zoom_level()
+	var screen_rect := camera.get_viewport().get_visible_rect()
+	var drawn_rect := screen_rect.grow(DOT_RADIUS[2] + 4.0)
 	for p in GameData.ports:
 		var size := int(p.get("size", 1))
 		if lvl == 0 and size < 4:
@@ -67,8 +72,10 @@ func compute_visible() -> Array:
 		if vis <= 0.0:
 			continue
 		var screen := camera.unproject_position(n)
+		if not drawn_rect.has_point(screen):
+			continue
 		out.append({"id": str(p["port_id"]), "pos": screen, "alpha": 1.0 if vis >= 1.0 else 0.45,
-			"tappable": vis >= 1.0, "size": size})
+			"tappable": vis >= 1.0 and screen_rect.has_point(screen), "size": size})
 	return out
 
 

@@ -43,7 +43,7 @@ Godot 에디터 → 프로젝트 → 내보내기 → Android 프리셋 → **Ke
 & "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64.exe" --headless --path "D:\MyProject\Trade Empire" --export-release Android build/TradeEmpire.aab
 ```
 
-`export_format=1`(AAB)이 저장소 기본값입니다. `build_apk.bat`은 테스트용 APK를 만들 때만 잠시 APK로 바꿨다가 되돌립니다.
+스토어용은 프리셋 "Android"(`export_format=1`, AAB)입니다. `build_apk.bat`은 테스트용 프리셋 "Android APK"(`export_format=0`)로 내보내며 `export_presets.cfg`를 고치지 않습니다. 두 프리셋은 내보내기 형식과 경로만 다르게 유지해야 하고, `Build.bat`(BuildCheck)이 이를 검사합니다. 에디터에서 "Android" 프리셋 설정을 바꾸면 "Android APK"도 똑같이 바꾸세요.
 
 ## 5. Play Console 순서
 

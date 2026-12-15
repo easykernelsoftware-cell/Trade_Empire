@@ -6,6 +6,7 @@ extends Control
 signal chosen(faction_id: String)
 
 var cards: Dictionary = {}   # faction id -> start Button
+var error_label: Label   # shown when the choice could not be saved
 
 
 func _ready() -> void:
@@ -41,6 +42,14 @@ func _ready() -> void:
 	scroll.add_child(row)
 	for f in GameData.factions:
 		row.add_child(_card(f))
+	error_label = _label("", 28, Color("#C0453F"))
+	error_label.visible = false
+	vb.add_child(error_label)
+
+
+func show_error(text: String) -> void:
+	error_label.text = text
+	error_label.visible = true
 
 
 func _card(f: Dictionary) -> Control:

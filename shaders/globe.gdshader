@@ -5,7 +5,9 @@ shader_type spatial;
 // Axis convention (shared with GlobeMath.gd): +Y = north pole, lon 0 / lat 0 = +Z, lon +90 = +X.
 render_mode unshaded, cull_back;
 
-uniform sampler2D land_sdf : source_color, filter_linear_mipmap, repeat_disable;
+// Data, not color: no source_color (that would convert the distances from sRGB and move the coastline).
+// repeat_enable joins the left and right edges (lon -180 / +180) when filtering; v is clamped below so the poles never wrap.
+uniform sampler2D land_sdf : filter_linear_mipmap, repeat_enable;
 uniform float tex_width = 4096.0;      // SDF texture width in px (distances below are in these px)
 uniform float fine_range = 4.0;        // must match tools/bake_land_sdf.py FINE_RANGE
 uniform float coarse_range = 32.0;     // must match tools/bake_land_sdf.py COARSE_RANGE
@@ -43,6 +45,8 @@ void fragment() {
 	float lon = atan(p.x, p.z);
 	float lat = asin(clamp(p.y, -1.0, 1.0));
 	vec2 uv = vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI);
+	float half_texel_v = 0.5 / float(textureSize(land_sdf, 0).y);
+	uv.y = clamp(uv.y, half_texel_v, 1.0 - half_texel_v);
 	vec2 gx = vec2(dFdx(uv.x), dFdy(uv.x));
 	gx = seamless_grad(uv.x, gx);
 	vec2 gy = vec2(dFdx(uv.y), dFdy(uv.y));

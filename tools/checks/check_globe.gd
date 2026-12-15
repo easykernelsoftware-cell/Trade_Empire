@@ -20,6 +20,7 @@ func run(tester: Node) -> void:
 	_check_pinch(cam)
 	_check_taps(cam)
 	_check_emulated_mouse(cam)
+	_check_stuck_fingers(cam)
 	await _check_inertia(cam)
 	_check_markers(main)
 	for key in GlobeView.SDF_PATHS:
@@ -29,6 +30,12 @@ func run(tester: Node) -> void:
 	main.globe.set_sdf("4k")
 	main._open_settings()
 	t.check(main.settings_panel != null, "settings button opens the settings panel")
+	var cs_state := CloudSave.state
+	CloudSave.state = CloudSave.State.SIGNED_OUT   # as if Play Games were active
+	CloudSave.state_changed.emit()
+	t.check(main.settings_panel.cloud_label.text == CloudSave.status_text(), "open settings panel follows cloud state changes")
+	CloudSave.state = cs_state
+	CloudSave.state_changed.emit()
 	main.settings_panel.close()
 	t.check(main.settings_panel == null, "settings panel closes")
 	for sz in [Vector2i(1920, 1080), Vector2i(2400, 1080), Vector2i(1440, 1080)]:
@@ -99,14 +106,21 @@ func _touch(cam: GlobeCamera, id: int, pos: Vector2, pressed: bool) -> void:
 	e.index = id
 	e.position = pos
 	e.pressed = pressed
-	cam._unhandled_input(e)
+	_send(cam, e)
 
 
 func _drag(cam: GlobeCamera, id: int, pos: Vector2) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = id
 	e.position = pos
-	cam._unhandled_input(e)
+	_send(cam, e)
+
+
+## The engine's order: _input (before the GUI), then _unhandled_input (when no control took the event).
+func _send(cam: GlobeCamera, e: InputEvent, gui_took_it: bool = false) -> void:
+	cam._input(e)
+	if not gui_took_it:
+		cam._unhandled_input(e)
 
 
 func _check_clamp(cam: GlobeCamera) -> void:
@@ -162,22 +176,75 @@ func _check_taps(cam: GlobeCamera) -> void:
 	_touch(cam, 0, c, true)
 	_drag(cam, 0, c + Vector2(6, 0))
 	_touch(cam, 0, c + Vector2(6, 0), false)
+	t.check(taps.is_empty(), "single tap waits for the double-tap window")
+	cam.flush_tap()
 	t.check(taps.size() == 1, "move < 10 units is a tap")
 	cam._last_tap_ms = -100000
 	_touch(cam, 0, c, true)
 	_drag(cam, 0, c + Vector2(15, 0))
 	_touch(cam, 0, c + Vector2(15, 0), false)
+	cam.flush_tap()
 	t.check(taps.size() == 1, "move >= 10 units is a drag, no tap")
-	cam.tapped.disconnect(on_tap)
 	cam.set_view(Quaternion.IDENTITY, 3.0)
+	cam._last_tap_ms = -100000
 	var d0 := cam.d
 	_touch(cam, 0, c, true)
 	_touch(cam, 0, c, false)
 	_touch(cam, 0, c + Vector2(5, 0), true)
 	_touch(cam, 0, c + Vector2(5, 0), false)
+	cam.flush_tap()
+	t.check(taps.size() == 1, "double tap reports no single tap (no port selected)")
+	cam.tapped.disconnect(on_tap)
 	t.check(cam.is_animating(), "double tap starts a zoom")
 	cam._tween.custom_step(10.0)
 	t.check(cam.d < d0, "double tap zooms in (d %.2f -> %.2f)" % [d0, cam.d])
+	cam.set_view(Quaternion.IDENTITY, 3.0)
+
+
+## Codex review fixes: releases the GUI took, lost focus, canceled touches, pinch finger swaps.
+func _check_stuck_fingers(cam: GlobeCamera) -> void:
+	cam.set_view(Quaternion.IDENTITY, 3.0)
+	var c := _center(cam)
+	_touch(cam, 0, c, true)
+	_drag(cam, 0, c + Vector2(40, 0))
+	var up := InputEventScreenTouch.new()
+	up.index = 0
+	up.position = c + Vector2(40, 0)
+	_send(cam, up, true)
+	t.check(cam.mode == GlobeCamera.Mode.NONE and cam._fingers.is_empty(), "finger lifted over the HUD ends the drag")
+	_touch(cam, 0, c, true)
+	_touch(cam, 1, c + Vector2(100, 0), true)
+	cam._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	t.check(cam.mode == GlobeCamera.Mode.NONE and cam._fingers.is_empty(), "focus loss clears every finger")
+	var taps := []
+	var on_tap := func(p: Vector2) -> void: taps.append(p)
+	cam.tapped.connect(on_tap)
+	cam._last_tap_ms = -100000
+	_touch(cam, 3, c, true)
+	var cancel := InputEventScreenTouch.new()
+	cancel.index = 3
+	cancel.position = c
+	cancel.canceled = true
+	_send(cam, cancel)
+	cam.flush_tap()
+	t.check(taps.is_empty() and cam._fingers.is_empty(), "canceled touch ends without a tap")
+	cam.tapped.disconnect(on_tap)
+	# pinch A+B, add C, lift A: the pinch re-bases on B+C without a jump
+	cam.set_view(Quaternion.IDENTITY, 3.0)
+	_touch(cam, 0, c - Vector2(100, 0), true)
+	_touch(cam, 1, c + Vector2(100, 0), true)
+	_drag(cam, 1, c + Vector2(200, 0))
+	_touch(cam, 2, c + Vector2(200, 300), true)
+	var d_before := cam.d
+	_drag(cam, 2, c + Vector2(200, 310))
+	t.check(is_equal_approx(cam.d, d_before), "a third finger does not change the pinch")
+	_touch(cam, 0, c - Vector2(100, 0), false)
+	t.check(cam.mode == GlobeCamera.Mode.PINCH and is_equal_approx(cam.d, d_before), "lifting a pinch finger keeps the zoom")
+	_drag(cam, 1, c + Vector2(201, 0))
+	t.check(absf(cam.d - d_before) < 0.02, "next pinch move continues smoothly (d %.3f -> %.3f)" % [d_before, cam.d])
+	_touch(cam, 1, c + Vector2(201, 0), false)
+	_touch(cam, 2, c + Vector2(200, 310), false)
+	t.check(cam.mode == GlobeCamera.Mode.NONE, "pinch fingers up -> no gesture")
 	cam.set_view(Quaternion.IDENTITY, 3.0)
 
 
@@ -187,18 +254,19 @@ func _check_emulated_mouse(cam: GlobeCamera) -> void:
 	e.pressed = true
 	e.position = _center(cam)
 	e.device = InputEvent.DEVICE_ID_EMULATION
-	cam._unhandled_input(e)
+	_send(cam, e)
 	t.check(cam.mode == GlobeCamera.Mode.NONE, "mouse emulated from touch is ignored")
 	e.device = 0
-	cam._unhandled_input(e)
+	_send(cam, e)
 	t.check(cam.mode == GlobeCamera.Mode.ROTATE, "real mouse press starts a drag")
 	e.pressed = false
-	cam._unhandled_input(e)
+	_send(cam, e, true)   # released over a HUD button
+	t.check(cam.mode == GlobeCamera.Mode.NONE, "mouse release over the HUD still ends the drag")
 	var w := InputEventMouseButton.new()
 	w.button_index = MOUSE_BUTTON_WHEEL_UP
 	w.pressed = true
 	var d0 := cam.d
-	cam._unhandled_input(w)
+	_send(cam, w)
 	t.check(cam.d < d0, "mouse wheel zooms in")
 	cam.set_view(Quaternion.IDENTITY, 3.0)
 
@@ -243,6 +311,19 @@ func _check_markers(m: Node) -> void:
 		mk.handle_tap(mid)
 		t.check(mk.chooser_open(), "overlap opens the choice list")
 		mk.close_chooser()
+	# Close zoom: ports projected off the screen are dropped; only on-screen ones can be tapped.
+	cam.set_view(GlobeMath.facing(float(a["lat"]), float(a["lon"])), cam.min_dist())
+	mk.refresh()
+	var rect := cam.camera.get_viewport().get_visible_rect()
+	var off := mk.visible_ports.filter(func(v: Dictionary) -> bool:
+		return not rect.grow(PortMarkers.DOT_RADIUS[2] + 4.0).has_point(v["pos"]) or (v["tappable"] and not rect.has_point(v["pos"])))
+	t.check(off.is_empty(), "close zoom: no off-screen port in the list (%d)" % off.size())
+	# A viewport size change re-projects the markers without a camera move.
+	cam.set_view(GlobeMath.facing(float(a["lat"]), float(a["lon"])), 1.6)
+	var vp := cam.camera.get_viewport()
+	mk.visible_ports = []
+	vp.size_changed.emit()
+	t.check(not mk.visible_ports.is_empty(), "viewport size change refreshes the markers")
 	# Hidden side: the other side of the globe.
 	cam.set_view(GlobeMath.facing(-30.0, -60.0), 3.0)
 	mk.refresh()

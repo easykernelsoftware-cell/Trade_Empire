@@ -6,7 +6,12 @@ extends Node
 ##
 ## Touch: per-finger state (NONE / ROTATE / PINCH). One finger = arcball (the grabbed point stays under the finger),
 ## falling back to "screen delta -> angle" when the finger is off the sphere; release = inertia. Two fingers = pinch zoom;
-## lifting one finger re-anchors the rotation on the other. Tap vs drag: 10 logical units. Double tap = zoom to that point.
+## the pinch keeps its two finger ids; when one of them lifts, the pinch re-bases on the next pair (or the rotation
+## re-anchors on the last finger): no jump. Tap vs drag: 10 logical units. Double tap = zoom to that point; a single tap is
+## only reported (`tapped`) once the double-tap window has passed, so a double tap never also selects a port.
+## Presses come through _unhandled_input (the HUD can take them); moves and releases of fingers this camera already owns
+## come through _input, before the GUI, so a finger lifted over a button or a lost window never leaves a stuck gesture.
+## Focus loss / app pause / a canceled touch ends every gesture without a tap.
 ## Mouse (desktop): left drag = one finger, wheel = zoom, double click = double tap. Mouse events emulated from touch
 ## (DEVICE_ID_EMULATION) are ignored, so a touch is never handled twice.
 
@@ -33,12 +38,14 @@ var _anchor_hit := false
 var _anchor_p := Vector3.ZERO   # camera-space unit vector grabbed at the anchor
 var _anchor_q := Quaternion.IDENTITY
 var _last_pos := Vector2.ZERO
+var _pinch_ids: Array = []   # the two finger ids the pinch measures
 var _pinch_span0 := 1.0
 var _pinch_alt0 := 1.0
 var _velocity := Vector3.ZERO   # angular velocity (axis * rad/s, camera space)
 var _last_move_ms := 0
 var _last_tap_ms := -100000
 var _last_tap_pos := Vector2(-1e6, -1e6)
+var _tap_pending := false   # a single tap waiting for the double-tap window to pass
 var _tween: Tween
 
 
@@ -108,28 +115,65 @@ static func arc(p0: Vector3, p1: Vector3) -> Quaternion:
 
 # ---- input ----
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		_on_touch(event.index, event.position, event.pressed, event.double_tap)
+## Before the GUI: moves and releases of fingers this camera owns (never consumed here, so buttons still see them).
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not event.pressed:
+		if event.canceled:
+			_cancel_finger(event.index)
+		else:
+			_on_touch(event.index, event.position, false)
 	elif event is InputEventScreenDrag:
 		_on_drag(event.index, event.position)
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
-		_on_mouse_button(event)
+		if event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			_on_touch(MOUSE_ID, event.position, false)
 	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
-		if _fingers.has(MOUSE_ID):
-			_on_drag(MOUSE_ID, event.position)
+		_on_drag(MOUSE_ID, event.position)
+
+
+## After the GUI: presses that no control took start a gesture; the wheel zooms.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		_on_touch(event.index, event.position, true)
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.pressed:
+		_on_mouse_button(event)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED \
+			or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		cancel_gestures()
+
+
+## Drops every finger, the waiting tap and the inertia (focus lost, app paused): the next touch starts clean.
+func cancel_gestures() -> void:
+	_fingers.clear()
+	_press_pos.clear()
+	_pinch_ids.clear()
+	mode = Mode.NONE
+	_velocity = Vector3.ZERO
+	_tap_pending = false   # a tap waiting for the double-tap window is dropped too
+
+
+func _cancel_finger(id: int) -> void:
+	if not _fingers.has(id):
+		return
+	_dragged = true   # a canceled touch is never a tap
+	_on_touch(id, _fingers[id], false)
 
 
 func _on_mouse_button(e: InputEventMouseButton) -> void:
 	if e.button_index == MOUSE_BUTTON_LEFT:
-		_on_touch(MOUSE_ID, e.position, e.pressed, false)
-	elif e.pressed and (e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		_on_touch(MOUSE_ID, e.position, true)
+	elif e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		var step := Settings.f("camera", "wheelStep")
 		zoom_by(step if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / step, false)
 
 
-func _on_touch(id: int, pos: Vector2, pressed: bool, _os_double_tap: bool) -> void:
+func _on_touch(id: int, pos: Vector2, pressed: bool) -> void:
 	if pressed:
+		if _fingers.has(id):
+			return   # a press for a finger already down (its release was lost): keep the gesture
 		_stop_motion()
 		_fingers[id] = pos
 		_press_pos[id] = pos
@@ -144,7 +188,10 @@ func _on_touch(id: int, pos: Vector2, pressed: bool, _os_double_tap: bool) -> vo
 		return
 	_fingers.erase(id)
 	_press_pos.erase(id)
-	if _fingers.size() == 1:
+	if _fingers.size() >= 2:
+		if _pinch_ids.has(id):
+			_begin_pinch()   # one of the pinch pair lifted: measure the next pair from the current distance
+	elif _fingers.size() == 1:
 		var other: int = _fingers.keys()[0]
 		_begin_rotate(other, _fingers[other])   # re-anchor on the remaining finger: no jump
 		_velocity = Vector3.ZERO
@@ -158,7 +205,7 @@ func _on_drag(id: int, pos: Vector2) -> void:
 	_fingers[id] = pos
 	if not _dragged and pos.distance_to(_press_pos.get(id, pos)) >= Settings.f("camera", "dragThreshold"):
 		_dragged = true
-	if mode == Mode.PINCH and _fingers.size() >= 2:
+	if mode == Mode.PINCH and _fingers.size() >= 2 and _pinch_ids.has(id):
 		_update_pinch()
 	elif mode == Mode.ROTATE and id == _anchor_id and _dragged:
 		_update_rotate(pos)
@@ -213,14 +260,17 @@ func _track_velocity(before: Quaternion, after: Quaternion) -> void:
 func _begin_pinch() -> void:
 	mode = Mode.PINCH
 	_velocity = Vector3.ZERO
-	var pts: Array = _fingers.values()
-	_pinch_span0 = maxf((pts[0] as Vector2).distance_to(pts[1]), 1.0)
+	_pinch_ids = _fingers.keys().slice(0, 2)
+	_pinch_span0 = _pinch_span()
 	_pinch_alt0 = d - 1.0
 
 
+func _pinch_span() -> float:
+	return maxf((_fingers[_pinch_ids[0]] as Vector2).distance_to(_fingers[_pinch_ids[1]]), 1.0)
+
+
 func _update_pinch() -> void:
-	var pts: Array = _fingers.values()
-	var span := maxf((pts[0] as Vector2).distance_to(pts[1]), 1.0)
+	var span := _pinch_span()
 	d = clampf(1.0 + _pinch_alt0 * _pinch_span0 / span, min_dist(), max_dist())
 	_apply()
 
@@ -228,6 +278,7 @@ func _update_pinch() -> void:
 func _end_gesture(pos: Vector2) -> void:
 	var was := mode
 	mode = Mode.NONE
+	_pinch_ids.clear()
 	if _dragged:
 		if was == Mode.ROTATE and Time.get_ticks_msec() - _last_move_ms > RELEASE_STILL_MS:
 			_velocity = Vector3.ZERO
@@ -237,15 +288,25 @@ func _end_gesture(pos: Vector2) -> void:
 	if now - _last_tap_ms <= Settings.i("camera", "doubleTapMs") \
 			and pos.distance_to(_last_tap_pos) <= Settings.f("markers", "tapRadius"):
 		_last_tap_ms = -100000
+		_tap_pending = false   # the first tap was half of this double tap: it selects nothing
 		double_tapped.emit(pos)
 		zoom_to_point(pos)
 		return
 	_last_tap_ms = now
 	_last_tap_pos = pos
-	tapped.emit(pos)
+	_tap_pending = true
+
+
+## Reports a waiting single tap now (tests; the double-tap window is otherwise awaited in _process).
+func flush_tap() -> void:
+	if _tap_pending:
+		_tap_pending = false
+		tapped.emit(_last_tap_pos)
 
 
 func _process(delta: float) -> void:
+	if _tap_pending and Time.get_ticks_msec() - _last_tap_ms > Settings.i("camera", "doubleTapMs"):
+		flush_tap()   # the double-tap window passed: it was a single tap
 	if mode != Mode.NONE or _velocity.length() < INERTIA_MIN:
 		return
 	var ang := _velocity.length() * delta

@@ -3,14 +3,13 @@ setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 title Trade Empire - Build APK
 
-rem Debug APK for testing on a phone. The store build stays the AAB (export_format=1 in export_presets.cfg);
-rem this script switches the preset to APK only for the export and always puts the original file back.
-set "PRESET=Android"
+rem Debug APK for testing on a phone, from its own preset "Android APK" (export_format=0). The store build is the
+rem "Android" preset (AAB). The script never edits export_presets.cfg; tools/BuildCheck checks that both presets keep
+rem the same options apart from the export format.
+set "PRESET=Android APK"
 set "OUT=build\TradeEmpire.apk"
 set "DIST=%~dp0dist"
-set "CFG=export_presets.cfg"
-set "CFG_BAK=%TEMP%\te_export_presets.cfg.bak"
-set "LOG=%TEMP%\te_export_apk.txt"
+set "LOG=%TEMP%\te_export_apk_%RANDOM%%RANDOM%.txt"
 
 echo ==========================================
 echo   Trade Empire  Build APK  (output: dist\TradeEmpire.apk)
@@ -40,21 +39,8 @@ if exist "%GPROP%" (
     findstr /b /c:"org.gradle.parallel=true" "%GPROP%" >nul || (echo.& echo org.gradle.parallel=true) >> "%GPROP%"
 )
 if exist "%OUT%" del /q "%OUT%"
-copy /y "%CFG%" "%CFG_BAK%" >nul
-if errorlevel 1 (
-    echo [ERROR] Could not back up %CFG%
-    goto :fail
-)
-powershell -NoProfile -Command "$p='%CFG%'; $t=[IO.File]::ReadAllText($p); [IO.File]::WriteAllText($p, ($t -replace 'gradle_build/export_format=1','gradle_build/export_format=0'), (New-Object Text.UTF8Encoding $false))"
-if exist "%LOG%" del /q "%LOG%"
 start "" /wait /b "%GODOT%" --headless --log-file "%LOG%" --path "%~dp0." --export-debug "%PRESET%" "%OUT%"
 set "RC=!ERRORLEVEL!"
-copy /y "%CFG_BAK%" "%CFG%" >nul
-if errorlevel 1 (
-    echo [ERROR] Could not restore %CFG%. Copy it back from %CFG_BAK%
-    goto :fail
-)
-del /q "%CFG_BAK%"
 if not "!RC!"=="0" (
     type "%LOG%"
     echo.

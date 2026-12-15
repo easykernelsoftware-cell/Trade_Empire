@@ -7,8 +7,10 @@ extends Node
 # 1. The local save is the truth; the cloud is a mirror. The game works the same when signed out, offline or on desktop.
 # 2. Nothing is uploaded until the cloud has been read successfully once this session (state READY). A failed read is
 #    ERROR, never "empty": it must not let a fresh install overwrite the player's cloud save.
-# 3. A cloud save replaces the local one only without asking when the local save is fresh (never played or bought into).
-#    When the cloud is ahead of / differs from a played local save, the player chooses (NEEDS_DECISION, a dialog).
+# 3. A cloud save replaces the local one only without asking when the local save is fresh (never played, reset or bought
+#    into). The local save replaces the cloud one without asking only when the cloud still holds a copy this device wrote
+#    or adopted (nobody else changed it since). Any other difference: the player chooses (NEEDS_DECISION, a dialog).
+#    Play counters are not compared: two devices can each be "ahead" with different progress.
 # 4. A write is never verified by reading it back (the plugin can return the previous snapshot right after a save).
 # 5. Unreadable or newer-version cloud data is never overwritten.
 
@@ -26,7 +28,6 @@ const RETRY_SEC := 90.0
 const RESUME_RECHECK_MSEC := 600000
 const VOLATILE_KEYS := ["ad_elapsed", "last_saved_unix", "camera"]   # change on every save, carry no progress: ignored when comparing
 enum State { OFF, SIGNED_OUT, CHECKING, READY, NEEDS_DECISION, ERROR }
-enum Cmp { SAME, LOCAL_AHEAD, CLOUD_AHEAD, MIXED }
 
 var state: int = State.OFF
 var last_backup_unix: int = 0
@@ -150,7 +151,7 @@ func _on_loaded(status: int, bytes: PackedByteArray, _meta: Dictionary) -> void:
 
 func _handle_cloud(bytes: PackedByteArray) -> void:
 	var cloud := _decode(bytes)
-	if cloud.is_empty():
+	if cloud.is_empty() or not SaveData.is_valid_save(cloud):
 		push_warning("CloudSave: cloud data unreadable or from a newer version; leaving it untouched")
 		_set_state(State.ERROR)
 		return
@@ -174,10 +175,9 @@ func _decide(cloud: Dictionary) -> void:
 			return
 		_restore(cloud)
 		return
-	var c := _compare(local, cloud)
-	# Same counters but different data (stock, open blocks, coins...): only this device's own older backup may be replaced unasked
-	# (any recent one: the plugin can still return the snapshot from before this device's last upload).
-	if c == Cmp.LOCAL_AHEAD or (c == Cmp.SAME and _base_hash != "" and _own_hashes.has(_base_hash)):
+	# Only this device's own backup may be replaced unasked (any recent one: the plugin can still return the snapshot from
+	# before this device's last upload). A cloud save written by another device always asks.
+	if _base_hash != "" and _own_hashes.has(_base_hash):
 		_set_state(State.READY)
 		_force_upload()
 		return
@@ -190,14 +190,17 @@ func _decide(cloud: Dictionary) -> void:
 ## onto the cloud save (paid goods must not vanish with the old progress), and that merged save is then backed up.
 func _restore(cloud: Dictionary, carry: Dictionary = {}) -> void:
 	var cloud_hash := _hash_data(cloud)   # before apply_dict: its migrations can change parts of `cloud` in place (shared references)
+	var before := SaveData.to_dict()
 	SaveData.apply_dict(cloud)
 	var carried := not carry.is_empty() and is_instance_valid(ShopService) and ShopService.carry_purchases(carry)
-	var on_disk := SaveData.save()
-	if not on_disk:
-		push_warning("CloudSave: restored data could not be written to disk")
+	if not SaveData.save():
+		# Not on disk: the next launch would load the old save while the screen showed the cloud one. Keep the old one.
+		push_warning("CloudSave: restored data could not be written to disk; keeping the local save")
+		SaveData.apply_dict(before)
+		_set_state(State.ERROR)
+		return
 	_base_hash = cloud_hash if carried else _hash_data(SaveData.to_dict())
-	if on_disk:   # otherwise the next launch loads the old save, which must not count as this cloud's own copy
-		_mark_synced(cloud_hash)   # the cloud now holds a state this device adopted
+	_mark_synced(cloud_hash)   # the cloud now holds a state this device adopted
 	_set_state(State.READY)
 	if carried:
 		_force_upload()
@@ -299,40 +302,8 @@ func _hash_data(data: Dictionary) -> String:
 	return JSON.stringify(norm, "", true).sha256_text()
 
 
-## Counters that only ever grow with play, so "who is ahead" is decidable without clocks.
-func _progress(d: Dictionary) -> Dictionary:
-	return {
-		"time": _num_of(d.get("play_seconds")),   # cloud data is not cleaned yet: int() of a null would stop the script
-		"level": _num_of(d.get("level")),
-		"tokens": _size_of(d.get("granted_tokens")),
-	}
-
-
 func _num_of(v: Variant) -> int:
 	return int(v) if typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT else 0
-
-
-func _size_of(v: Variant) -> int:
-	return (v as Dictionary).size() if typeof(v) == TYPE_DICTIONARY else 0
-
-
-func _compare(local: Dictionary, cloud: Dictionary) -> int:
-	var a := _progress(local)
-	var b := _progress(cloud)
-	var up := false
-	var down := false
-	for k in a:
-		if a[k] > b[k]:
-			up = true
-		elif a[k] < b[k]:
-			down = true
-	if up and down:
-		return Cmp.MIXED
-	if up:
-		return Cmp.LOCAL_AHEAD
-	if down:
-		return Cmp.CLOUD_AHEAD
-	return Cmp.SAME
 
 
 func _set_state(s: int) -> void:

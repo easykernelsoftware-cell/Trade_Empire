@@ -30,6 +30,7 @@ const T := {
 	"Choose a port": "항구를 고르세요",
 	"Coming in a later update": "다음 업데이트에서 열립니다",
 	"New game": "새 게임",
+	"Could not save. Check free storage and try again.": "저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.",
 	"Start a new game? Your current progress is lost.": "새 게임을 시작할까요? 지금 진행 상황은 사라집니다.",
 	"Language": "언어",
 	"Close": "닫기",
