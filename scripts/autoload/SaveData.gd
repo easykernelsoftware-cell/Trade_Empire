@@ -8,7 +8,8 @@ signal saved   # a save() reached the disk (CloudSave schedules its backup from 
 const PATH := "user://save.json"
 const TMP_PATH := PATH + ".tmp"
 const BAK_PATH := PATH + ".bak"
-const SAVE_VERSION := 2   # 2 (M2): + world (clock, markets, fleets, voyages, ledger). Version 1 saves are migrated.
+const SAVE_VERSION := 3   # 2 (M2): + world (clock, markets, fleets, voyages, ledger). 3 (M3): + more fleets, ship
+	# upgrades (older builds must not load and drop them). Version 1 saves are migrated; version 2 loads as is.
 const START_SHIPS := ["sloop"]
 
 var faction: String = ""   # "" = first launch: the faction panel is shown

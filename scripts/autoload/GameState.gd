@@ -137,6 +137,20 @@ func buy_ship(ship_id: String, port_id: String) -> Dictionary:
 	return out
 
 
+## Upgrades ship `ship_index` of the selected fleet (design.md §9.2): one save, gold and level together.
+func upgrade(ship_index: int, kind: String) -> Dictionary:
+	var fid := int(main_fleet().get("id", 0))
+	var preview := Upgrades.plan(world(), SaveData.gold, fid, ship_index, kind)
+	if not preview["ok"]:
+		return preview
+	var res: Dictionary = {}
+	var ok := SaveData.commit(func() -> void:
+		res.merge(Upgrades.apply(SaveData.world, SaveData.gold, fid, ship_index, kind))
+		if res["ok"]:
+			SaveData.gold -= int(res["price"]))
+	return _finish(res, ok)
+
+
 func buy(good_id: String, qty: int) -> Dictionary:
 	var preview := Trade.buy(world(), int(main_fleet().get("id", 0)), good_id, qty, SaveData.faction, SaveData.gold, false)
 	if not preview["ok"]:

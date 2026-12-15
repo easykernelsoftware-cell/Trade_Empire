@@ -199,10 +199,13 @@ func _restore(cloud: Dictionary, carry: Dictionary = {}) -> void:
 		SaveData.apply_dict(before)
 		_set_state(State.ERROR)
 		return
-	_base_hash = cloud_hash if carried else _hash_data(SaveData.to_dict())
+	# Purchases carried over, or a migration on load (an older save version), make the save on disk differ from the
+	# cloud: keep the cloud's hash as the base and back the new form up.
+	var migrated := _hash_data(SaveData.to_dict()) != cloud_hash
+	_base_hash = cloud_hash if carried or migrated else _hash_data(SaveData.to_dict())
 	_mark_synced(cloud_hash)   # the cloud now holds a state this device adopted
 	_set_state(State.READY)
-	if carried:
+	if carried or migrated:
 		_force_upload()
 	restored.emit()
 	if is_instance_valid(ShopService):

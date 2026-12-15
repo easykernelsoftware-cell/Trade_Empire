@@ -152,10 +152,11 @@ func _sell_all(fid: int) -> void:
 func _buy_plan(fid: int, here: String, dest: String) -> void:
 	var units := {}   # good -> planned qty
 	var hulls: Array = fleet(fid)["ships"]
-	var room := Voyage.capacity(hulls) - w.cargo_units(fleet(fid))
-	var budget := gold - _return_cost_reserve(hulls, here, dest) - hold_back
+	var ups: Array = fleet(fid).get("upgrades", [])
+	var room := Voyage.capacity(hulls, ups) - w.cargo_units(fleet(fid))
+	var budget := gold - _return_cost_reserve(hulls, here, dest, ups) - hold_back
 	var sec := Voyage.sail_seconds(GameData.routes.distance_nm(here, dest),
-		Voyage.fleet_speed(hulls, Voyage.capacity(hulls), faction, here, dest))
+		Voyage.fleet_speed(hulls, Voyage.capacity(hulls, ups), faction, here, dest, ups))
 	var days := sec / World.day_seconds()
 	var day_arr := int(floor((w.game_seconds + sec) / World.day_seconds()))
 	var buy_x := {}
@@ -196,9 +197,9 @@ func _buy_plan(fid: int, here: String, dest: String) -> void:
 
 
 ## Gold kept back so the fleet can always sail home: this leg's cost (full hold, slowest case) plus the way back.
-func _return_cost_reserve(hulls: Array, here: String, dest: String) -> int:
+func _return_cost_reserve(hulls: Array, here: String, dest: String, ups: Array = []) -> int:
 	var nm := GameData.routes.distance_nm(here, dest)
-	var slow := Voyage.fleet_speed(hulls, Voyage.capacity(hulls), faction, here, dest)
+	var slow := Voyage.fleet_speed(hulls, Voyage.capacity(hulls, ups), faction, here, dest, ups)
 	var days := Voyage.sail_seconds(nm, slow) / World.day_seconds()
 	return 2 * Voyage.cost_cents(hulls, days)
 
@@ -350,7 +351,7 @@ func _other_fleet_reserve(other: int, next: Dictionary) -> int:
 	if f.is_empty() or str(next[other]) == "":
 		return 0
 	var at := str(f["voyage"]["to"]) if str(f["state"]) == "sailing" else str(f["port"])
-	return 0 if at == str(next[other]) else _return_cost_reserve(f["ships"], at, str(next[other]))
+	return 0 if at == str(next[other]) else _return_cost_reserve(f["ships"], at, str(next[other]), f.get("upgrades", []))
 
 
 ## §5.4 "next ship" for a faction (M3): the start sloop loops its best route until the gold buys a caravel, then the

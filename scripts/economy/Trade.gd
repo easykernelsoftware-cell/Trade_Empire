@@ -26,7 +26,7 @@ static func buy(w: World, fleet_id: int, good_id: String, qty: int, faction_id: 
 	if ctx["reason"] != "":
 		return {"ok": false, "reason": ctx["reason"], "total": 0}
 	var f: Dictionary = ctx["fleet"]
-	if qty > Voyage.capacity(f["ships"]) - w.cargo_units(f):
+	if qty > Voyage.capacity(f["ships"], f.get("upgrades", [])) - w.cargo_units(f):
 		return {"ok": false, "reason": "no_space", "total": 0}
 	var premium := PriceCalc.premium_bp(faction_id, good_id, false)
 	var q := w.market.quote(ctx["port"], good_id, qty, Market.BUY, w.day(), premium)

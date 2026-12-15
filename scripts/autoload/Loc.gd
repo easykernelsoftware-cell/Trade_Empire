@@ -102,6 +102,17 @@ const T := {
 	"Not sold here": "여기서 팔지 않음",
 	"Your fleet must be in this port": "내 함대가 이 항구에 있어야 합니다",
 	"Every fleet is full": "모든 함대가 가득 찼습니다",
+	"Upgrade": "개량",
+	"Hull": "선체",
+	"Sails": "돛",
+	"Hold": "화물칸",
+	"Cannons": "대포",
+	"Gold %s": "금 %s",
+	"hold %d": "적재 %d",
+	"Fully upgraded": "최대 단계",
+	"The hold is overfull: sell some cargo first": "화물칸이 넘칩니다. 먼저 화물을 파세요",
+	"No such ship": "없는 배",
+	"No such upgrade": "없는 개량",
 }
 
 var lang: String = "ko"

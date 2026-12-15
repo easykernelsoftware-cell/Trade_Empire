@@ -242,7 +242,7 @@ func _check_save_versions() -> void:
 	var f := GameState.main_fleet()
 	t.check(f.get("port") == "busan" and f.get("ships") == ["sloop"] and SaveData.gold == 12345, "version 1 save migrates: sloop at the start port")
 	var d := SaveData.to_dict()
-	t.check(int(d["version"]) == 2 and SaveData.is_valid_save(d), "migrated save writes as version 2")
+	t.check(int(d["version"]) == SaveData.SAVE_VERSION and SaveData.is_valid_save(d), "migrated save writes as the current version")
 	var bad := d.duplicate(true)
 	bad["world"]["fleets"][0]["port"] = "atlantis"
 	t.check(not SaveData.is_valid_save(bad), "a world with an unknown port is invalid")

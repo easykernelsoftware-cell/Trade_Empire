@@ -8,13 +8,15 @@ extends RefCounted
 ## fleet speed = slowest ship of ship speed * its region bonus * faction region bonus * (1 - loadSlowdown * load)
 ##   region bonuses apply when both ports lie in that region; bonuses multiply. Load = fleet cargo / fleet capacity
 ##   (cargo is shared by the fleet's ships in proportion to their holds).
+## Upgrades (M3-2): `ups` is the fleet's "upgrades" (Upgrades.gd); hold levels raise each ship's hold, sail levels its speed.
 ## cost (cents) = ceil((crew * crewWagePerDay + ships * suppliesPerDay) * sea days * 100), sea days = time / daySeconds
 
 
-static func capacity(ship_ids: Array) -> int:
+static func capacity(ship_ids: Array, ups: Array = []) -> int:
 	var c := 0
-	for s in ship_ids:
-		c += int(GameData.ship(str(s)).get("cargo", 0))
+	var f := {"upgrades": ups}
+	for i in ship_ids.size():
+		c += Upgrades.ship_cargo(str(ship_ids[i]), Upgrades.level(f, i, "hold"))
 	return c
 
 
@@ -23,16 +25,19 @@ static func route_region(from_id: String, to_id: String) -> String:
 	return a if a != "" and a == str(GameData.port(to_id).get("region", "")) else ""
 
 
-static func fleet_speed(ship_ids: Array, cargo_units: int, faction_id: String, from_id: String, to_id: String) -> float:
+static func fleet_speed(ship_ids: Array, cargo_units: int, faction_id: String, from_id: String, to_id: String,
+		ups: Array = []) -> float:
 	var region := route_region(from_id, to_id)
-	var cap := capacity(ship_ids)
+	var cap := capacity(ship_ids, ups)
 	var load := clampf(float(cargo_units) / float(cap), 0.0, 1.0) if cap > 0 else 0.0
 	var fx: Dictionary = GameData.faction(faction_id).get("effects", {}).get("speed", {})
 	var fmult := float(fx.get("mult", 1.0)) if region != "" and str(fx.get("region", "")) == region else 1.0
 	var best := INF
-	for s in ship_ids:
-		var sh := GameData.ship(str(s))
-		var v := float(sh.get("speed", 0.0)) * float(sh.get("region_speed", {}).get(region, 1.0)) * fmult
+	var f := {"upgrades": ups}
+	for i in ship_ids.size():
+		var sh := GameData.ship(str(ship_ids[i]))
+		var v := float(sh.get("speed", 0.0)) * Upgrades.mult("sail", Upgrades.level(f, i, "sail")) \
+			* float(sh.get("region_speed", {}).get(region, 1.0)) * fmult
 		best = minf(best, v * (1.0 - Settings.f("economy", "loadSlowdown") * load))
 	return best if best < INF else 0.0
 

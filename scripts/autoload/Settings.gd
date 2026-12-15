@@ -20,6 +20,9 @@ const DEFAULTS := {
 		"crewWagePerDay": 1.25, "suppliesPerDay": 2.5, "loadSlowdown": 0.10, "minVoyageSec": 10.0, "portFixedSec": 4.0},
 	# Fleets (design.md §9.3, slice §11.1): fleets the player may own, ships per fleet, ships the shipyards sell.
 	"fleet": {"maxFleets": 2, "maxShipsPerFleet": 5, "shipyard": ["sloop", "caravel", "junk"]},
+	# Ship upgrades (design.md §9.2): levels per kind, price of level n = ship price * costPctPerLevel % * n,
+	# effect per level as a fraction (hold +8 % is the design value; the others are slice assumptions).
+	"upgrade": {"maxLevel": 5, "costPctPerLevel": 10, "effect": {"hull": 0.10, "sail": 0.03, "hold": 0.08, "cannon": 0.10}},
 	# Game calendar (design.md §4.2-4.4): 1 game day = daySeconds real seconds; offline time counted up to offlineMaxHours.
 	"clock": {"daySeconds": 4.0, "offlineMaxHours": 12.0},
 	# Interstitials: none for the first intervalSeconds of play, then again intervalSeconds after each ad.

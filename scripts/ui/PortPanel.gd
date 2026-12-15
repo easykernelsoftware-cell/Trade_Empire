@@ -18,6 +18,7 @@ const REASONS := {
 	"inactive": "Closed to shipping", "no_route": "No sea route", "same_port": "Already here", "closed": "Port closed",
 	"bad_qty": "Choose a quantity", "market_full": "The market cannot take more",
 	"not_for_sale": "Not sold here", "no_fleet_here": "Your fleet must be in this port", "fleet_full": "Every fleet is full",
+	"max_level": "Fully upgraded", "overloaded": "The hold is overfull: sell some cargo first", "bad_ship": "No such ship", "bad_kind": "No such upgrade",
 }
 
 var port_id := ""
@@ -32,7 +33,7 @@ var _shown_day := -1   # game day the prices on screen are for; a new day refres
 var _shown_total := -1   # cents of the preview on screen; confirm refuses if the real total differs
 var _rows := {}   # good id -> its row button (text refreshed on a new day)
 var _eta_label: Label
-var _tab := "market"   # in port: "market" or "shipyard"
+var _tab := "market"   # in port: "market", "shipyard" or "upgrade"
 
 
 func _ready() -> void:
@@ -151,6 +152,8 @@ func _rebuild() -> void:
 	elif str(f["port"]) == port_id and state == "docked":
 		if _tab == "shipyard":
 			_build_shipyard(f)
+		elif _tab == "upgrade":
+			_build_upgrades(f)
 		else:
 			_build_market(f)
 	elif str(f["port"]) == port_id:
@@ -164,7 +167,7 @@ func _rebuild() -> void:
 func _build_tabs(f: Dictionary, row: HBoxContainer) -> void:
 	if not (str(f["state"]) == "docked" and str(f["port"]) == port_id):
 		return
-	for t in [["market", "Market"], ["shipyard", "Shipyard"]]:
+	for t in [["market", "Market"], ["shipyard", "Shipyard"], ["upgrade", "Upgrade"]]:
 		var b := _button(tr(t[1]), Hud.C_SELECTED if _tab == t[0] else Color.WHITE, Vector2(150, 64))
 		b.add_theme_font_size_override("font_size", 26)
 		b.pressed.connect(func() -> void:
@@ -216,6 +219,41 @@ func _build_shipyard(f: Dictionary) -> void:
 		_vb.add_child(b)
 
 
+const UPGRADE_NAMES := {"hull": "Hull", "sail": "Sails", "hold": "Hold", "cannon": "Cannons"}
+
+
+## Upgrades (design.md §9.2): a row per ship of the selected fleet, a button per kind with its level and next price.
+func _build_upgrades(f: Dictionary) -> void:
+	_vb.add_child(_label(tr("Gold %s") % gold_text_exact(SaveData.gold), 26))
+	var gen := _gen
+	for i in f["ships"].size():
+		var sid := str(f["ships"][i])
+		_vb.add_child(_label("%d. %s   %s" % [i + 1, GameData.ship_name(sid), tr("hold %d") % Upgrades.ship_cargo(sid,
+			Upgrades.level(f, i, "hold"))], 26))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		for kind in Upgrades.KINDS:
+			var p := Upgrades.plan(GameState.world(), SaveData.gold, int(f["id"]), i, kind)
+			var lv := Upgrades.level(f, i, kind)
+			var txt: String = "%s %d/%d" % [tr(UPGRADE_NAMES[kind]), lv, Upgrades.max_level()]
+			if str(p["reason"]) != "max_level":
+				txt += "  " + gold_text_exact(int(p["price"]))
+			var b := _button(txt, Hud.C_PLUS if p["ok"] else Color.WHITE, Vector2(0, 56))
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.add_theme_font_size_override("font_size", 22)
+			b.disabled = not p["ok"]
+			var idx: int = i
+			b.pressed.connect(func() -> void:
+				if gen != _gen:
+					return   # a press from an older build of this panel
+				var r := GameState.upgrade(idx, kind)   # success rebuilds through GameState.changed
+				if not r.get("ok", false):
+					_rebuild()
+					_message.text = reason_text(str(r.get("reason", ""))))
+			row.add_child(b)
+		_vb.add_child(row)
+
+
 func _eta_text(f: Dictionary) -> String:
 	var v: Dictionary = f["voyage"]
 	var left := maxf(0.0, float(v["eta"]) - GameState.world().game_seconds)
@@ -231,7 +269,7 @@ func _row_text(f: Dictionary, gid: String) -> String:
 
 
 func _build_market(f: Dictionary) -> void:
-	var cap := Voyage.capacity(f["ships"])
+	var cap := Voyage.capacity(f["ships"], f.get("upgrades", []))
 	_vb.add_child(_label(tr("Hold %d / %d   Gold %s") % [GameState.world().cargo_units(f), cap, gold_text(SaveData.gold)], 26))
 	if not AccessRules.can_trade(SaveData.faction, port_id):
 		_vb.add_child(_label(reason_text("no_free_trade"), 26))
@@ -300,7 +338,7 @@ func _max_qty(f: Dictionary) -> int:
 		return Trade.held(f, _good)
 	var w := GameState.world()
 	var lo := 0   # largest affordable quantity found so far; affordability only falls as the quantity rises
-	var hi := mini(Voyage.capacity(f["ships"]) - w.cargo_units(f), w.market.max_qty(port_id, _good, Market.BUY))
+	var hi := mini(Voyage.capacity(f["ships"], f.get("upgrades", [])) - w.cargo_units(f), w.market.max_qty(port_id, _good, Market.BUY))
 	while lo < hi:
 		var mid := (lo + hi + 1) >> 1
 		if Trade.buy(w, int(f["id"]), _good, mid, SaveData.faction, SaveData.gold, false)["ok"]:

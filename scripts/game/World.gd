@@ -219,10 +219,13 @@ func plan_departure(fleet_id: int, to_id: String, faction_id: String, gold: int)
 	if block != "":
 		out["reason"] = block
 		return out
-	var speed := Voyage.fleet_speed(f["ships"], cargo_units(f), faction_id, from_id, to_id)
+	var speed := Voyage.fleet_speed(f["ships"], cargo_units(f), faction_id, from_id, to_id, f.get("upgrades", []))
 	var sec := Voyage.sail_seconds(nm, speed)
 	var days := sec / day_seconds()
 	out.merge({"nm": nm, "speed": speed, "seconds": sec, "days": days, "cost": Voyage.cost_cents(f["ships"], days)}, true)
+	if cargo_units(f) > Voyage.capacity(f["ships"], f.get("upgrades", [])):
+		out["reason"] = "overloaded"   # an old or edited save may hold more than the hold: sell first (loading still works)
+		return out
 	if gold < int(out["cost"]):
 		out["reason"] = "no_gold"
 		return out
@@ -276,6 +279,9 @@ func from_dict(d: Variant) -> void:
 		if not v.is_empty():
 			v["id"] = int(v["id"])
 			v["cost"] = int(v["cost"])
+		for u in f.get("upgrades", []):
+			for k in u:
+				u[k] = int(u[k])
 		for lot in f["cargo"]:
 			lot["qty"] = int(lot["qty"])
 			lot["cost"] = int(lot["cost"])
@@ -338,6 +344,9 @@ static func _bad_fleet(f: Variant, next_id_: float) -> String:
 	for s in f["ships"]:
 		if GameData.ship(str(s)).is_empty():
 			return "unknown ship type"
+	var ub := Upgrades.bad(f)
+	if ub != "":
+		return ub
 	if GameData.port(str(f.get("port", ""))).is_empty() or not str(f.get("state", "")) in STATES:
 		return "fleet port or state invalid"
 	if typeof(f.get("cargo")) != TYPE_ARRAY or typeof(f.get("voyage")) != TYPE_DICTIONARY:
