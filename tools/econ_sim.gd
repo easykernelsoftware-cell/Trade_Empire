@@ -1,6 +1,6 @@
 extends Node
 ## Economy simulator report (design.md §5.4): godot --headless --path . res://tools/EconSim.tscn [-- out=<md> repeats=N]
-## Writes a Markdown report (default docs/econ-report-m2.md) and prints the §11.4 verdicts. Exit code 0 = all M2 pass
+## Writes a Markdown report (default docs/econ-report-m3.md) and prints the §11.4 verdicts. Exit code 0 = all M2 pass
 ## criteria hold, 1 = one fails, 2 = quick=1 (tuning run: the same-port check is skipped, so no verdict).
 ## Never touches the player's save (SaveData starts on the test profile for res://tools/ scenes).
 ## The rules and assumptions are in tools/econ/EconSim.gd.
@@ -18,7 +18,7 @@ func _ready() -> void:
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
 			args[kv[0]] = kv[1]
-	var out_path := str(args.get("out", "res://docs/econ-report-m2.md"))
+	var out_path := str(args.get("out", "res://docs/econ-report-m3.md"))
 	if _is_user_path(out_path):
 		print("EconSim: refusing to write the report into the user data folder (%s)" % out_path)
 		get_tree().quit(1)
@@ -60,11 +60,14 @@ func _w(s: String) -> void:
 
 
 func _report(repeats: int) -> bool:
-	_w("# Economy simulator report (M2)")
+	_w("# Economy simulator report (M3)")
 	_w("")
 	_w("Rules: the game's own World / Trade / Market / Voyage code. Round trips A -> B -> A from a fresh world, start gold %dG,"
 		% Settings.i("economy", "startGold"))
-	_w("%.0f s of trading per port visit, greedy cargo planner (a lower bound for a player), no AI traders (M5)." % EconSim.TAP_SEC)
+	_w("%.0f s of trading per port visit, greedy cargo planner that skips units under a %d %% expected margin, no AI traders (M5)."
+		% [EconSim.TAP_SEC, EconSim.MIN_MARGIN_BP / 100])
+	_w("Voyage cost: %.2f G per crew and %.2f G of supplies per ship per sea day." % [Settings.f("economy", "crewWagePerDay"),
+		Settings.f("economy", "suppliesPerDay")])
 	_w("First = first round trip from a fresh start; repeat = average of the next %d on the same world (stocks recover only" % repeats)
 	_w("by game time). pm = G per minute of play. per 1000G = profit per 1000G of working capital (the largest drop of")
 	_w("gold below the trip's starting balance).")
@@ -75,7 +78,8 @@ func _report(repeats: int) -> bool:
 		all_rows[fid] = _faction_section(fid, repeats)
 		if not _quick:
 			ok = _verdict_two_routes(fid, all_rows[fid]) and ok
-	_next_ship_section(all_rows)
+	_first_trip_section()
+	_next_ship_section(all_rows, repeats)
 	if _quick:
 		return ok
 	ok = _same_port_section() and ok
@@ -83,8 +87,8 @@ func _report(repeats: int) -> bool:
 	_unused_goods_section()
 	_shock_section(all_rows, repeats)
 	_w("")
-	_w("## Not measured in M2")
-	_w("- Capture vs trade income (§10.1): combat arrives in M3.")
+	_w("## Not measured in M3")
+	_w("- Capture vs trade income (§10.1): the slice has auto-combat only, which never captures; capture comes with real-time combat (M5).")
 	_w("- Trading posts (§5.1 premium cut) exist only as a premium in the same-port check; no post can be built yet.")
 	return ok
 
@@ -159,19 +163,68 @@ func _unused_goods_section() -> void:
 	_w("Bought by the planner on some route of some faction: %s. Never bought: **%s**." % [used.keys(), unused if not unused.is_empty() else "none"])
 
 
-func _next_ship_section(all_rows: Dictionary) -> void:
+## §5.4 / §7.2 first round trip of each start faction's first route: the tutorial's recommended cargo (target 25-40 %
+## of the start money) and, for reference, what the greedy planner makes of a free first trip.
+func _first_trip_section() -> void:
+	_w("")
+	_w("## First round trip on the first route (§5.4 target: 25-40 %% of the %dG start money with the tutorial cargo)" % Settings.i("economy", "startGold"))
+	_w("| faction | route | tutorial cargo out / back | tutorial profit | free (greedy) first trip |")
+	_w("|---|---|---|---:|---:|")
+	for fd in GameData.factions:
+		var fid := str(fd["id"])
+		var fr: Array = fd.get("first_route", [])
+		if fr.size() != 2:
+			continue
+		if EconSim.contract_route(fid, fr):
+			_w("| %s | %s > %s | transport contract (M3-5) | | |" % [fid, fr[0], fr[1]])
+			continue
+		var tc: Dictionary = fd.get("tutorial_cargo", {})
+		var g := EconSim.new(fid).guided_round_trip(fr[0], fr[1], tc.get("out", {}), tc.get("back", {}))
+		var free := EconSim.new(fid).measure_route(fr[0], fr[1], 0)
+		var start := Settings.i("economy", "startGold") * EconSim.CENT
+		var ok: bool = g["ok"] and int(g["profit"]) * 100 >= 25 * start and int(g["profit"]) * 100 <= 40 * start and int(g["outlay"]) <= start
+		_w("| %s | %s > %s | %s / %s | %s | %s |" % [fid, fr[0], fr[1], _cargo(tc.get("out", {})), _cargo(tc.get("back", {})),
+			"%.1f %% (outlay %.0fG)%s" % [100.0 * g["profit"] / start, g["outlay"] / 100.0, "" if ok else " (miss)"] if g["ok"] else "failed: " + str(g["reason"]),
+			"%.1f %%" % (100.0 * float(free["first_profit"]) / start) if free["ok"] else "failed: " + str(free["reason"])])
+
+
+func _cargo(c: Dictionary) -> String:
+	var parts := []
+	for g in c:
+		parts.append("%s %d" % [g, int(c[g])])
+	return ", ".join(parts) if not parts.is_empty() else "none"
+
+
+func _next_ship_section(all_rows: Dictionary, repeats: int) -> void:
 	_w("")
 	_w("## Round trips until the gold buys the next ship (§5.4 target 6-10, profit reinvested)")
-	var price := int(GameData.ship("caravel")["price"])
+	_w("Caravel: the sloop on its best route. Junk: the caravel is bought once the gold also covers %dG of working capital" % Settings.i("economy", "startGold"))
+	_w("and sails as the second fleet (§11.1) on the best caravel route sharing no port with the sloop's; trips are the sloop's,")
+	_w("counted from the caravel's price (a trip under way counts as one, in every column). Sloop alone = the sloop's further")
+	_w("trips, also from the caravel's price, until the gold reaches caravel + junk price without buying (the same wealth).")
+	_w("| faction | sloop route | caravel | caravel route | junk | (bought after) | sloop alone |")
+	_w("|---|---|---:|---|---:|---:|---:|")
 	for fid in all_rows:
 		var rows: Array = all_rows[fid]["sloop"]
 		if rows.is_empty():
-			_w("- %s: no profitable route" % fid)
+			_w("| %s | no profitable route | | | | | |" % fid)
 			continue
-		var best: Dictionary = rows[0]
-		var n := EconSim.new(fid, ["sloop"]).trips_until(best["a"], best["b"], price, 60)
-		_w("- %s: %s > %s, gold reaches the caravel's %dG after **%s** round trips (%.1f min of play)" % [fid, best["a"], best["b"],
-			price, str(n["trips"]) if int(n["trips"]) > 0 else "> 60", float(n["seconds"]) / 60.0])
+		var crows: Array = all_rows[fid]["caravel"] if all_rows[fid].has("caravel") \
+			else EconSim.route_table(fid, ["caravel"], repeats, SHIP_CAPITAL_G * EconSim.CENT)
+		var n := EconSim.next_ships(fid, rows, crows)
+		var c: Dictionary = n["caravel"]
+		var j: Dictionary = n["junk"]
+		var al: Dictionary = n["alone"]
+		_w("| %s | %s | %s (%.1f min) | %s | %s (%.1f min) | %d | %s |" % [fid, " > ".join(n["route1"]), _trips(c, 6, 10), c["seconds"] / 60.0,
+			" > ".join(n["route2"]), _trips(j, 6, 10), j["seconds"] / 60.0, j["bought_after"],
+			str(int(al["trips"]) - int(c["trips"])) if int(al["trips"]) > 0 and int(c["trips"]) > 0 else "failed: " + str(al.get("reason", "limit"))])
+
+
+func _trips(r: Dictionary, lo: int, hi: int) -> String:
+	var n := int(r["trips"])
+	if n <= 0:
+		return "> limit (%s)" % r.get("reason", "")
+	return "**%d**%s" % [n, "" if n >= lo and n <= hi else " (miss)"]
 
 
 func _shock_section(all_rows: Dictionary, repeats: int) -> void:

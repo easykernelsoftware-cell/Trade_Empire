@@ -14,6 +14,14 @@
 				"guangzhou",
 				"xiamen"
 			],
+			"tutorial_cargo": {
+				"out": {
+					"ginger": 20
+				},
+				"back": {
+					"tea": 10
+				}
+			},
 			"effects": {
 				"premium_cut": {
 					"goods": [
@@ -63,6 +71,15 @@
 				"nagasaki",
 				"hirado"
 			],
+			"tutorial_cargo": {
+				"out": {
+					"silver": 4,
+					"lacquerware": 2
+				},
+				"back": {
+					"raw_silk": 2
+				}
+			},
 			"effects": {
 				"premium_cut": {
 					"goods": [

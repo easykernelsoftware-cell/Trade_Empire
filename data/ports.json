@@ -179,27 +179,27 @@
 			"market": {
 				"silver": {
 					"factor": 0.66,
-					"target": 60
+					"target": 120
 				},
 				"copper": {
 					"factor": 0.68,
-					"target": 60
+					"target": 120
 				},
 				"lacquerware": {
 					"factor": 0.65,
-					"target": 40
+					"target": 80
 				},
 				"raw_silk": {
 					"factor": 1.3,
-					"target": 40
+					"target": 80
 				},
 				"silk": {
 					"factor": 1.3,
-					"target": 30
+					"target": 60
 				},
 				"porcelain": {
 					"factor": 1.28,
-					"target": 30
+					"target": 60
 				}
 			},
 			"half_life_days": 12,
@@ -372,23 +372,23 @@
 			"market": {
 				"lacquerware": {
 					"factor": 0.65,
-					"target": 50
+					"target": 100
 				},
 				"raw_silk": {
 					"factor": 1.45,
-					"target": 40
+					"target": 80
 				},
 				"silk": {
 					"factor": 1.45,
-					"target": 30
+					"target": 60
 				},
 				"porcelain": {
 					"factor": 1.4,
-					"target": 30
+					"target": 60
 				},
 				"copper": {
 					"factor": 1.2,
-					"target": 40
+					"target": 80
 				}
 			},
 			"half_life_days": 14,
@@ -579,23 +579,23 @@
 			"market": {
 				"porcelain": {
 					"factor": 0.62,
-					"target": 80
+					"target": 160
 				},
 				"ginger": {
 					"factor": 0.62,
-					"target": 80
+					"target": 160
 				},
 				"silk": {
 					"factor": 0.7,
-					"target": 60
+					"target": 120
 				},
 				"tea": {
 					"factor": 1.0,
-					"target": 50
+					"target": 100
 				},
 				"silver": {
 					"factor": 1.4,
-					"target": 40
+					"target": 80
 				}
 			},
 			"half_life_days": 12,
@@ -646,19 +646,19 @@
 			"market": {
 				"silk": {
 					"factor": 0.7,
-					"target": 50
+					"target": 100
 				},
 				"porcelain": {
 					"factor": 0.7,
-					"target": 50
+					"target": 100
 				},
 				"silver": {
 					"factor": 1.0,
-					"target": 40
+					"target": 80
 				},
 				"ginger": {
 					"factor": 1.0,
-					"target": 40
+					"target": 80
 				}
 			},
 			"half_life_days": 10,
@@ -772,23 +772,23 @@
 			"market": {
 				"silk": {
 					"factor": 0.65,
-					"target": 60
+					"target": 120
 				},
 				"tea": {
 					"factor": 1.0,
-					"target": 40
+					"target": 80
 				},
 				"porcelain": {
 					"factor": 1.0,
-					"target": 40
+					"target": 80
 				},
 				"silver": {
 					"factor": 1.3,
-					"target": 30
+					"target": 60
 				},
 				"ginseng": {
 					"factor": 1.35,
-					"target": 20
+					"target": 40
 				}
 			},
 			"half_life_days": 12,

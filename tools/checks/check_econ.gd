@@ -2,6 +2,10 @@ extends RefCounted
 ## M2-6: the economy pass criteria of design.md §11.4, on a small budget (tools/EconSim.tscn writes the full report).
 ## - two different routes each with a reason to be chosen, for every start faction (EconSim.two_routes)
 ## - a same-port buy-and-sell-back loses money for every premium combination, after rounding
+## M3-0 balance (§5.4): tutorial first round trip 25-40 %, 6-10 round trips to each next ship, a second fleet pays off.
+
+## Next-ship counts outside 6-10 that the user accepted for now (progress.md "남은 결정"), still bounded here.
+const NEXT_SHIP_KNOWN_MISS := {"japan": "junk: Hirado's small market limits Japan's second route (revisit in M4)"}
 
 var t: Node
 
@@ -10,8 +14,12 @@ func run(tester: Node) -> void:
 	t = tester
 	for fd in GameData.factions:
 		var fid := str(fd["id"])
-		var v := EconSim.two_routes(EconSim.route_table(fid, ["sloop"], EconSim.REPEATS))   # the same run as the report
+		var rows := EconSim.route_table(fid, ["sloop"], EconSim.REPEATS)   # the same run as the report
+		var v := EconSim.two_routes(rows)
 		t.check(v["ok"], "%s: two routes with their own reason. %s" % [fid, v["why"]])
+		_check_next_ships(fid, rows)
+	_check_first_trips()
+	_check_tutorial_validation()
 	var r := EconSim.same_port_worst(7, [1, 5, "all"])   # the report covers 28 days
 	t.check(int(r["worst"]) < 0 and int(r["cases"]) > 10000,
 		"same-port round trip loses in all %d cases (premiums %s, worst %.2fG at %s)" % [r["cases"], EconSim._premium_combos(), int(r["worst"]) / 100.0, r["where"]])
@@ -40,3 +48,59 @@ func _check_measures() -> void:
 		"a new simulation starts from untouched markets (no state shared between runs)")
 	var n := EconSim.new("japan").trips_until("nagasaki", "hirado", 2500, 60)
 	t.check(int(n["trips"]) > 0 and float(n["seconds"]) > 0.0, "trips to the next ship counted until the gold buys it")
+
+
+## §5.4 next ship, from the same runs as the report (EconSim.next_ships).
+func _check_next_ships(fid: String, rows: Array) -> void:
+	var n := EconSim.next_ships(fid, rows, EconSim.route_table(fid, ["caravel"], EconSim.REPEATS, 5000 * EconSim.CENT))
+	var c := int(n["caravel"]["trips"])
+	var j := int(n["junk"]["trips"])
+	var alone := int(n["alone"]["trips"]) - c
+	t.check(c >= 6 and c <= 10, "%s: the caravel after %d round trips (6-10)" % [fid, c])
+	var hi := 12 if NEXT_SHIP_KNOWN_MISS.has(fid) else 10
+	t.check(j >= 6 and j <= hi, "%s: the junk after %d more round trips with the caravel as a second fleet on %s (6-%d%s)"
+		% [fid, j, " > ".join(n["route2"]), hi, "; known miss: " + NEXT_SHIP_KNOWN_MISS[fid] if NEXT_SHIP_KNOWN_MISS.has(fid) else ""])
+	t.check(j > 0 and (int(n["alone"]["trips"]) < 0 or j < alone), "%s: buying the caravel pays off (%d trips to the junk vs %d with the sloop alone)" % [fid, j, alone])
+
+
+## §5.4 / §7.2: the tutorial cargo's first round trip makes 25-40 % of the start money (contract routes come in M3-5).
+func _check_first_trips() -> void:
+	var start := Settings.i("economy", "startGold") * EconSim.CENT
+	for fd in GameData.factions:
+		var fid := str(fd["id"])
+		var fr: Array = fd["first_route"]
+		if EconSim.contract_route(fid, fr):
+			continue   # paid by a transport contract (M3-5)
+		t.check(AccessRules.can_trade(fid, fr[0]) and AccessRules.can_trade(fid, fr[1]) and fd.has("tutorial_cargo"),
+			"%s: the first route is a free-trade route with tutorial cargo" % fid)
+		var tc: Dictionary = fd.get("tutorial_cargo", {})
+		var g := EconSim.new(fid).guided_round_trip(fr[0], fr[1], tc.get("out", {}), tc.get("back", {}))
+		t.check(g["ok"] and int(g["profit"]) * 100 >= 25 * start and int(g["profit"]) * 100 <= 40 * start and int(g["outlay"]) <= start,
+			"%s: tutorial first round trip %s > %s makes %.1f %% of the start money (25-40 %%), purchases + voyages %.2fG <= %dG %s"
+			% [fid, fr[0], fr[1], 100.0 * float(g["profit"]) / start, g["outlay"] / 100.0, start / 100, g["reason"]])
+	var sim := EconSim.new("ming")
+	sim.reset("guangzhou")
+	var g0 := sim.gold
+	var two := sim.trips_until_two_fleets(["guangzhou", "xiamen"], ["caravel"], ["ningbo", "busan"], 0, 1000000, 4)
+	var f2 := sim.w.fleet(2)
+	t.check(str(two["reason"]) == "limit" and int(two["bought_after"]) == 0 and not f2.is_empty() and str(f2["ships"][0]) == "caravel"
+		and int(f2["voyage"].get("id", 0)) > 0 and int(sim.w.fleet(1)["voyage"].get("id", 0)) > 0 and sim.gold != g0
+		and World.validate(sim.w.to_dict()) == "",
+		"two-fleet simulation: the caravel joins as fleet 2, both fleets keep sailing on one purse for 4 round trips (%s)" % two["reason"])
+
+
+## GameData rejects tutorial cargo that the tutorial could not run (typo keys, goods a port does not trade,
+## more than the target stock or the sloop's hold).
+func _check_tutorial_validation() -> void:
+	var bad := [{"ot": {"ginger": 20}}, {"out": {"silver": 5}}, {"out": {"ginger": 0}}, {"out": {"ginger": 2.5}},
+		{"out": {"ginger": 41}}, {"back": {"tea": 71}}, {"out": {"ginger": 30, "porcelain": 11}}, {"out": []}]
+	for tc in bad:
+		var before := GameData.errors.size()
+		GameData._validate_tutorial_cargo({"id": "ming", "first_route": ["guangzhou", "xiamen"], "tutorial_cargo": tc})
+		var caught := GameData.errors.size() > before
+		GameData.errors.resize(before)
+		t.check(caught, "tutorial cargo %s is rejected" % [tc])
+	var before := GameData.errors.size()
+	GameData._validate_tutorial_cargo(GameData.faction("ming"))
+	t.check(GameData.errors.size() == before, "the shipped tutorial cargo validates")
+	GameData.errors.resize(before)

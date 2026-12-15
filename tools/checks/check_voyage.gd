@@ -34,7 +34,7 @@ func _check_time_and_cost() -> void:
 	t.check(is_equal_approx(Voyage.fleet_speed(["sloop"], 0, "joseon", "busan", "shanghai"), 6.5 * 1.1), "Joseon East Asia +10 %")
 	t.check(is_equal_approx(Voyage.fleet_speed(["junk"], 0, "joseon", "busan", "shanghai"), 5.0 * 1.15 * 1.1), "junk +15 % and Joseon +10 % multiply")
 	t.check(Voyage.fleet_speed(["sloop", "junk"], 0, "japan", "nagasaki", "hirado") == 5.0 * 1.15, "fleet speed = slowest ship")
-	t.check(Voyage.cost_cents(["sloop"], 2.5) == 2500, "voyage cost: (8 crew x 1 G + 2 G supplies) x 2.5 days")
+	t.check(Voyage.cost_cents(["sloop"], 2.5) == 3125, "voyage cost: (8 crew x 1.25 G + 2.5 G supplies) x 2.5 days")
 	_start("japan")
 	var plan := SaveData.world.plan_departure(1, "sakai", "japan", SaveData.gold)
 	var nm := GameData.routes.distance_nm("nagasaki", "sakai")

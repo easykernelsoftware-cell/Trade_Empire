@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"note": "M2 draft (design.md §9.1): slice ships. speed in knots, draft shallow/medium/deep, price G. region_speed: multiplier inside a region.",
+	"note": "M3 (design.md §9.1): slice ships. speed in knots, draft shallow/medium/deep, price G. region_speed: multiplier inside a region. Prices tuned by tools/econ_sim.gd (§5.4).",
 	"ships": [
 		{
 			"id": "sloop",
@@ -29,7 +29,7 @@
 			"cannons": 6,
 			"crew": 14,
 			"draft": "shallow",
-			"price": 2500,
+			"price": 4500,
 			"region_speed": {}
 		},
 		{
@@ -44,7 +44,7 @@
 			"cannons": 8,
 			"crew": 20,
 			"draft": "shallow",
-			"price": 6500,
+			"price": 5500,
 			"region_speed": {
 				"east_asia": 1.15
 			}

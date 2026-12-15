@@ -142,6 +142,41 @@ func _validate_faction(f: Dictionary) -> void:
 	for p in ports:
 		if not p["access"].has(f["id"]):
 			errors.append("port %s: no access rule for faction %s" % [p["port_id"], f["id"]])
+	_validate_tutorial_cargo(f)
+
+
+## Optional tutorial cargo of the first round trip (design.md §7.2, §8.1): {"out": {good: qty}, "back": {good: qty}};
+## "out" is bought at first_route[0] and sold at first_route[1], "back" the other way.
+func _validate_tutorial_cargo(f: Dictionary) -> void:
+	if not f.has("tutorial_cargo"):
+		return
+	var tc: Variant = f["tutorial_cargo"]
+	var fr: Variant = f.get("first_route", [])
+	if typeof(tc) != TYPE_DICTIONARY or typeof(fr) != TYPE_ARRAY or fr.size() != 2:
+		errors.append("faction %s: tutorial_cargo needs a dictionary and a two-port first_route" % f["id"])
+		return
+	for k in tc:
+		if not k in ["out", "back"]:
+			errors.append("faction %s: tutorial_cargo has an unknown key '%s' (out, back)" % [f["id"], k])
+	var hold := int(ship("sloop").get("cargo", 0))   # the start ship carries the tutorial cargo
+	for leg in [["out", 0, 1], ["back", 1, 0]]:
+		var cargo: Variant = tc.get(leg[0], {})
+		if typeof(cargo) != TYPE_DICTIONARY:
+			errors.append("faction %s: tutorial_cargo.%s must be {good: qty}" % [f["id"], leg[0]])
+			continue
+		for g in cargo:
+			var q: Variant = cargo[g]
+			if not _is_num(q) or float(q) != floorf(float(q)) or int(q) <= 0 \
+					or market(str(fr[leg[1]]), str(g)).is_empty() or market(str(fr[leg[2]]), str(g)).is_empty():
+				errors.append("faction %s: tutorial_cargo.%s %s must be a whole qty > 0 of a good both ports trade" % [f["id"], leg[0], g])
+				continue
+			if int(q) > int(market(str(fr[leg[1]]), str(g))["target"]):
+				errors.append("faction %s: tutorial_cargo.%s %s exceeds the target stock at %s" % [f["id"], leg[0], g, fr[leg[1]]])
+		var units := 0
+		for g in cargo:
+			units += int(cargo[g]) if _is_num(cargo[g]) else 0
+		if units > hold:
+			errors.append("faction %s: tutorial_cargo.%s is %d units, more than the sloop's %d" % [f["id"], leg[0], units, hold])
 
 
 ## Port factor roles (design.md §5.1): producer 0.60-0.70, ordinary or re-export 1.00, demand 1.20-1.58.
