@@ -72,7 +72,7 @@ func _run(port_id: String, good_id: String, qty: int, side: int, day: int, premi
 	if qty <= 0 or qty > MAX_ORDER or (side != BUY and side != SELL):
 		out["reason"] = "bad_qty"
 		return out
-	if premium < PriceCalc.MIN_PREMIUM_BP or premium > PriceCalc.MAX_PREMIUM_BP or not (fresh >= 0.0 and fresh <= 1.0):
+	if (side == BUY and (premium < PriceCalc.MIN_PREMIUM_BP or premium > PriceCalc.MAX_PREMIUM_BP)) or not (fresh >= 0.0 and fresh <= 1.0):
 		out["reason"] = "bad_terms"   # a caller bug must never price below the 2 % floor or above full value
 		return out
 	var x := stock(port_id, good_id)

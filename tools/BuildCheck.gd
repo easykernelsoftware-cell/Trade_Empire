@@ -8,6 +8,8 @@ const CHECKS := [
 	"res://tools/checks/check_globe.gd",
 	"res://tools/checks/check_routes.gd",
 	"res://tools/checks/check_market.gd",
+	"res://tools/checks/check_clock.gd",
+	"res://tools/checks/check_voyage.gd",
 ]
 
 var _fail := 0

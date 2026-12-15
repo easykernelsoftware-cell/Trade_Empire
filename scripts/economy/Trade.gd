@@ -1,0 +1,104 @@
+class_name Trade
+extends RefCounted
+## A fleet buying and selling at the port it is docked in (design.md §5.2, §5.5). Checks everything the market does
+## not know (docked, free trade allowed, hold space, gold, cargo held), prices through Market, and keeps cargo lots:
+## goods bought at one port on one game day form one lot {good, port, day, qty, cost (cents), sea_days}.
+## Selling takes lots oldest first; each lot is priced with its own freshness (decay over its days at sea), and its
+## cost is split by units: a partial sale takes floor(cost * sold / qty), the lot keeps the rest (no cent is lost).
+##
+## Both functions return {"ok", "reason", "total" (cents), ...}. With apply = false they are previews with exactly the
+## same numbers. The caller (GameState) moves the gold and saves the result in one commit.
+
+
+static func _docked_market(w: World, fleet_id: int, faction_id: String, good_id: String) -> Dictionary:
+	var f := w.fleet(fleet_id)
+	if f.is_empty() or str(f["state"]) != "docked":
+		return {"reason": "not_docked"}
+	if not AccessRules.can_trade(faction_id, str(f["port"])):
+		return {"reason": "no_free_trade"}
+	if not w.market.trades(str(f["port"]), good_id):
+		return {"reason": "not_traded"}
+	return {"reason": "", "fleet": f, "port": str(f["port"])}
+
+
+static func buy(w: World, fleet_id: int, good_id: String, qty: int, faction_id: String, gold: int, apply: bool = true) -> Dictionary:
+	var ctx := _docked_market(w, fleet_id, faction_id, good_id)
+	if ctx["reason"] != "":
+		return {"ok": false, "reason": ctx["reason"], "total": 0}
+	var f: Dictionary = ctx["fleet"]
+	if qty > Voyage.capacity(f["ships"]) - w.cargo_units(f):
+		return {"ok": false, "reason": "no_space", "total": 0}
+	var premium := PriceCalc.premium_bp(faction_id, good_id, false)
+	var q := w.market.quote(ctx["port"], good_id, qty, Market.BUY, w.day(), premium)
+	if not q["ok"]:
+		return q
+	if int(q["total"]) > gold:
+		q["ok"] = false
+		q["reason"] = "no_gold"
+		return q
+	if apply:
+		w.market.trade(ctx["port"], good_id, qty, Market.BUY, w.day(), premium)
+		_add_lot(f, good_id, ctx["port"], w.day(), qty, int(q["total"]))
+	return q
+
+
+static func _add_lot(f: Dictionary, good_id: String, port_id: String, day: int, qty: int, cost: int) -> void:
+	for lot in f["cargo"]:
+		if lot["good"] == good_id and lot["port"] == port_id and int(lot["day"]) == day and float(lot["sea_days"]) == 0.0:
+			lot["qty"] = int(lot["qty"]) + qty
+			lot["cost"] = int(lot["cost"]) + cost
+			return
+	f["cargo"].append({"good": good_id, "port": port_id, "day": day, "qty": qty, "cost": cost, "sea_days": 0.0})
+
+
+static func held(f: Dictionary, good_id: String) -> int:
+	var n := 0
+	for lot in f["cargo"]:
+		if lot["good"] == good_id:
+			n += int(lot["qty"])
+	return n
+
+
+## Sells `qty` units, oldest lots first. Extra result fields: "cost" (cents of lot cost sold), "profit" (total - cost),
+## "by_route": {"buy_port>sell_port": profit cents} for the trade XP of later milestones.
+static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id: String, apply: bool = true) -> Dictionary:
+	var ctx := _docked_market(w, fleet_id, faction_id, good_id)
+	if ctx["reason"] != "":
+		return {"ok": false, "reason": ctx["reason"], "total": 0}
+	var f: Dictionary = ctx["fleet"]
+	if qty <= 0 or qty > held(f, good_id):
+		return {"ok": false, "reason": "not_held" if qty > 0 else "bad_qty", "total": 0}
+	var port_id: String = ctx["port"]
+	var decay := float(GameData.good(good_id).get("decay", 0.0))
+	var stock_before := w.market.stock(port_id, good_id)
+	var cargo_before: Array = f["cargo"].duplicate(true)
+	var out := {"ok": true, "reason": "", "total": 0, "cost": 0, "profit": 0, "by_route": {}, "next_sell": 0}
+	var left := qty
+	for lot in f["cargo"]:
+		if left == 0:
+			break
+		if lot["good"] != good_id:
+			continue
+		var n := mini(left, int(lot["qty"]))
+		var r := w.market.trade(port_id, good_id, n, Market.SELL, w.day(), 0, PriceCalc.freshness(decay, float(lot["sea_days"])))
+		if not r["ok"]:   # e.g. the market fills up part-way: undo every lot already sold, report why
+			w.market.stocks[port_id][good_id] = stock_before
+			f["cargo"] = cargo_before
+			return {"ok": false, "reason": r["reason"], "total": 0}
+		var cost_part := int(lot["cost"]) if n == int(lot["qty"]) else int(lot["cost"]) * n / int(lot["qty"])
+		lot["qty"] = int(lot["qty"]) - n
+		lot["cost"] = int(lot["cost"]) - cost_part
+		out["total"] += int(r["total"])
+		out["cost"] += cost_part
+		out["next_sell"] = r["next_sell"]
+		var rk := "%s>%s" % [lot["port"], port_id]
+		out["by_route"][rk] = int(out["by_route"].get(rk, 0)) + int(r["total"]) - cost_part
+		left -= n
+	out["profit"] = int(out["total"]) - int(out["cost"])
+	out["avg"] = float(out["total"]) / float(qty)
+	if apply:
+		f["cargo"] = f["cargo"].filter(func(l: Dictionary) -> bool: return int(l["qty"]) > 0)
+	else:
+		w.market.stocks[port_id][good_id] = stock_before
+		f["cargo"] = cargo_before
+	return out

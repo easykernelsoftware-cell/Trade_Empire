@@ -8,7 +8,8 @@ signal saved   # a save() reached the disk (CloudSave schedules its backup from 
 const PATH := "user://save.json"
 const TMP_PATH := PATH + ".tmp"
 const BAK_PATH := PATH + ".bak"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2   # 2 (M2): + world (clock, markets, fleets, voyages, ledger). Version 1 saves are migrated.
+const START_SHIPS := ["sloop"]
 
 var faction: String = ""   # "" = first launch: the faction panel is shown
 var start_port: String = ""   # port_id the chosen faction starts at
@@ -23,7 +24,10 @@ var entitlements: Dictionary = {}   # "remove_ads" -> true (a cache: the store i
 var purchased: Dictionary = {}   # one-time product id -> true
 var granted_tokens: Dictionary = {}   # purchase token -> product id, so a replayed purchase is never granted twice
 var ad_elapsed: float = 0.0   # seconds of play since the last interstitial (AdService)
+var world := World.new()   # markets, fleets, voyages, settlement ledger (design.md §4.4): saved in the same file
 var read_only: bool = false   # set by test tools: save() writes nothing
+var fail_next_saves: int = 0   # test tools: the next n save() calls fail as if the disk refused the write
+var _inject_fail: String = ""   # test tools: "final_rename" / "final_rename_no_cleanup" make _save_to fail at the last step
 var _batch_depth: int = 0
 var _batch_dirty: bool = false
 
@@ -49,10 +53,11 @@ func use_test_profile() -> void:
 	apply_dict({})
 
 
-## The first file that holds a valid save (is_valid_save): the main file, then the swap-in temp file, then the last good backup.
+## The first file that holds a valid save (is_valid_save): the main file, then the last good backup. The temp file is
+## never adopted: it only ever holds a save whose write did not finish (the caller was told it failed, or never heard).
 ## A corrupt main file is set aside (.corrupt) instead of being overwritten by the next save.
 ## `paths` = [main, temp, backup] (tests pass their own files).
-func _read_save(paths: Array = [PATH, TMP_PATH, BAK_PATH]) -> Variant:
+func _read_save(paths: Array = [PATH, BAK_PATH]) -> Variant:
 	var main_path: String = paths[0]
 	for p in paths:
 		if not FileAccess.file_exists(p):
@@ -91,7 +96,11 @@ func is_valid_save(d: Variant) -> bool:
 		return false
 	if f == "":
 		return sp == ""
-	return not GameData.faction(f).is_empty() and not GameData.port(sp).is_empty()
+	if GameData.faction(f).is_empty() or GameData.port(sp).is_empty():
+		return false
+	if int(ver) >= 2:
+		return World.validate(d.get("world")) == ""
+	return true
 
 
 func load_save() -> void:
@@ -115,6 +124,12 @@ func apply_dict(d: Dictionary) -> void:
 	purchased = _flags_of(d.get("purchased"))
 	granted_tokens = _dict_of(d.get("granted_tokens"))
 	ad_elapsed = maxf(0.0, _float_of(d.get("ad_elapsed"), 0.0))
+	world = World.new()
+	if faction != "":
+		if _int_of(d.get("version"), 1) >= 2 and World.validate(d.get("world")) == "":
+			world.from_dict(d["world"])
+		else:   # version 1 (M1) save: the fleet starts at the start port with the start ship, markets at target
+			world.start(start_port, START_SHIPS, 0)
 
 
 ## Starts over: back to the faction panel. Purchases, their tokens and the bought gold still unspent stay (they were paid
@@ -139,6 +154,8 @@ func start_faction(id: String, port_id: String) -> bool:
 	faction = id
 	start_port = port_id
 	gold = Settings.i("economy", "startGold") * 100 + paid_gold
+	world = World.new()
+	world.start(port_id, START_SHIPS, int(Time.get_unix_time_from_system()))
 	if save():
 		return true
 	apply_dict(before)
@@ -158,36 +175,72 @@ func end_batch() -> bool:
 
 
 ## Writes to a temp file first and swaps it in, so a kill mid-write can't truncate the only copy.
-## Returns false when nothing was persisted. The previous file is kept as .bak.
+## Returns false when nothing was persisted; then the disk holds exactly the previous save (a failed write never
+## leaves a temp file that a later launch would adopt). The previous file is kept as .bak.
+## Inside begin_batch() / end_batch() it only marks the save as pending: use commit() for game results.
 func save() -> bool:
-	if read_only:
-		return true
 	if _batch_depth > 0:
 		_batch_dirty = true
 		return true
+	if fail_next_saves > 0:
+		fail_next_saves -= 1
+		return false
+	if read_only:
+		return true
 	last_saved_unix = int(Time.get_unix_time_from_system())
-	var file := FileAccess.open(TMP_PATH, FileAccess.WRITE)
+	if not _save_to([PATH, TMP_PATH, BAK_PATH]):
+		return false
+	saved.emit()
+	return true
+
+
+## A game result (trade, departure, settlement): `change` edits the state, then everything is saved in one file.
+## If the save fails, every field (gold, world, ...) goes back to what it was and false is returned; the caller
+## shows nothing (design.md §4.4: compute -> save state + ids -> show). Never inside a batch.
+func commit(change: Callable) -> bool:
+	if _batch_depth > 0:
+		push_error("SaveData.commit inside a batch")
+		return false
+	var before := to_dict()
+	change.call()
+	if save():
+		return true
+	apply_dict(before)
+	return false
+
+
+## Writes to_dict() to paths = [main, temp, backup]: temp first, then main -> backup, temp -> main. On any failure
+## the temp file is removed and the main file is the previous save again.
+func _save_to(paths: Array) -> bool:
+	var file := FileAccess.open(paths[1], FileAccess.WRITE)
 	if file == null:
-		push_warning("SaveData: cannot write %s" % TMP_PATH)
+		push_warning("SaveData: cannot write %s" % paths[1])
 		return false
 	file.store_string(JSON.stringify(to_dict()))
 	var ok := file.get_error() == OK
 	file.close()
 	if not ok:
-		push_warning("SaveData: write failed (%s)" % TMP_PATH)
+		push_warning("SaveData: write failed (%s)" % paths[1])
+		DirAccess.remove_absolute(paths[1])
 		return false
-	if FileAccess.file_exists(PATH) and not is_valid_save(_parse_file(PATH)):
-		DirAccess.remove_absolute(PATH)   # a damaged main file must not push the last good backup out
-	if FileAccess.file_exists(PATH):
-		if FileAccess.file_exists(BAK_PATH):
-			DirAccess.remove_absolute(BAK_PATH)
-		if DirAccess.rename_absolute(PATH, BAK_PATH) != OK:
-			push_warning("SaveData: cannot back up %s; new data stays in %s" % [PATH, TMP_PATH])
+	if FileAccess.file_exists(paths[0]) and not is_valid_save(_parse_file(paths[0])):
+		DirAccess.remove_absolute(paths[0])   # a damaged main file must not push the last good backup out
+	if FileAccess.file_exists(paths[0]):
+		if FileAccess.file_exists(paths[2]):
+			DirAccess.remove_absolute(paths[2])
+		if DirAccess.rename_absolute(paths[0], paths[2]) != OK:
+			push_warning("SaveData: cannot back up %s; keeping the previous save" % paths[0])
+			DirAccess.remove_absolute(paths[1])
 			return false
-	if DirAccess.rename_absolute(TMP_PATH, PATH) != OK:
-		push_warning("SaveData: cannot replace %s; new data stays in %s" % [PATH, TMP_PATH])
+	var renamed := DirAccess.rename_absolute(paths[1], paths[0]) == OK if not _inject_fail.begins_with("final_rename") else false
+	if not renamed:
+		push_warning("SaveData: cannot replace %s; keeping the previous save" % paths[0])
+		if _inject_fail != "final_rename_no_cleanup":
+			if DirAccess.remove_absolute(paths[1]) != OK:
+				push_warning("SaveData: cannot remove %s (it is never read back)" % paths[1])
+			if not FileAccess.file_exists(paths[0]) and FileAccess.file_exists(paths[2]) and DirAccess.copy_absolute(paths[2], paths[0]) != OK:
+				push_warning("SaveData: cannot restore %s from the backup (the backup is read instead)" % paths[0])
 		return false
-	saved.emit()
 	return true
 
 
@@ -195,7 +248,8 @@ func save() -> bool:
 func to_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "faction": faction, "start_port": start_port, "gold": gold, "paid_gold": paid_gold, "generation": generation, "level": level,
 		"play_seconds": play_seconds, "last_saved_unix": last_saved_unix, "camera": camera,
-		"entitlements": entitlements, "purchased": purchased, "granted_tokens": granted_tokens, "ad_elapsed": ad_elapsed}
+		"entitlements": entitlements, "purchased": purchased, "granted_tokens": granted_tokens, "ad_elapsed": ad_elapsed,
+		"world": world.to_dict()}
 
 
 ## True for a save that has never been played, reset or bought into: the only state a cloud restore may overwrite without asking.

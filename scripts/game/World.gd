@@ -1,0 +1,348 @@
+class_name World
+extends RefCounted
+## The whole simulated game world that is saved: game clock, markets, fleets, voyages, port closures and the
+## settlement ledger. Plain data + rules, no nodes: the game (GameState), the checks and tools/econ_sim.gd all run
+## the same code. Gold lives in SaveData; operations here take the gold available and return what they cost.
+##
+## Time (design.md §4.2-4.4): `game_seconds` only moves forward. While the app is in front it advances by the frame
+## delta (a monotonic clock). When the app starts or comes back, resume() adds the wall-clock time since `clock_unix`,
+## the last wall time already counted: never negative (a clock set back counts 0 and the base stays where it was),
+## at most offlineMaxHours (the rest is dropped). 1 game day = daySeconds; day n = floor(game_seconds / daySeconds).
+##
+## Settlement (design.md §4.3-4.4): every arrival has a settlement id ("arr:<voyage id>"). It is applied only when the
+## id is not in `ledger`, and the id goes into the ledger in the same change, so a world restored from any saved
+## snapshot settles each voyage of that snapshot's timeline exactly once. Events inside one advance() run in game-time
+## order; at the same time a closure ending comes before an arrival, and fleets go by id.
+
+const LEDGER_MAX := 512   # ids are monotonic and settled voyages are marked, so old ids can drop out
+const STATES := ["docked", "sailing", "waiting"]
+
+var game_seconds: float = 0.0
+var clock_unix: int = 0   # wall-clock second up to which real time has been counted into game_seconds
+var market := Market.new()
+var fleets: Array = []   # {"id", "ships": [ship id], "port", "state": docked|sailing|waiting, "cargo": [lot], "voyage": {}|record}
+var closures: Array = []   # {"port", "start", "end"} in game seconds (M5 events; M2: tests only)
+var ledger: Array = []   # processed settlement ids, oldest first
+var inbox: Array = []   # settled events the player has not seen yet (return summary, §4.3)
+var next_id: int = 1
+
+
+func _init() -> void:
+	market.reset()
+
+
+static func day_seconds() -> float:
+	return Settings.f("clock", "daySeconds")
+
+
+func day() -> int:
+	return int(floor(game_seconds / day_seconds()))
+
+
+## A new game: one fleet of `ships` at `port_id`, markets at target, clock starting now.
+func start(port_id: String, ships: Array, now_unix: int) -> void:
+	from_dict({})
+	clock_unix = now_unix
+	fleets = [{"id": 1, "ships": ships.duplicate(), "port": port_id, "state": "docked", "cargo": [], "voyage": {}}]
+	next_id = 2
+
+
+func fleet(id: int) -> Dictionary:
+	for f in fleets:
+		if int(f["id"]) == id:
+			return f
+	return {}
+
+
+func is_closed(port_id: String, at: float) -> bool:
+	for c in closures:
+		if str(c["port"]) == port_id and float(c["start"]) <= at and at < float(c["end"]):
+			return true
+	return false
+
+
+func cargo_units(f: Dictionary) -> int:
+	var n := 0
+	for lot in f["cargo"]:
+		n += int(lot["qty"])
+	return n
+
+
+# ---- time ----
+
+## Advances game time, settling every event inside the span in order. Every day boundary passed recovers stock; an
+## offline span caps recovery at H days per port. Returns the number of day boundaries passed.
+func advance(seconds: float, offline: bool, faction_id: String = "") -> int:
+	if not (seconds > 0.0) or not is_finite(seconds):
+		return 0
+	var before := day()
+	var t_end := game_seconds + seconds
+	for ev in _events_until(t_end):
+		_process_event(ev, faction_id)
+	game_seconds = t_end
+	var n := day() - before
+	StockRecovery.apply(market, n, offline)
+	return n
+
+
+## Foreground tick: game time by `delta`; the wall-clock base follows the wall clock forward (never back), so time
+## spent in front of the player is never counted again as offline time.
+func tick(delta: float, now_unix: int, faction_id: String = "") -> int:
+	clock_unix = maxi(clock_unix, now_unix)
+	return advance(delta, false, faction_id)
+
+
+## Elapsed offline seconds that resume() would count at `now_unix`.
+func offline_seconds(now_unix: int) -> float:
+	if clock_unix <= 0 or now_unix <= clock_unix:
+		return 0.0
+	return minf(float(now_unix - clock_unix), Settings.f("clock", "offlineMaxHours") * 3600.0)
+
+
+## Cold start or return from the background: counts the offline time once and moves the base to now
+## (a clock set back leaves the base where it was). Returns the offline seconds counted.
+func resume(now_unix: int, faction_id: String = "") -> float:
+	var s := offline_seconds(now_unix)
+	if clock_unix <= 0 or now_unix > clock_unix:
+		clock_unix = now_unix   # anything above the cap is dropped, not kept for later
+	advance(s, true, faction_id)
+	return s
+
+
+## Events up to t_end, sorted: (time, closure end before arrival, fleet id).
+func _events_until(t_end: float) -> Array:
+	var evs: Array = []
+	for c in closures:
+		if float(c["end"]) > game_seconds and float(c["end"]) <= t_end:
+			evs.append({"t": float(c["end"]), "kind": 0, "id": 0, "port": str(c["port"])})
+	for f in fleets:
+		var v: Dictionary = f["voyage"]
+		if str(f["state"]) == "sailing" and not v.is_empty() and float(v["eta"]) <= t_end:
+			evs.append({"t": float(v["eta"]), "kind": 1, "id": int(f["id"])})
+	evs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["t"] != b["t"]:
+			return a["t"] < b["t"]
+		if a["kind"] != b["kind"]:
+			return a["kind"] < b["kind"]
+		return a["id"] < b["id"])
+	return evs
+
+
+func _process_event(ev: Dictionary, faction_id: String) -> void:
+	if int(ev["kind"]) == 0:
+		var ordered := fleets.duplicate()
+		ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
+		for f in ordered:
+			if str(f["state"]) == "waiting" and str(f["port"]) == str(ev["port"]) and not is_closed(str(ev["port"]), float(ev["t"])):
+				f["state"] = "docked"
+				inbox.append({"kind": "docked", "fleet": int(f["id"]), "port": str(f["port"]), "t": float(ev["t"])})
+	else:
+		_settle_arrival(fleet(int(ev["id"])), float(ev["t"]), faction_id)
+
+
+## §4.3 per fleet: 1. encounter result fixed at departure, 2. actual destination (lost -> nearest enterable port),
+## 3. entry check at that time, 4. docked, or waiting at sea while the port is closed.
+func _settle_arrival(f: Dictionary, at: float, faction_id: String) -> void:
+	var v: Dictionary = f["voyage"]
+	var sid := "arr:%d" % int(v["id"])
+	if sid in ledger:
+		f["state"] = "docked" if not is_closed(str(f["port"]), at) else "waiting"   # already settled in this timeline
+		v["state"] = "settled"
+		return
+	var dest := str(v["to"])
+	var lost := bool(v.get("encounter", {}).get("lost", false))
+	if lost or AccessRules.entry_block(faction_id, dest, f["ships"]) != "":
+		dest = _nearest_enterable(dest, faction_id, f["ships"])
+	for lot in f["cargo"]:
+		lot["sea_days"] = float(lot.get("sea_days", 0.0)) + float(v["days"])
+	f["port"] = dest
+	f["state"] = "waiting" if is_closed(dest, at) else "docked"
+	v["state"] = "settled"
+	v["arrived_port"] = dest
+	v["settle_id"] = sid
+	ledger.append(sid)
+	while ledger.size() > LEDGER_MAX:
+		ledger.pop_front()
+	inbox.append({"kind": "arrival", "fleet": int(f["id"]), "voyage": int(v["id"]), "port": dest, "to": str(v["to"]),
+		"t": at, "lost": lost, "waiting": f["state"] == "waiting"})
+
+
+## Nearest port (by baked route from `from_id`) the fleet may enter; a closed port still counts (the fleet waits).
+func _nearest_enterable(from_id: String, faction_id: String, ships: Array) -> String:
+	var best := from_id
+	var best_nm := INF
+	for p in GameData.ports:
+		var pid := str(p["port_id"])
+		if pid == from_id or AccessRules.entry_block(faction_id, pid, ships) != "":
+			continue
+		var nm := GameData.routes.distance_nm(from_id, pid)
+		if nm > 0.0 and nm < best_nm:
+			best_nm = nm
+			best = pid
+	return best
+
+
+# ---- departure ----
+
+## What a departure would cost and take, without changing anything: {"ok", "reason", "nm", "speed", "seconds",
+## "days", "cost"}. Reasons: not_docked, no_route, same_port, the AccessRules reasons, no_gold.
+## (A closed destination is not refused: the fleet waits at sea until it reopens, §3.2.)
+func plan_departure(fleet_id: int, to_id: String, faction_id: String, gold: int) -> Dictionary:
+	var out := {"ok": false, "reason": "", "nm": 0.0, "speed": 0.0, "seconds": 0.0, "days": 0.0, "cost": 0}
+	var f := fleet(fleet_id)
+	if f.is_empty() or str(f["state"]) != "docked":
+		out["reason"] = "not_docked"
+		return out
+	var from_id := str(f["port"])
+	if from_id == to_id:
+		out["reason"] = "same_port"
+		return out
+	var nm := GameData.routes.distance_nm(from_id, to_id)
+	if nm <= 0.0:
+		out["reason"] = "no_route"
+		return out
+	var block := AccessRules.entry_block(faction_id, to_id, f["ships"])
+	if block != "":
+		out["reason"] = block
+		return out
+	var speed := Voyage.fleet_speed(f["ships"], cargo_units(f), faction_id, from_id, to_id)
+	var sec := Voyage.sail_seconds(nm, speed)
+	var days := sec / day_seconds()
+	out.merge({"nm": nm, "speed": speed, "seconds": sec, "days": days, "cost": Voyage.cost_cents(f["ships"], days)}, true)
+	if gold < int(out["cost"]):
+		out["reason"] = "no_gold"
+		return out
+	out["ok"] = true
+	return out
+
+
+## Departs: the voyage record fixes distance, speed, ETA, cost and seed (design.md §4.1, §4.4). Returns the plan
+## dictionary; on "ok" the caller takes "cost" from the gold in the same save.
+func depart(fleet_id: int, to_id: String, faction_id: String, gold: int) -> Dictionary:
+	var plan := plan_departure(fleet_id, to_id, faction_id, gold)
+	if not plan["ok"]:
+		return plan
+	var f := fleet(fleet_id)
+	var id := next_id
+	next_id += 1
+	f["voyage"] = {"id": id, "from": str(f["port"]), "to": to_id, "depart": game_seconds,
+		"eta": game_seconds + float(plan["seconds"]), "seconds": plan["seconds"], "days": plan["days"], "nm": plan["nm"],
+		"speed": plan["speed"], "cost": plan["cost"], "seed": PriceCalc.fnv1a32("voyage|%d|%s" % [id, to_id]),
+		"state": "sailing", "settle_id": "", "encounter": {}}
+	f["state"] = "sailing"
+	plan["voyage"] = id
+	return plan
+
+
+# ---- save ----
+
+func to_dict() -> Dictionary:
+	return {"game_seconds": game_seconds, "clock_unix": clock_unix, "market": market.to_dict(), "fleets": fleets.duplicate(true),
+		"closures": closures.duplicate(true), "ledger": ledger.duplicate(), "inbox": inbox.duplicate(true), "next_id": next_id}
+
+
+static func _num(v: Variant, default: float) -> float:
+	return float(v) if (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT) and is_finite(float(v)) else default
+
+
+## Restores a world; call only with data that passed validate() (SaveData does). Missing parts fall back to a new world.
+func from_dict(d: Variant) -> void:
+	var dd: Dictionary = d if typeof(d) == TYPE_DICTIONARY else {}
+	game_seconds = maxf(0.0, _num(dd.get("game_seconds"), 0.0))
+	clock_unix = maxi(0, int(_num(dd.get("clock_unix"), 0.0)))
+	market.from_dict(dd.get("market"))
+	fleets = _arr(dd.get("fleets")).duplicate(true)
+	closures = _arr(dd.get("closures")).duplicate(true)
+	ledger = _arr(dd.get("ledger")).duplicate()
+	inbox = _arr(dd.get("inbox")).duplicate(true)
+	next_id = maxi(1, int(_num(dd.get("next_id"), 1.0)))
+	for f in fleets:   # JSON brings ids back as floats
+		f["id"] = int(f["id"])
+		var v: Dictionary = f["voyage"]
+		if not v.is_empty():
+			v["id"] = int(v["id"])
+			v["cost"] = int(v["cost"])
+		for lot in f["cargo"]:
+			lot["qty"] = int(lot["qty"])
+			lot["cost"] = int(lot["cost"])
+			lot["day"] = int(lot["day"])
+
+
+static func _arr(v: Variant) -> Array:
+	return v if typeof(v) == TYPE_ARRAY else []
+
+
+## "" when `d` is a world this build can load, else what is wrong. Disk and cloud saves both go through this.
+static func validate(d: Variant) -> String:
+	if typeof(d) != TYPE_DICTIONARY:
+		return "world is not a dictionary"
+	for k in ["game_seconds", "clock_unix", "next_id"]:
+		if not (typeof(d.get(k)) == TYPE_INT or typeof(d.get(k)) == TYPE_FLOAT) or not is_finite(float(d[k])) or float(d[k]) < 0.0:
+			return "bad " + k
+	if typeof(d.get("market")) != TYPE_DICTIONARY:
+		return "bad market"
+	for k in ["fleets", "closures", "ledger", "inbox"]:
+		if typeof(d.get(k)) != TYPE_ARRAY:
+			return "bad " + k
+	for s in d["ledger"]:
+		if typeof(s) != TYPE_STRING:
+			return "bad ledger id"
+	var ids := {}
+	var voyages := {}
+	for f in d["fleets"]:
+		var why := _bad_fleet(f, float(d["next_id"]))
+		if why != "":
+			return why
+		if ids.has(int(f["id"])):
+			return "duplicate fleet id"
+		ids[int(f["id"])] = true
+		if not f["voyage"].is_empty():
+			if voyages.has(int(f["voyage"]["id"])):
+				return "two fleets share a voyage id"
+			voyages[int(f["voyage"]["id"])] = true
+	for c in d["closures"]:
+		if typeof(c) != TYPE_DICTIONARY or GameData.port(str(c.get("port", ""))).is_empty() or not _is_num(c.get("start")) \
+				or not _is_num(c.get("end")) or float(c["start"]) < 0.0 or float(c["start"]) >= float(c["end"]):
+			return "bad closure"
+	for e in d["inbox"]:
+		if typeof(e) != TYPE_DICTIONARY or typeof(e.get("kind")) != TYPE_STRING or not _is_num(e.get("t")):
+			return "bad inbox entry"
+	return ""
+
+
+static func _is_num(v: Variant) -> bool:
+	return (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT) and is_finite(float(v))
+
+
+static func _bad_fleet(f: Variant, next_id_: float) -> String:
+	if typeof(f) != TYPE_DICTIONARY or not _is_num(f.get("id")) or typeof(f.get("ships")) != TYPE_ARRAY or f["ships"].is_empty():
+		return "bad fleet"
+	for s in f["ships"]:
+		if GameData.ship(str(s)).is_empty():
+			return "unknown ship type"
+	if GameData.port(str(f.get("port", ""))).is_empty() or not str(f.get("state", "")) in STATES:
+		return "fleet port or state invalid"
+	if typeof(f.get("cargo")) != TYPE_ARRAY or typeof(f.get("voyage")) != TYPE_DICTIONARY:
+		return "fleet cargo or voyage invalid"
+	for lot in f["cargo"]:
+		if typeof(lot) != TYPE_DICTIONARY or GameData.good(str(lot.get("good", ""))).is_empty() \
+				or not _is_num(lot.get("qty")) or int(lot["qty"]) <= 0 or int(lot["qty"]) > Market.MAX_ORDER \
+				or not _is_num(lot.get("cost")) or int(lot["cost"]) < 0 or float(lot["cost"]) > 1e15 \
+				or not _is_num(lot.get("day")) or not _is_num(lot.get("sea_days")) or GameData.port(str(lot.get("port", ""))).is_empty():
+			return "bad cargo lot"
+	var v: Dictionary = f["voyage"]
+	if str(f["state"]) == "sailing" and v.is_empty():
+		return "sailing fleet without a voyage"
+	if not v.is_empty():
+		for k in ["id", "depart", "eta", "days", "cost", "nm", "seconds"]:
+			if not _is_num(v.get(k)):
+				return "voyage field " + k
+		if GameData.port(str(v.get("from", ""))).is_empty() or GameData.port(str(v.get("to", ""))).is_empty():
+			return "voyage port unknown"
+		if float(v["id"]) < 1.0 or float(v["id"]) != floorf(float(v["id"])) or float(v["id"]) >= next_id_ \
+				or float(v["eta"]) < float(v["depart"]) or float(v["seconds"]) < 0.0 or float(v["days"]) < 0.0 \
+				or float(v["cost"]) < 0.0 or typeof(v.get("encounter", {})) != TYPE_DICTIONARY:
+			return "voyage inconsistent"
+		if str(f["state"]) == "sailing" and str(v.get("state", "")) != "sailing":
+			return "voyage state does not match the fleet"
+	return ""
