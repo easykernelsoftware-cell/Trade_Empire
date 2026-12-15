@@ -48,12 +48,13 @@ func resume_now() -> void:
 		return
 	var w := world()
 	var now := _now()   # read once: a second boundary between two reads must not settle outside the save
-	if w.offline_seconds(now) <= 0.0 and w.clock_unix > 0 and w.gold_due == 0:
+	if w.offline_seconds(now) <= 0.0 and w.clock_unix > 0 and w.gold_due == 0 and not Contracts.missing(w):
 		w.resume(now, SaveData.faction)   # clock set back or no time passed: nothing to settle, base handled
 		_resume_pending = false
 		return
 	if not SaveData.commit(func() -> void:
 			SaveData.world.resume(now, SaveData.faction)
+			Contracts.refresh(SaveData.world, SaveData.faction)
 			SaveData.gold += SaveData.world.take_gold_due()):
 		if not _resume_pending:
 			save_failed.emit()
@@ -179,6 +180,17 @@ func sell(good_id: String, qty: int) -> Dictionary:
 		res.merge(Trade.sell(SaveData.world, int(main_fleet()["id"]), good_id, qty, SaveData.faction))
 		if res["ok"]:
 			SaveData.gold += int(res["total"]))
+	return _finish(res, ok)
+
+
+## Accepts transport contract `id` with the selected fleet (design.md §8.3): one save.
+func accept_contract(id: int) -> Dictionary:
+	var fid := int(main_fleet().get("id", 0))
+	var preview := Contracts.plan_accept(world(), fid, id)
+	if not preview["ok"]:
+		return preview
+	var res: Dictionary = {}
+	var ok := SaveData.commit(func() -> void: res.merge(Contracts.accept(SaveData.world, fid, id, SaveData.faction)))
 	return _finish(res, ok)
 
 

@@ -26,6 +26,9 @@ const DEFAULTS := {
 	"combat": {"enabled": true, "perDay": 0.01, "maxChance": 0.25, "pirateFire": [2.0, 5.0], "pirateHull": [40.0, 100.0],
 		"pirateSpeed": [5.5, 7.0], "damagePerGun": 3.0, "fleeSlope": 2.0, "caughtFire": 0.8, "tollBp": 1500,
 		"lostCargoBp": 4000, "bountyG": [30, 120]},
+	# Transport contracts (design.md §8.3, Contracts.gd): offers per port with a fleet docked, units,
+	# fee = (base + perNm * nm) x contractPortMult when either end is a contract-only port for the faction (Joseon's Izuhara).
+	"contract": {"offersPerPort": 2, "qty": 20, "feeBaseG": 20.0, "feePerNmG": 0.6, "contractPortMult": 2.4, "maxNm": 150.0},
 	"upgrade": {"maxLevel": 5, "costPctPerLevel": 10, "effect": {"hull": 0.10, "sail": 0.03, "hold": 0.08, "cannon": 0.10}},
 	# Game calendar (design.md §4.2-4.4): 1 game day = daySeconds real seconds; offline time counted up to offlineMaxHours.
 	"clock": {"daySeconds": 4.0, "offlineMaxHours": 12.0},

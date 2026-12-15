@@ -28,6 +28,9 @@ static func estimate(w: World, f: Dictionary, dest: String, faction_id: String, 
 	for lot in f["cargo"]:
 		out["cargo_cost"] += int(lot["cost"])
 		out["units"] += int(lot["qty"])
+	for c in Contracts.active_for(w, int(f["id"])):   # contract cargo for this port: its fee, not a sale
+		if str(c["to"]) == dest:
+			out["contract_fee"] = int(out.get("contract_fee", 0)) + int(c["fee"]) * Contracts._held(f, int(c["id"])) / int(c["qty"])
 	var lo := -1
 	var hi := 0
 	var unsold_max := 0
@@ -36,8 +39,8 @@ static func estimate(w: World, f: Dictionary, dest: String, faction_id: String, 
 		lo = int(r[0]) if lo < 0 else mini(lo, int(r[0]))
 		hi = maxi(hi, int(r[0]))
 		unsold_max = maxi(unsold_max, int(r[1]))
-	out["value_lo"] = maxi(lo, 0)
-	out["value_hi"] = hi
+	out["value_lo"] = maxi(lo, 0) + int(out.get("contract_fee", 0))
+	out["value_hi"] = hi + int(out.get("contract_fee", 0))
 	out["unsold"] = unsold_max
 	var cost := int(plan.get("cost", 0))
 	out["net_lo"] = int(out["value_lo"]) - int(out["cargo_cost"]) - cost
@@ -54,6 +57,8 @@ static func _sell_day(w: World, f: Dictionary, dest: String, free_trade: bool, d
 	for lot in f["cargo"]:
 		var g := str(lot["good"])
 		var q := int(lot["qty"])
+		if lot.has("contract"):
+			continue   # the client's goods: delivered for the fee (estimate), never sold
 		if not free_trade or not w.market.trades(dest, g):
 			unsold += q
 			continue

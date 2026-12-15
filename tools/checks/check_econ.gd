@@ -63,14 +63,14 @@ func _check_next_ships(fid: String, rows: Array) -> void:
 	t.check(j > 0 and (int(n["alone"]["trips"]) < 0 or j < alone), "%s: buying the caravel pays off (%d trips to the junk vs %d with the sloop alone)" % [fid, j, alone])
 
 
-## §5.4 / §7.2: the tutorial cargo's first round trip makes 25-40 % of the start money (contract routes come in M3-5).
+## §5.4 / §7.2: the tutorial cargo's first round trip makes 25-40 % of the start money (contract routes: check_contracts).
 func _check_first_trips() -> void:
 	var start := Settings.i("economy", "startGold") * EconSim.CENT
 	for fd in GameData.factions:
 		var fid := str(fd["id"])
 		var fr: Array = fd["first_route"]
 		if EconSim.contract_route(fid, fr):
-			continue   # paid by a transport contract (M3-5)
+			continue   # paid by transport contracts: check_contracts measures it
 		t.check(AccessRules.can_trade(fid, fr[0]) and AccessRules.can_trade(fid, fr[1]) and fd.has("tutorial_cargo"),
 			"%s: the first route is a free-trade route with tutorial cargo" % fid)
 		var tc: Dictionary = fd.get("tutorial_cargo", {})

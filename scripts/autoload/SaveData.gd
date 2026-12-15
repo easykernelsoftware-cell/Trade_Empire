@@ -176,6 +176,7 @@ func start_faction(id: String, port_id: String) -> bool:
 	world = World.new()
 	world_epoch += 1
 	world.start(port_id, START_SHIPS, int(Time.get_unix_time_from_system()))
+	Contracts.refresh(world, id)
 	if save():
 		return true
 	apply_dict(before)

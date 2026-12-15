@@ -61,11 +61,16 @@ static func _event_text(e: Dictionary) -> String:
 			if bool(e.get("waiting", false)):
 				return TranslationServer.translate("Arrived off %s: the port is closed, waiting at sea") % port + fight
 			if bool(e.get("lost", false)):
-				return TranslationServer.translate("Driven off course: put in at %s") % port + fight
-			return TranslationServer.translate("Arrived at %s") % port + fight
+				return TranslationServer.translate("Driven off course: put in at %s") % port + fight + _contract_line(e)
+			return TranslationServer.translate("Arrived at %s") % port + fight + _contract_line(e)
 		"docked":
-			return TranslationServer.translate("%s reopened: docked") % port
+			return TranslationServer.translate("%s reopened: docked") % port + _contract_line(e)
 	return str(e)
+
+
+static func _contract_line(e: Dictionary) -> String:
+	var paid := int(e.get("contract_paid", 0))
+	return "\n" + TranslationServer.translate("Contract delivered: +%s") % PortPanel.gold_text_exact(paid) if paid > 0 else ""
 
 
 ## Pirates on the way (Combat.gd), after the arrival line; "" when none were met.

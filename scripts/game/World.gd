@@ -29,6 +29,7 @@ var closures: Array = []   # {"port", "start", "end"} in game seconds (M5 events
 var ledger: Array = []   # processed settlement ids, oldest first
 var inbox: Array = []   # settled events the player has not seen yet (return summary, §4.3)
 var next_id: int = 1
+var contracts: Array = []   # transport contracts, open offers and accepted ones (Contracts.gd)
 var pirates := true   # not saved: tools/econ (EconSim) measures the trade economy without encounters
 var gold_due: int = 0   # cents won at arrivals (pirate bounties, M3) not yet moved to SaveData.gold: take_gold_due()
                         # in the same save as the settlement
@@ -159,7 +160,10 @@ func _process_event(ev: Dictionary, faction_id: String) -> void:
 		for f in ordered:
 			if str(f["state"]) == "waiting" and str(f["port"]) == str(ev["port"]) and not is_closed(str(ev["port"]), float(ev["t"])):
 				f["state"] = "docked"
-				inbox.append({"kind": "docked", "fleet": int(f["id"]), "port": str(f["port"]), "t": float(ev["t"])})
+				var paid := _deliver(f)
+				inbox.append({"kind": "docked", "fleet": int(f["id"]), "port": str(f["port"]), "t": float(ev["t"]),
+					"contract_paid": paid})
+				Contracts.refresh(self, faction_id)
 	else:
 		_settle_arrival(fleet(int(ev["id"])), float(ev["t"]), faction_id)
 
@@ -177,6 +181,7 @@ func _settle_arrival(f: Dictionary, at: float, faction_id: String) -> void:
 	var enc: Dictionary = v.get("encounter", {})
 	var lost := bool(enc.get("lost", false))
 	var taken := _take_cargo(f, int(enc.get("cargo_bp", 0)))
+	Contracts.drop_empty(self, f)   # a contract whose cargo the pirates took ends now (docked or not)
 	gold_due += int(enc.get("bounty", 0))
 	if lost or AccessRules.entry_block(faction_id, dest, f["ships"]) != "":
 		dest = _nearest_enterable(dest, faction_id, f["ships"])
@@ -187,12 +192,22 @@ func _settle_arrival(f: Dictionary, at: float, faction_id: String) -> void:
 	v["state"] = "settled"
 	v["arrived_port"] = dest
 	v["settle_id"] = sid
+	var paid := _deliver(f) if f["state"] == "docked" else 0   # a fleet waiting outside a closed port delivers on docking
 	ledger.append(sid)
 	while ledger.size() > LEDGER_MAX:
 		ledger.pop_front()
 	inbox.append({"kind": "arrival", "fleet": int(f["id"]), "voyage": int(v["id"]), "port": dest, "to": str(v["to"]),
 		"t": at, "lost": lost, "waiting": f["state"] == "waiting", "combat": str(enc.get("result", "none")),
-		"bounty": int(enc.get("bounty", 0)), "taken": taken})
+		"bounty": int(enc.get("bounty", 0)), "taken": taken, "contract_paid": paid})
+	Contracts.refresh(self, faction_id)
+
+
+## Contracts delivered by a fleet that just docked: cents added to gold_due.
+func _deliver(f: Dictionary) -> int:
+	var paid := 0
+	for d in Contracts.settle(self, f, str(f["port"])):
+		paid += int(d["paid"])
+	return paid
 
 
 ## Pirates take `bp` basis points of every lot (floored per lot, the lot's cost shrinks with it). Returns units taken.
@@ -257,6 +272,8 @@ func plan_departure(fleet_id: int, to_id: String, faction_id: String, gold: int)
 	var sec := Voyage.sail_seconds(nm, speed)
 	var days := sec / day_seconds()
 	out.merge({"nm": nm, "speed": speed, "seconds": sec, "days": days, "cost": Voyage.cost_cents(f["ships"], days)}, true)
+	if Contracts.paid_voyage(self, f, to_id):
+		out["cost"] = 0   # the client pays this voyage (design.md §8.3)
 	if cargo_units(f) > Voyage.capacity(f["ships"], f.get("upgrades", [])):
 		out["reason"] = "overloaded"   # an old or edited save may hold more than the hold: sell first (loading still works)
 		return out
@@ -293,7 +310,7 @@ func depart(fleet_id: int, to_id: String, faction_id: String, gold: int, policy:
 func to_dict() -> Dictionary:
 	return {"game_seconds": game_seconds, "clock_unix": clock_unix, "market": market.to_dict(), "fleets": fleets.duplicate(true),
 		"closures": closures.duplicate(true), "ledger": ledger.duplicate(), "inbox": inbox.duplicate(true), "next_id": next_id,
-		"gold_due": gold_due}
+		"gold_due": gold_due, "contracts": contracts.duplicate(true)}
 
 
 static func _num(v: Variant, default: float) -> float:
@@ -312,6 +329,10 @@ func from_dict(d: Variant) -> void:
 	inbox = _arr(dd.get("inbox")).duplicate(true)
 	next_id = maxi(1, int(_num(dd.get("next_id"), 1.0)))
 	gold_due = maxi(0, int(_num(dd.get("gold_due"), 0.0)))
+	contracts = _arr(dd.get("contracts")).duplicate(true)
+	for c in contracts:
+		for k in ["id", "qty", "fee", "fleet"]:
+			c[k] = int(c[k])
 	for f in fleets:   # JSON brings ids back as floats
 		f["id"] = int(f["id"])
 		var v: Dictionary = f["voyage"]
@@ -326,6 +347,8 @@ func from_dict(d: Variant) -> void:
 			for k in u:
 				u[k] = int(u[k])
 		for lot in f["cargo"]:
+			if lot.has("contract"):
+				lot["contract"] = int(lot["contract"])
 			lot["qty"] = int(lot["qty"])
 			lot["cost"] = int(lot["cost"])
 			lot["day"] = int(lot["day"])
@@ -342,6 +365,8 @@ static func validate(d: Variant) -> String:
 	for k in ["game_seconds", "clock_unix", "next_id"]:
 		if not (typeof(d.get(k)) == TYPE_INT or typeof(d.get(k)) == TYPE_FLOAT) or not is_finite(float(d[k])) or float(d[k]) < 0.0:
 			return "bad " + k
+	if float(d["next_id"]) != floorf(float(d["next_id"])) or float(d["next_id"]) < 1.0 or float(d["next_id"]) > 1e12:
+		return "bad next_id"   # a fraction would be cut on load and hand out an id already used
 	if typeof(d.get("market")) != TYPE_DICTIONARY:
 		return "bad market"
 	for k in ["fleets", "closures", "ledger", "inbox"]:
@@ -367,6 +392,12 @@ static func validate(d: Variant) -> String:
 			if voyages.has(int(f["voyage"]["id"])):
 				return "two fleets share a voyage id"
 			voyages[int(f["voyage"]["id"])] = true
+	var cb := Contracts.bad(d)
+	if cb != "":
+		return cb
+	for c in d.get("contracts", []):
+		if voyages.has(int(c["id"])):
+			return "a contract and a voyage share an id"
 	for c in d["closures"]:
 		if typeof(c) != TYPE_DICTIONARY or GameData.port(str(c.get("port", ""))).is_empty() or not _is_num(c.get("start")) \
 				or not _is_num(c.get("end")) or float(c["start"]) < 0.0 or float(c["start"]) >= float(c["end"]):
@@ -376,7 +407,8 @@ static func validate(d: Variant) -> String:
 			return "bad inbox entry"
 		if (e.has("combat") and not str(e["combat"]) in Combat.RESULTS) or (e.has("combat") and typeof(e["combat"]) != TYPE_STRING) \
 				or (e.has("bounty") and not (_is_num(e["bounty"]) and float(e["bounty"]) >= 0.0)) \
-				or (e.has("taken") and not (_is_num(e["taken"]) and float(e["taken"]) >= 0.0)):
+				or (e.has("taken") and not (_is_num(e["taken"]) and float(e["taken"]) >= 0.0)) \
+				or (e.has("contract_paid") and not (_is_num(e["contract_paid"]) and float(e["contract_paid"]) >= 0.0)):
 			return "bad inbox entry"
 	return ""
 

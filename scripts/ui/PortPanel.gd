@@ -17,7 +17,7 @@ const REASONS := {
 	"denied": "This port refuses your ships", "permit_needed": "Needs a trade licence (coming soon)", "too_deep": "Your ship draws too much water",
 	"inactive": "Closed to shipping", "no_route": "No sea route", "same_port": "Already here", "closed": "Port closed",
 	"bad_qty": "Choose a quantity", "market_full": "The market cannot take more",
-	"not_for_sale": "Not sold here", "no_fleet_here": "Your fleet must be in this port", "fleet_full": "Every fleet is full",
+	"not_for_sale": "Not sold here", "no_fleet_here": "Your fleet must be in this port", "no_contract": "No longer offered", "has_contract": "This fleet already carries a contract", "fleet_full": "Every fleet is full",
 	"max_level": "Fully upgraded", "overloaded": "The hold is overfull: sell some cargo first", "bad_ship": "No such ship", "bad_kind": "No such upgrade",
 }
 
@@ -35,7 +35,7 @@ var _dep_arrive_day := -1   # ... and the arrival day it was made for: when "now
 var _shown_total := -1   # cents of the preview on screen; confirm refuses if the real total differs
 var _rows := {}   # good id -> its row button (text refreshed on a new day)
 var _eta_label: Label
-var _tab := "market"   # in port: "market", "shipyard" or "upgrade"
+var _tab := "market"   # in port: "market", "contracts", "shipyard" or "upgrade"
 
 
 func _ready() -> void:
@@ -159,6 +159,8 @@ func _rebuild() -> void:
 			_build_shipyard(f)
 		elif _tab == "upgrade":
 			_build_upgrades(f)
+		elif _tab == "contracts":
+			_build_contracts(f)
 		else:
 			_build_market(f)
 	elif str(f["port"]) == port_id:
@@ -172,9 +174,9 @@ func _rebuild() -> void:
 func _build_tabs(f: Dictionary, row: HBoxContainer) -> void:
 	if not (str(f["state"]) == "docked" and str(f["port"]) == port_id):
 		return
-	for t in [["market", "Market"], ["shipyard", "Shipyard"], ["upgrade", "Upgrade"]]:
-		var b := _button(tr(t[1]), Hud.C_SELECTED if _tab == t[0] else Color.WHITE, Vector2(150, 64))
-		b.add_theme_font_size_override("font_size", 26)
+	for t in [["market", "Market"], ["contracts", "Contracts"], ["shipyard", "Shipyard"], ["upgrade", "Upgrade"]]:
+		var b := _button(tr(t[1]), Hud.C_SELECTED if _tab == t[0] else Color.WHITE, Vector2(124, 64))
+		b.add_theme_font_size_override("font_size", 24)
 		b.pressed.connect(func() -> void:
 			_tab = t[0]
 			_rebuild())
@@ -222,6 +224,38 @@ func _build_shipyard(f: Dictionary) -> void:
 				_rebuild()
 				_message.text = reason_text(str(r.get("reason", ""))))
 		_vb.add_child(b)
+
+
+## Transport contracts (design.md §8.3): offers from this port with Accept, then the fleet's accepted ones.
+func _build_contracts(f: Dictionary) -> void:
+	var w := GameState.world()
+	_vb.add_child(_label(tr("Carry the client's goods; the client pays the voyage. Fee on delivery."), 24))
+	var gen := _gen
+	for c in Contracts.open_at(w, port_id):
+		var id := int(c["id"])
+		_vb.add_child(_label(_contract_text(c), 26))
+		var p := Contracts.plan_accept(w, int(f["id"]), id)
+		var b := _button(tr("Accept") if p["ok"] else reason_text(str(p["reason"])), Hud.C_PLUS if p["ok"] else Color.WHITE, Vector2(0, 64))
+		b.add_theme_font_size_override("font_size", 26)
+		b.disabled = not p["ok"]
+		b.pressed.connect(func() -> void:
+			if gen != _gen:
+				return   # a press from an older build of this panel
+			var r := GameState.accept_contract(id)   # success rebuilds through GameState.changed
+			if not r.get("ok", false):
+				_rebuild()
+				_message.text = reason_text(str(r.get("reason", ""))))
+		_vb.add_child(b)
+	var mine := Contracts.active_for(w, int(f["id"]))
+	if not mine.is_empty():
+		_vb.add_child(_label(tr("Accepted:"), 24))
+		for c in mine:
+			_vb.add_child(_label(_contract_text(c), 24))
+
+
+func _contract_text(c: Dictionary) -> String:
+	return tr("%s to %s: %s x%d, fee %s") % [GameData.port_name(str(c["from"])), GameData.port_name(str(c["to"])),
+		GameData.good_name(str(c["good"])), int(c["qty"]), gold_text_exact(int(c["fee"]))]
 
 
 const UPGRADE_NAMES := {"hull": "Hull", "sail": "Sails", "hold": "Hold", "cannon": "Cannons"}
@@ -466,6 +500,8 @@ func _build_forecast(f: Dictionary, plan: Dictionary) -> void:
 		if int(e["net_hi"]) < 0:
 			l.add_theme_color_override("font_color", Color("#B0413E"))
 		_vb.add_child(l)
+	if int(e.get("contract_fee", 0)) > 0:
+		_vb.add_child(_label(tr("Contract delivery here: fee %s, the client pays the voyage") % gold_text_exact(int(e["contract_fee"])), 24))
 	if not e["free_trade"]:
 		_vb.add_child(_label(reason_text("no_free_trade"), 24))
 	elif int(e["unsold"]) > 0:

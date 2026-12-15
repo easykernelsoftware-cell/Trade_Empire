@@ -44,17 +44,19 @@ static func buy(w: World, fleet_id: int, good_id: String, qty: int, faction_id: 
 
 static func _add_lot(f: Dictionary, good_id: String, port_id: String, day: int, qty: int, cost: int) -> void:
 	for lot in f["cargo"]:
-		if lot["good"] == good_id and lot["port"] == port_id and int(lot["day"]) == day and float(lot["sea_days"]) == 0.0:
+		if lot["good"] == good_id and lot["port"] == port_id and int(lot["day"]) == day and float(lot["sea_days"]) == 0.0 \
+				and not lot.has("contract"):
 			lot["qty"] = int(lot["qty"]) + qty
 			lot["cost"] = int(lot["cost"]) + cost
 			return
 	f["cargo"].append({"good": good_id, "port": port_id, "day": day, "qty": qty, "cost": cost, "sea_days": 0.0})
 
 
+## Units of a good the fleet owns (contract cargo is the client's: never sold, never counted here).
 static func held(f: Dictionary, good_id: String) -> int:
 	var n := 0
 	for lot in f["cargo"]:
-		if lot["good"] == good_id:
+		if lot["good"] == good_id and not lot.has("contract"):
 			n += int(lot["qty"])
 	return n
 
@@ -77,7 +79,7 @@ static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id:
 	for lot in f["cargo"]:
 		if left == 0:
 			break
-		if lot["good"] != good_id:
+		if lot["good"] != good_id or lot.has("contract"):
 			continue
 		var n := mini(left, int(lot["qty"]))
 		var r := w.market.trade(port_id, good_id, n, Market.SELL, w.day(), 0, PriceCalc.freshness(decay, float(lot["sea_days"])))
