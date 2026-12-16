@@ -169,6 +169,62 @@
 		"hirado_strait": [
 			33.5188,
 			129.5813
+		],
+		"malacca_out": [
+			2.1,
+			102.2333
+		],
+		"banda_aceh_out": [
+			5.7,
+			95.3
+		],
+		"jakarta_out": [
+			-6.0333,
+			106.8333
+		],
+		"banten_out": [
+			-5.8333,
+			106.1667
+		],
+		"ambon_out": [
+			-3.7667,
+			128.2333
+		],
+		"banda_out": [
+			-4.4333,
+			129.9
+		],
+		"manila_out": [
+			14.5667,
+			120.8333
+		],
+		"bangkok_out": [
+			13.44,
+			100.59
+		],
+		"hoi_an_out": [
+			15.9667,
+			108.3667
+		],
+		"manila_mouth": [
+			14.3,
+			120.35
+		],
+		"bangkok_phrapradaeng": [
+			13.66,
+			100.535
+		],
+		"bangkok_paknam": [
+			13.6003,
+			100.5964
+		],
+		"bangkok_khlongtoei": [
+			13.705,
+			100.555
+		],
+		"bangkok_bangkrachao_e": [
+			13.668,
+			100.575
 		]
 	},
 	"ports": {
@@ -252,6 +308,61 @@
 			"date": "2026-12-16",
 			"note": "Huangpu at Wusong (river port); positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart",
 			"river": "Huangpu: Shanghai -> Wusong, reviewed edge shanghai_wusong-shanghai_out"
+		},
+		"malacca": {
+			"approach": "malacca_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 10.6 km from the anchorage, off Malacca roads in the Strait of Malacca; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"banda_aceh": {
+			"approach": "banda_aceh_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 16.8 km from the anchorage, off the Aceh river mouth, north of Sumatra; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"jakarta": {
+			"approach": "jakarta_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 10.4 km from the anchorage (Sunda Kelapa, Ciliwung mouth), in Jakarta Bay; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"banten": {
+			"approach": "banten_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 23.3 km from the anchorage, in Banten Bay; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"ambon": {
+			"approach": "ambon_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 9.9 km from the anchorage, in Ambon Bay; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"banda": {
+			"approach": "banda_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 9.4 km from the anchorage, north of Banda Neira in the Banda Sea; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"manila": {
+			"approach": "manila_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 15.8 km from the anchorage, in Manila Bay off the Pasig mouth; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"bangkok": {
+			"approach": "bangkok_khlongtoei",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "river port: Bang Kok lies on the Chao Phraya about 30 km above the bar; the river bends east at Khlong Toei, round Bang Krachao, past Phra Pradaeng to Paknam (Samut Prakan, Wikipedia 13.60028, 100.59639) and out to the Bight of Bangkok; river nodes from place names, not a nautical chart",
+			"river": "Chao Phraya: Bang Kok -> Khlong Toei bend -> round Bang Krachao -> Phra Pradaeng -> Paknam -> bar, reviewed river edges bangkok_khlongtoei-bangkok_bangkrachao_e-bangkok_phrapradaeng-bangkok_paknam-bangkok_out (ne_10m_land does not carve the river)"
+		},
+		"hoi_an": {
+			"approach": "hoi_an_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 9.9 km from the anchorage, off the Thu Bon mouth; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
 		}
 	},
 	"edges": [
@@ -459,6 +570,45 @@
 			"note": "North end of the Hirado Strait into the Genkai-nada (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart)",
 			"reviewed_by": "Claude (M4 review)",
 			"date": "2026-12-16"
+		},
+		{
+			"a": "manila_out",
+			"b": "manila_mouth",
+			"note": "Manila Bay out past Corregidor (the bake grid closes the bay mouth); straight segment proposed by tools/channel_path.py, crosses no 1:10m coastline vector; not a nautical chart",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "bangkok_khlongtoei",
+			"b": "bangkok_bangkrachao_e",
+			"note": "Chao Phraya bend at Khlong Toei round the east side of Bang Krachao (M4: node positions from place names, general knowledge of the river's bends, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "bangkok_bangkrachao_e",
+			"b": "bangkok_phrapradaeng",
+			"note": "Chao Phraya round the south of Bang Krachao to Phra Pradaeng (M4: node positions from place names, general knowledge of the river's bends, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "bangkok_phrapradaeng",
+			"b": "bangkok_paknam",
+			"note": "Chao Phraya from Phra Pradaeng down to Paknam (M4: node positions from place names, general knowledge of the river's bends, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "bangkok_paknam",
+			"b": "bangkok_out",
+			"note": "Chao Phraya mouth at Paknam out over the bar to the Bight of Bangkok (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
 		}
 	]
 }

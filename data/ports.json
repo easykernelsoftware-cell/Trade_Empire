@@ -897,6 +897,619 @@
 			},
 			"half_life_days": 12,
 			"daily_var": 0.06
+		},
+		{
+			"port_id": "malacca",
+			"region": "southeast_asia",
+			"name": {
+				"en": "Malacca",
+				"ko": "믈라카"
+			},
+			"name_1602": {
+				"en": "Malacca (Portuguese)",
+				"ko": "믈라카 (포르투갈령)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 2.1944,
+				"lon": 102.2486
+			},
+			"type": "market",
+			"ruler": "portugal",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 5,
+			"produces": [
+				"tin"
+			],
+			"demands": [
+				"cotton",
+				"chintz",
+				"silver"
+			],
+			"trades": [
+				"tin",
+				"pepper",
+				"clove",
+				"porcelain",
+				"cotton",
+				"chintz",
+				"silver"
+			],
+			"source": "좌표: Malacca City(시 좌표) / 1602 상태: Malacca City(포르투갈 1511~1641, History 연혁 상자) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 주석 수출(Malacca Sultanate, 술탄국기 선례), 향신료·도자기 중계(재수출 1.00)와 인도 면포·은 수요는 게임용 각색",
+			"note": "1511년부터 포르투갈령. 해협의 중계항",
+			"reexport": [
+				"pepper",
+				"clove",
+				"porcelain"
+			],
+			"market": {
+				"tin": {
+					"factor": 0.65,
+					"target": 80
+				},
+				"pepper": {
+					"factor": 1.0,
+					"target": 80
+				},
+				"clove": {
+					"factor": 1.0,
+					"target": 40
+				},
+				"porcelain": {
+					"factor": 1.0,
+					"target": 60
+				},
+				"cotton": {
+					"factor": 1.3,
+					"target": 80
+				},
+				"chintz": {
+					"factor": 1.3,
+					"target": 60
+				},
+				"silver": {
+					"factor": 1.25,
+					"target": 60
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.05
+		},
+		{
+			"port_id": "banda_aceh",
+			"region": "southeast_asia",
+			"name": {
+				"en": "Banda Aceh",
+				"ko": "반다아체"
+			},
+			"name_1602": {
+				"en": "Bandar Aceh Darussalam",
+				"ko": "반다르 아체 다루살람"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 5.55,
+				"lon": 95.3175
+			},
+			"type": "market",
+			"ruler": "aceh",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 4,
+			"produces": [
+				"pepper"
+			],
+			"demands": [
+				"cotton",
+				"silver",
+				"porcelain"
+			],
+			"trades": [
+				"pepper",
+				"cotton",
+				"silver",
+				"porcelain"
+			],
+			"source": "좌표: Banda Aceh(시 좌표) / 1602 상태: Aceh Sultanate(수도 Bandar Aceh Darussalam — 문서의 다른 이름 Kutaraja는 쓰지 않음, 1589~1604 술탄 알라우딘 리아야트 샤) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출, 면직물·은·도자기 수요는 게임용 각색",
+			"note": "아체 술탄국의 수도. 포르투갈 믈라카의 경쟁 항구",
+			"reexport": [],
+			"market": {
+				"pepper": {
+					"factor": 0.65,
+					"target": 100
+				},
+				"cotton": {
+					"factor": 1.35,
+					"target": 60
+				},
+				"silver": {
+					"factor": 1.2,
+					"target": 40
+				},
+				"porcelain": {
+					"factor": 1.25,
+					"target": 40
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "jakarta",
+			"region": "southeast_asia",
+			"name": {
+				"en": "Jakarta",
+				"ko": "자카르타"
+			},
+			"name_1602": {
+				"en": "Jayakarta",
+				"ko": "자야카르타"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": -6.1239,
+				"lon": 106.8086
+			},
+			"type": "market",
+			"ruler": "banten",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 2,
+			"produces": [
+				"pepper"
+			],
+			"demands": [
+				"chintz",
+				"porcelain"
+			],
+			"trades": [
+				"pepper",
+				"chintz",
+				"porcelain"
+			],
+			"source": "좌표: Sunda Kelapa(옛 항구, 칠리웅강 하구; 1527년 자야카르타로 개명) / 1602 상태: Banten Sultanate(1619 자야카르타 함락 전까지 반텐 지배, 연혁 상자) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출, 면포·도자기 수요는 게임용 각색",
+			"note": "1602년 반텐 술탄국에 속한 작은 항구 자야카르타(옛 순다클라파). 현재 이름 자카르타로 표시",
+			"reexport": [],
+			"market": {
+				"pepper": {
+					"factor": 0.68,
+					"target": 60
+				},
+				"chintz": {
+					"factor": 1.25,
+					"target": 30
+				},
+				"porcelain": {
+					"factor": 1.2,
+					"target": 30
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "banten",
+			"region": "southeast_asia",
+			"name": {
+				"en": "Banten",
+				"ko": "반텐"
+			},
+			"name_1602": {
+				"en": "Banten",
+				"ko": "반텐"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": -6.0425,
+				"lon": 106.1608
+			},
+			"type": "market",
+			"ruler": "banten",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 4,
+			"produces": [
+				"pepper"
+			],
+			"demands": [
+				"silk",
+				"porcelain",
+				"cotton",
+				"silver"
+			],
+			"trades": [
+				"pepper",
+				"silk",
+				"porcelain",
+				"cotton",
+				"silver"
+			],
+			"source": "좌표: Old Banten(성곽 항구 유적) / 1602 상태: Banten Sultanate(섭정기, 1602년 내전 시작 — 요약만 확인) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출(Black pepper: 자와에서도 널리 재배), 비단·도자기·면직물·은 수요는 게임용 각색",
+			"note": "자와 서부의 후추 항구. 중국 정크와 유럽 상인이 드나듦",
+			"reexport": [],
+			"market": {
+				"pepper": {
+					"factor": 0.62,
+					"target": 140
+				},
+				"silk": {
+					"factor": 1.3,
+					"target": 60
+				},
+				"porcelain": {
+					"factor": 1.3,
+					"target": 60
+				},
+				"cotton": {
+					"factor": 1.3,
+					"target": 60
+				},
+				"silver": {
+					"factor": 1.3,
+					"target": 60
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "ambon",
+			"region": "southeast_asia",
+			"name": {
+				"en": "Ambon",
+				"ko": "암본"
+			},
+			"name_1602": {
+				"en": "Ambon (Portuguese fort)",
+				"ko": "암본 (포르투갈 요새)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": -3.6967,
+				"lon": 128.1783
+			},
+			"type": "market",
+			"ruler": "portugal",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 3,
+			"produces": [
+				"clove"
+			],
+			"demands": [
+				"chintz",
+				"rice",
+				"cotton"
+			],
+			"trades": [
+				"clove",
+				"chintz",
+				"rice",
+				"cotton"
+			],
+			"source": "좌표: Ambon, Maluku(시 좌표) / 1602 상태: Ambon, Maluku(포르투갈 1513~1605, 1605-02-23 VOC 점령 — History 연혁 상자) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 정향 수출(Clove: 말루쿠 산지, 암본 선적은 게임용 각색), 면포·쌀·면직물 수요는 게임용 각색",
+			"note": "1602년 말 포르투갈 요새. VOC 점령(1605)은 넣지 않음",
+			"reexport": [],
+			"market": {
+				"clove": {
+					"factor": 0.62,
+					"target": 80
+				},
+				"chintz": {
+					"factor": 1.35,
+					"target": 50
+				},
+				"rice": {
+					"factor": 1.3,
+					"target": 60
+				},
+				"cotton": {
+					"factor": 1.3,
+					"target": 40
+				}
+			},
+			"half_life_days": 8,
+			"daily_var": 0.07
+		},
+		{
+			"port_id": "banda",
+			"region": "southeast_asia",
+			"name": {
+				"en": "Banda Islands",
+				"ko": "반다 제도"
+			},
+			"name_1602": {
+				"en": "Banda Neira",
+				"ko": "반다네이라"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": -4.5175,
+				"lon": 129.9025
+			},
+			"type": "market",
+			"ruler": "orang_kaya",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [
+				"nutmeg"
+			],
+			"demands": [
+				"chintz",
+				"rice",
+				"cotton"
+			],
+			"trades": [
+				"nutmeg",
+				"chintz",
+				"rice",
+				"cotton"
+			],
+			"source": "좌표: Banda Neira(섬 좌표) / 1602 상태: Banda Neira(17세기 초까지 오랑 카야가 다스림, 1599 네덜란드 상관) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 육두구 수출(Nutmeg: 유일한 산지), 면포·쌀·면직물 수요는 게임용 각색",
+			"note": "오랑 카야(지역 유력자)가 다스리는 육두구 섬. 1621년 VOC 정복은 넣지 않음",
+			"reexport": [],
+			"market": {
+				"nutmeg": {
+					"factor": 0.62,
+					"target": 70
+				},
+				"chintz": {
+					"factor": 1.35,
+					"target": 40
+				},
+				"rice": {
+					"factor": 1.35,
+					"target": 60
+				},
+				"cotton": {
+					"factor": 1.3,
+					"target": 40
+				}
+			},
+			"half_life_days": 8,
+			"daily_var": 0.07
+		},
+		{
+			"port_id": "manila",
+			"region": "southeast_asia",
+			"name": {
+				"en": "Manila",
+				"ko": "마닐라"
+			},
+			"name_1602": {
+				"en": "Manila (Spanish)",
+				"ko": "마닐라 (에스파냐령)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 14.5958,
+				"lon": 120.9772
+			},
+			"type": "market",
+			"ruler": "spain",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 4,
+			"produces": [],
+			"demands": [
+				"silver",
+				"chintz"
+			],
+			"trades": [
+				"silver",
+				"silk",
+				"porcelain",
+				"raw_silk",
+				"chintz"
+			],
+			"source": "좌표: Manila(시 좌표) / 1602 상태: Manila(1571-06-24 에스파냐 마닐라) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: §6.1 마닐라–아카풀코 규칙대로 아메리카 은은 수요(1.35), 중국 비단·도자기·생사는 재수출(1.00), 면포 수요는 게임용 각색",
+			"note": "1571년부터 에스파냐령. 아메리카 은을 비싸게 사고 중국 상품을 아카풀코로 다시 실어 보냄",
+			"reexport": [
+				"silk",
+				"porcelain",
+				"raw_silk"
+			],
+			"market": {
+				"silver": {
+					"factor": 1.35,
+					"target": 80
+				},
+				"silk": {
+					"factor": 1.0,
+					"target": 80
+				},
+				"porcelain": {
+					"factor": 1.0,
+					"target": 80
+				},
+				"raw_silk": {
+					"factor": 1.0,
+					"target": 40
+				},
+				"chintz": {
+					"factor": 1.25,
+					"target": 30
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "bangkok",
+			"region": "southeast_asia",
+			"name": {
+				"en": "Bangkok",
+				"ko": "방콕"
+			},
+			"name_1602": {
+				"en": "Bang Kok (Ayutthaya)",
+				"ko": "방콕 (아유타야)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 13.7525,
+				"lon": 100.4942
+			},
+			"type": "market",
+			"ruler": "ayutthaya",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 4,
+			"produces": [
+				"rice",
+				"tin"
+			],
+			"demands": [
+				"cotton",
+				"chintz",
+				"porcelain",
+				"silver"
+			],
+			"trades": [
+				"rice",
+				"tin",
+				"cotton",
+				"chintz",
+				"porcelain",
+				"silver"
+			],
+			"source": "좌표: Bangkok(현대 시 좌표; 아유타야 문서는 외항을 명시하지 않아 하구 쪽 방콕에 둠, 게임용 각색) / 1602 상태: Ayutthaya Kingdom(나레쑤언 시대, 1605 사망) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 쌀·주석 수출, 면직물·면포·도자기·은 수요는 게임용 각색",
+			"note": "아유타야 왕국. 수도는 짜오프라야강 상류, 배는 방콕 쪽 강에서 거래",
+			"reexport": [],
+			"market": {
+				"rice": {
+					"factor": 0.62,
+					"target": 150
+				},
+				"tin": {
+					"factor": 0.7,
+					"target": 40
+				},
+				"cotton": {
+					"factor": 1.3,
+					"target": 50
+				},
+				"chintz": {
+					"factor": 1.25,
+					"target": 40
+				},
+				"porcelain": {
+					"factor": 1.2,
+					"target": 40
+				},
+				"silver": {
+					"factor": 1.25,
+					"target": 40
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.05
+		},
+		{
+			"port_id": "hoi_an",
+			"region": "southeast_asia",
+			"name": {
+				"en": "Hoi An",
+				"ko": "호이안"
+			},
+			"name_1602": {
+				"en": "Hoi An (Faifo)",
+				"ko": "호이안 (파이포)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 15.8833,
+				"lon": 108.3333
+			},
+			"type": "market",
+			"ruler": "nguyen",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [
+				"raw_silk"
+			],
+			"demands": [
+				"silver",
+				"copper",
+				"porcelain"
+			],
+			"trades": [
+				"raw_silk",
+				"silver",
+				"copper",
+				"porcelain"
+			],
+			"source": "좌표: Hội An Ancient Town(옛 시가지 좌표) / 1602 상태: Nguyễn lords(1558~1613 응우옌 호앙, 연표 상자; 꽝남 관할 시작 연도는 문서 본문 미확인) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 생사 수출, 은·구리·도자기 수요는 게임용 각색",
+			"note": "응우옌 호앙이 다스리는 남부의 무역항. 중국·일본 상인이 드나듦",
+			"reexport": [],
+			"market": {
+				"raw_silk": {
+					"factor": 0.68,
+					"target": 60
+				},
+				"silver": {
+					"factor": 1.35,
+					"target": 50
+				},
+				"copper": {
+					"factor": 1.3,
+					"target": 40
+				},
+				"porcelain": {
+					"factor": 1.2,
+					"target": 30
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
 		}
 	]
 }

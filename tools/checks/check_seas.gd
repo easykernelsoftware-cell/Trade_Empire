@@ -29,6 +29,7 @@ func run(tester: Node) -> void:
 	_check_waiting_fleet()
 	_check_port_of_call()
 	_check_m3_save()
+	_check_real_seas()
 	AccessRules.all_seas_open = false
 	SaveData.fail_next_saves = 0
 	SaveData.apply_dict({})
@@ -206,3 +207,51 @@ func _check_m3_save() -> void:
 	SaveData.apply_dict(again)
 	SaveData.world.advance(60.0, false, SaveData.faction)
 	t.check(SaveData.world.take_gold_due() == 0 and SaveData.gold == gold0 + paid, "loading the new copy pays nothing twice")
+
+
+## M4-4: the real Southeast Asian ports (design.md §6.2 list) stay shut in the slice at its level cap 10 for every
+## faction and open in v1.0 from level 6 for the East Asian starts.
+func _check_real_seas() -> void:
+	var want := ["malacca", "banda_aceh", "jakarta", "banten", "ambon", "banda", "manila", "bangkok", "hoi_an"]
+	var missing: Array = []
+	var leaks: Array = []
+	for pid in want:
+		var p := GameData.port(pid)
+		if p.is_empty() or str(p["region"]) != "southeast_asia":
+			missing.append(pid)
+			continue
+		for f in ["ming", "joseon", "japan"]:
+			if AccessRules.sea_open(f, pid, 10, "slice") or AccessRules.sea_open(f, pid, 5, "v1") \
+					or not AccessRules.sea_open(f, pid, 6, "v1"):
+				leaks.append("%s/%s" % [f, pid])
+	t.check(missing.is_empty(), "the nine Southeast Asian ports of design.md §6.2 are in the data %s" % [missing])
+	t.check(leaks.is_empty(), "Southeast Asian ports: shut in the slice at level 10, open in v1.0 from level 6 %s" % [leaks])
+	# the shipped paths at the slice cap (level 10): departure, contracts, the economy's route list, the tutorial
+	var keep_level := SaveData.level
+	SaveData.level = 10
+	var paths: Array = []
+	for f in ["ming", "joseon", "japan"]:
+		var start := str(GameData.faction(f)["start_port"])
+		for pid in want:
+			if AccessRules.entry_block(f, pid, ["sloop"]) != "sea_locked" or AccessRules.can_trade(f, pid):
+				paths.append("%s enters/trades %s" % [f, pid])
+		# contract range lifted for the check (the nearest Southeast Asian port lies past maxNm from every start):
+		# shut seas offer nothing, the same seas opened offer Southeast Asian destinations
+		var keep_nm: Variant = Settings.data["contract"]["maxNm"]
+		Settings.data["contract"]["maxNm"] = 100000.0
+		for pid in Contracts.destinations(f, start):
+			if str(pid) in want:
+				paths.append("%s contract %s -> %s" % [f, start, pid])
+		AccessRules.all_seas_open = true
+		if Contracts.destinations(f, start).filter(func(q: Variant) -> bool: return str(q) in want).is_empty():
+			paths.append("%s: opened seas offer no Southeast Asian contract (the check would pass vacuously)" % f)
+		AccessRules.all_seas_open = false
+		Settings.data["contract"]["maxNm"] = keep_nm
+		for pair in EconSim.route_pairs(f):
+			if str(pair[0]) in want or str(pair[1]) in want:
+				paths.append("%s econ route %s" % [f, pair])
+		for pid in GameData.faction(f).get("first_route", []):
+			if not AccessRules.sea_open(f, str(pid)):
+				paths.append("%s tutorial port %s shut" % [f, pid])
+	SaveData.level = keep_level
+	t.check(paths.is_empty(), "slice at level 10: no departure, trade, contract or econ route reaches Southeast Asia; tutorial ports open %s" % [paths])

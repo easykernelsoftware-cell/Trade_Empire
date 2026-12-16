@@ -150,6 +150,15 @@ func _price_gap_section() -> void:
 		_w("| %s | %.2f%s | %.2f%s |" % [gid, none[gid], " (over)" if none[gid] > 2.4 else "", best[gid], " (over)" if best[gid] > 2.6 else ""])
 
 
+## True when a port some start faction may trade at in this stage trades `gid`.
+func _reachable_market(gid: String) -> bool:
+	for fd in GameData.factions:
+		for p in GameData.ports:
+			if gid in p.get("trades", []) and AccessRules.can_trade(str(fd["id"]), str(p["port_id"])):
+				return true
+	return false
+
+
 func _unused_goods_section() -> void:
 	_w("")
 	_w("## Goods no start faction has a reason to buy (§5.4)")
@@ -167,9 +176,11 @@ func _unused_goods_section() -> void:
 		var gid := str(g["id"])
 		if GameData.ports.filter(func(p: Dictionary) -> bool: return gid in p.get("trades", [])).is_empty():
 			unplaced.append(gid)
+		elif not _reachable_market(gid):
+			unplaced.append(gid)   # traded only in seas this stage keeps shut: judged with the routes, not as unused
 		elif not used.has(gid):
 			unused.append(gid)
-	_w("Bought by the planner on some route of some faction: %s. Traded at a market but never bought: **%s**. Not placed at any market yet: %s."
+	_w("Bought by the planner on some route of some faction: %s. Traded at a market but never bought: **%s**. Not placed at any market this stage opens: %s."
 		% [used.keys(), unused if not unused.is_empty() else "none", unplaced if not unplaced.is_empty() else "none"])
 
 

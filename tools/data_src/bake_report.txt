@@ -1,4 +1,50 @@
-grown islands: 1935
+port islands (1:10m, <= 30 km of a port, <= 0.5 deg): 45 near, 8 added
+port island  macau        lon  113.563  lat  22.134  46 pts  0 holes  2.8 km
+port island  macau        lon  113.540  lat  22.199  45 pts  0 holes  0.6 km
+port island  macau        lon  113.381  lat  22.057  23 pts  0 holes  17.3 km
+port island  macau        lon  113.311  lat  22.126  21 pts  0 holes  17.4 km
+port island  banda_aceh   lon   95.067  lat   5.711  32 pts  0 holes  25.1 km  ADDED
+port island  shanghai     lon  121.704  lat  31.387  16 pts  0 holes  25.1 km  ADDED
+port island  banda_aceh   lon   95.303  lat   5.849  32 pts  0 holes  25.6 km
+port island  nagasaki     lon  130.063  lat  32.359  66 pts  0 holes  26.4 km
+port island  hirado       lon  129.456  lat  33.278  43 pts  0 holes  0.5 km
+port island  izuhara      lon  129.258  lat  34.221  59 pts  0 holes  1.4 km
+port island  izuhara      lon  129.366  lat  34.491  91 pts  0 holes  11.7 km
+port island  ambon        lon  128.466  lat  -3.573  22 pts  0 holes  24.5 km
+port island  banda        lon  129.911  lat  -4.544  15 pts  0 holes  2.8 km  ADDED
+port island  banda_aceh   lon   95.148  lat   5.622  17 pts  0 holes  15.4 km
+port island  banda        lon  129.765  lat  -4.526  5 pts  0 holes  13.8 km  ADDED
+port island  busan        lon  128.823  lat  35.029  17 pts  0 holes  18.8 km
+port island  macau        lon  113.757  lat  21.990  9 pts  0 holes  29.8 km  ADDED
+port island  macau        lon  113.502  lat  22.101  16 pts  0 holes  6.6 km  ADDED
+port island  macau        lon  113.634  lat  22.419  14 pts  0 holes  24.7 km  ADDED
+port island  hirado       lon  129.540  lat  33.487  17 pts  0 holes  11.6 km
+port island  sakai        lon  135.224  lat  34.432  6 pts  0 holes  25.7 km  ADDED
+port island  guangzhou    lon  113.517  lat  22.823  29 pts  0 holes  28.8 km
+port island  xiamen       lon  118.120  lat  24.489  30 pts  0 holes  22.7 km
+port island  ambon        lon  128.164  lat  -3.660  59 pts  0 holes  3.0 km
+port island  banten       lon  106.153  lat  -5.933  7 pts  0 holes  11.1 km
+port island  banten       lon  106.276  lat  -5.810  7 pts  0 holes  27.9 km
+port island  hoi_an       lon  108.517  lat  15.949  17 pts  0 holes  18.8 km
+port island  naha         lon  127.939  lat  26.253  9 pts  0 holes  25.7 km
+port island  nagasaki     lon  129.784  lat  32.560  9 pts  0 holes  21.4 km
+port island  nagasaki     lon  129.750  lat  32.658  7 pts  0 holes  14.1 km
+port island  nagasaki     lon  129.772  lat  32.702  11 pts  0 holes  9.9 km
+port island  nagasaki     lon  129.597  lat  32.884  5 pts  0 holes  29.6 km
+port island  hirado       lon  129.676  lat  33.138  6 pts  0 holes  27.3 km
+port island  hirado       lon  129.528  lat  33.142  15 pts  0 holes  24.1 km
+port island  hirado       lon  129.586  lat  33.180  15 pts  0 holes  19.5 km
+port island  hirado       lon  129.683  lat  33.418  7 pts  0 holes  12.4 km
+port island  hirado       lon  129.427  lat  33.405  20 pts  0 holes  11.6 km
+port island  hirado       lon  129.526  lat  33.439  19 pts  0 holes  7.6 km
+port island  hirado       lon  129.725  lat  33.459  6 pts  0 holes  18.0 km
+port island  hirado       lon  129.759  lat  33.437  30 pts  0 holes  16.1 km
+port island  hirado       lon  129.753  lat  33.572  14 pts  0 holes  28.3 km
+port island  hakata       lon  130.303  lat  33.620  6 pts  0 holes  10.0 km
+port island  hakata       lon  130.369  lat  33.761  8 pts  0 holes  18.8 km
+port island  izuhara      lon  129.369  lat  34.293  12 pts  0 holes  10.0 km
+port island  busan        lon  129.073  lat  35.077  16 pts  0 holes  1.2 km
+grown islands: 1944
 grown island  lon   54.312  lat  81.339
 grown island  lon  -66.357  lat  80.859
 grown island  lon  -67.258  lat  80.508
@@ -672,6 +718,7 @@ grown island  lon  131.265  lat  34.541
 grown island  lon  134.249  lat  34.513
 grown island  lon  139.263  lat  34.519
 grown island  lon  127.028  lat  34.462
+grown island  lon  135.205  lat  34.468
 grown island  lon  125.266  lat  34.431
 grown island  lon  126.387  lat  34.453
 grown island  lon  127.236  lat  34.424
@@ -743,6 +790,8 @@ grown island  lon  128.386  lat  32.080
 grown island  lon  128.320  lat  32.014
 grown island  lon  129.741  lat  31.758
 grown island  lon   30.894  lat  31.597
+grown island  lon  121.575  lat  31.465
+grown island  lon  121.718  lat  31.382
 grown island  lon  129.419  lat  31.201
 grown island  lon  122.666  lat  30.879
 grown island  lon  130.276  lat  30.828
@@ -925,6 +974,7 @@ grown island  lon  -75.850  lat  22.500
 grown island  lon  114.346  lat  22.500
 grown island  lon  -89.780  lat  22.456
 grown island  lon  -72.989  lat  22.410
+grown island  lon  113.613  lat  22.441
 grown island  lon  120.337  lat  22.354
 grown island  lon  -75.784  lat  22.324
 grown island  lon  -74.136  lat  22.324
@@ -932,7 +982,9 @@ grown island  lon  -74.180  lat  22.280
 grown island  lon  -74.246  lat  22.236
 grown island  lon  -74.312  lat  22.192
 grown island  lon  -91.406  lat  22.148
+grown island  lon  113.467  lat  22.126
 grown island  lon -160.170  lat  21.926
+grown island  lon  113.745  lat  22.002
 grown island  lon  -83.408  lat  21.973
 grown island  lon  -71.852  lat  21.864
 grown island  lon  121.597  lat  21.973
@@ -1315,6 +1367,7 @@ grown island  lon  102.729  lat   5.918
 grown island  lon  119.927  lat   5.900
 grown island  lon  102.990  lat   5.810
 grown island  lon  120.381  lat   5.815
+grown island  lon   95.049  lat   5.742
 grown island  lon  119.685  lat   5.801
 grown island  lon  121.017  lat   5.695
 grown island  lon  120.256  lat   5.647
@@ -1519,6 +1572,8 @@ grown island  lon  133.479  lat  -4.201
 grown island  lon  133.594  lat  -4.263
 grown island  lon -171.277  lat  -4.438
 grown island  lon -172.244  lat  -4.482
+grown island  lon  129.741  lat  -4.497
+grown island  lon  129.902  lat  -4.504
 grown island  lon  159.451  lat  -4.535
 grown island  lon   55.452  lat  -4.640
 grown island  lon  145.950  lat  -4.626
