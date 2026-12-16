@@ -10,6 +10,7 @@ Output: data/baked/land_sdf_<size>.png, equirectangular (x = lon -180..180, y = 
 
 Smoothing: the distance field comes from a raster mask, so it carries the pixel staircase. A small Gaussian blur
 (SMOOTH_SIGMA, before the display correction so grown islands keep their size) rounds it into a clean curve.
+G gets a further blur (COARSE_SMOOTH_SIGMA) so the shelf edge 9 px off the coast is round; R (the coast) does not.
 
 Display correction: land components smaller than MIN_ISLAND_PX (output pixels, area) are grown to at least
 MIN_ISLAND_RADIUS so small islands with ports stay visible. The route mask (bake_land_mask, M2) must NOT use this.
@@ -32,6 +33,7 @@ COARSE_RANGE = 32.0      # output px for G (+-32 px)
 MIN_ISLAND_PX = 6.0      # components below this area (output px^2 at the largest size) get grown
 MIN_ISLAND_RADIUS = 1.2  # output px
 SMOOTH_SIGMA = 0.75      # output px: Gaussian blur of the distance field, removes the raster staircase on the coast
+COARSE_SMOOTH_SIGMA = 3.0  # output px: extra blur for G only (shelf band edge), so it draws as a round curve
 SOURCES = ["ne_50m_land.shp", "ne_10m_minor_islands.shp"]
 
 
@@ -169,9 +171,9 @@ def grow_small_islands(mask, sdf, scale, report, pad):
     return out, flag
 
 
-def encode(sdf_px, flag):
+def encode(sdf_px, coarse_px, flag):
     r = np.clip(0.5 + sdf_px / (2.0 * FINE_RANGE), 0.0, 1.0)
-    g = np.clip(0.5 + sdf_px / (2.0 * COARSE_RANGE), 0.0, 1.0)
+    g = np.clip(0.5 + coarse_px / (2.0 * COARSE_RANGE), 0.0, 1.0)
     b = flag.astype(np.float32)
     rgb = np.stack([r, g, b], axis=-1)
     return Image.fromarray((rgb * 255.0 + 0.5).astype(np.uint8), "RGB")
@@ -210,13 +212,15 @@ def main():
     sdf = ndimage.gaussian_filter(sdf, SMOOTH_SIGMA * SUPERSAMPLE, mode=("nearest", "wrap"))   # x wraps at lon +-180
     report = []
     sdf, flag = grow_small_islands(mask, sdf, SUPERSAMPLE, report, pad)
+    coarse = ndimage.gaussian_filter(sdf, COARSE_SMOOTH_SIGMA * SUPERSAMPLE, mode=("nearest", "wrap"))
     os.makedirs(args.out_dir, exist_ok=True)
     for size in sizes:
         k = w // size
         sdf_px = sdf.reshape(size // 2, k, size, k).mean(axis=(1, 3)) / k
+        coarse_px = coarse.reshape(size // 2, k, size, k).mean(axis=(1, 3)) / k
         fl = flag.reshape(size // 2, k, size, k).max(axis=(1, 3))
         out = os.path.join(args.out_dir, "land_sdf_%dk.png" % (size // 1024))
-        img = encode(sdf_px, fl)
+        img = encode(sdf_px, coarse_px, fl)
         img.save(out, optimize=True)
         print("wrote", out, "%d bytes" % os.path.getsize(out))
         # Same data under a second name, imported as VRAM-compressed (ETC2 on Android) for the M1 device comparison.

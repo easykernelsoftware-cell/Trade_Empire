@@ -39,6 +39,29 @@ vec2 seamless_grad(float u, vec2 du_a) {
 	return dot(du_a, du_a) < dot(du_b, du_b) ? du_a : du_b;
 }
 
+// Cubic B-spline sample from 4 bilinear taps (mip 0): smooth contours where one texel spans many screen px,
+// instead of the kinks of plain bilinear filtering.
+vec4 sample_bicubic(sampler2D tex, vec2 uv, vec2 size) {
+	vec2 p = uv * size - 0.5;
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	vec2 f2 = f * f;
+	vec2 f3 = f2 * f;
+	vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+	vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+	vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
+	vec2 w3 = f3 / 6.0;
+	vec2 g0 = w0 + w1;
+	vec2 g1 = w2 + w3;
+	vec2 h0 = (i - 0.5 + w1 / g0) / size;
+	vec2 h1 = (i + 1.5 + w3 / g1) / size;
+	vec4 s00 = textureLod(tex, vec2(h0.x, h0.y), 0.0);
+	vec4 s10 = textureLod(tex, vec2(h1.x, h0.y), 0.0);
+	vec4 s01 = textureLod(tex, vec2(h0.x, h1.y), 0.0);
+	vec4 s11 = textureLod(tex, vec2(h1.x, h1.y), 0.0);
+	return g0.y * (g0.x * s00 + g1.x * s10) + g1.y * (g0.x * s01 + g1.x * s11);
+}
+
 void fragment() {
 	vec3 p = normalize(obj_pos);
 	float lon = atan(p.x, p.z);
@@ -50,6 +73,13 @@ void fragment() {
 	gx = seamless_grad(uv.x, gx);
 	vec2 gy = vec2(dFdx(uv.y), dFdy(uv.y));
 	vec4 s = textureGrad(land_sdf, uv, vec2(gx.x, gy.x), vec2(gx.y, gy.y));
+	// Zoomed in (a texel wider than ~2 screen px): blend in the bicubic sample. Zoomed out keeps the single mipmapped tap.
+	vec2 tex_size = vec2(textureSize(land_sdf, 0));
+	float texels_per_px = max(length(vec2(gx.x, gy.x) * tex_size), length(vec2(gx.y, gy.y) * tex_size));
+	float cubic_t = 1.0 - smoothstep(0.35, 0.6, texels_per_px);
+	if (cubic_t > 0.0) {
+		s = mix(s, sample_bicubic(land_sdf, uv, tex_size), cubic_t);
+	}
 
 	float px_scale = tex_width / 4096.0;   // band widths are authored for 4K
 	float d_fine = (s.r - 0.5) * 2.0 * fine_range / px_scale;      // in 4K px, > 0 = land
