@@ -159,6 +159,10 @@ func _process_event(ev: Dictionary, faction_id: String) -> void:
 		ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
 		for f in ordered:
 			if str(f["state"]) == "waiting" and str(f["port"]) == str(ev["port"]) and not is_closed(str(ev["port"]), float(ev["t"])):
+				if AccessRules.entry_block(faction_id, str(f["port"]), f["ships"]) != "":   # e.g. its sea closed meanwhile
+					f["port"] = _enterable_or_stay(str(f["port"]), faction_id, f["ships"])
+					if is_closed(str(f["port"]), float(ev["t"])) or AccessRules.entry_block(faction_id, str(f["port"]), f["ships"]) != "":
+						continue   # still outside: no docking, no delivery
 				f["state"] = "docked"
 				var paid := _deliver(f)
 				inbox.append({"kind": "docked", "fleet": int(f["id"]), "port": str(f["port"]), "t": float(ev["t"]),
@@ -184,11 +188,13 @@ func _settle_arrival(f: Dictionary, at: float, faction_id: String) -> void:
 	Contracts.drop_empty(self, f)   # a contract whose cargo the pirates took ends now (docked or not)
 	gold_due += int(enc.get("bounty", 0))
 	if lost or AccessRules.entry_block(faction_id, dest, f["ships"]) != "":
-		dest = _nearest_enterable(dest, faction_id, f["ships"])
+		dest = _enterable_or_stay(dest, faction_id, f["ships"])
 	for lot in f["cargo"]:
 		lot["sea_days"] = float(lot.get("sea_days", 0.0)) + float(v["days"])
 	f["port"] = dest
-	f["state"] = "waiting" if is_closed(dest, at) else "docked"
+	# no enterable port at all (cannot happen with shipped data): wait outside, never dock or deliver where refused
+	var refused := AccessRules.entry_block(faction_id, dest, f["ships"]) != ""
+	f["state"] = "waiting" if refused or is_closed(dest, at) else "docked"
 	v["state"] = "settled"
 	v["arrived_port"] = dest
 	v["settle_id"] = sid
@@ -228,6 +234,16 @@ func _take_cargo(f: Dictionary, bp: int) -> int:
 			keep.append(lot)
 	f["cargo"] = keep
 	return taken
+
+
+## Where a fleet refused at `port_id` goes: the nearest enterable port, else the faction's start port when it may
+## enter that, else `port_id` itself (the caller then keeps it waiting outside).
+func _enterable_or_stay(port_id: String, faction_id: String, ships: Array) -> String:
+	var to := _nearest_enterable(port_id, faction_id, ships)
+	if to != port_id:
+		return to
+	var home := str(GameData.faction(faction_id).get("start_port", ""))
+	return home if home != "" and AccessRules.entry_block(faction_id, home, ships) == "" else port_id
 
 
 ## Nearest port (by baked route from `from_id`) the fleet may enter; a closed port still counts (the fleet waits).

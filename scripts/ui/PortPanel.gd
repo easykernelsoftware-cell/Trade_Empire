@@ -15,6 +15,7 @@ const REASONS := {
 	"not_traded": "Not traded here", "no_space": "Not enough hold space", "no_gold": "Not enough gold",
 	"no_stock": "Not enough stock", "not_held": "Not in the hold", "save_failed": "Could not save. Check free storage and try again.",
 	"denied": "This port refuses your ships", "permit_needed": "Needs a trade licence (coming soon)", "too_deep": "Your ship draws too much water",
+	"sea_locked": "This sea opens later",
 	"inactive": "Closed to shipping", "no_route": "No sea route", "same_port": "Already here", "closed": "Port closed",
 	"bad_qty": "Choose a quantity", "market_full": "The market cannot take more",
 	"not_for_sale": "Not sold here", "no_fleet_here": "Your fleet must be in this port", "no_contract": "No longer offered", "has_contract": "This fleet already carries a contract", "fleet_full": "Every fleet is full",
@@ -141,16 +142,22 @@ func _rebuild() -> void:
 	var sub := HBoxContainer.new()
 	sub.add_theme_constant_override("separation", 10)
 	_vb.add_child(sub)
-	var old := _label(tr("1602: %s") % str(p["name_1602"][lang]), 22)
+	var near := GameData.nearby_city(port_id)
+	var old := _label(tr("1602 port of call: %s (now %s)") % [str(p["name_1602"][lang]), near] if near != ""
+		else tr("1602: %s") % str(p["name_1602"][lang]), 22)
 	old.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.add_child(old)
 	if not f.is_empty():
 		_build_fleet_buttons(f, sub)
 	_message = _label("", 24)
 	_message.add_theme_color_override("font_color", Color("#B0413E"))
+	var state := str(f.get("state", ""))
+	# a port in a closed sea (design.md §7.4): the card opens and says why, with no departure plan
+	var locked := not AccessRules.sea_open(SaveData.faction, port_id)
+	if locked:
+		_vb.add_child(_label(reason_text("sea_locked"), 28))
 	if f.is_empty():
 		return
-	var state := str(f["state"])
 	if state == "sailing":
 		_eta_label = _label(_eta_text(f), 28)
 		_vb.add_child(_eta_label)
@@ -165,7 +172,7 @@ func _rebuild() -> void:
 			_build_market(f)
 	elif str(f["port"]) == port_id:
 		_vb.add_child(_label(tr("Waiting outside: the port is closed"), 28))
-	else:
+	elif not locked:
 		_build_departure()
 	_vb.add_child(_message)
 
@@ -234,7 +241,7 @@ func _build_contracts(f: Dictionary) -> void:
 	for c in Contracts.open_at(w, port_id):
 		var id := int(c["id"])
 		_vb.add_child(_label(_contract_text(c), 26))
-		var p := Contracts.plan_accept(w, int(f["id"]), id)
+		var p := Contracts.plan_accept(w, int(f["id"]), id, SaveData.faction)
 		var b := _button(tr("Accept") if p["ok"] else reason_text(str(p["reason"])), Hud.C_PLUS if p["ok"] else Color.WHITE, Vector2(0, 64))
 		b.add_theme_font_size_override("font_size", 26)
 		b.disabled = not p["ok"]
@@ -254,7 +261,7 @@ func _build_contracts(f: Dictionary) -> void:
 
 
 func _contract_text(c: Dictionary) -> String:
-	return tr("%s to %s: %s x%d, fee %s") % [GameData.port_name(str(c["from"])), GameData.port_name(str(c["to"])),
+	return tr("%s to %s: %s x%d, fee %s") % [GameData.port_label(str(c["from"])), GameData.port_label(str(c["to"])),
 		GameData.good_name(str(c["good"])), int(c["qty"]), gold_text_exact(int(c["fee"]))]
 
 

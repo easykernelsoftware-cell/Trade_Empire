@@ -47,6 +47,8 @@ const T := {
 	"Choose a quantity": "수량을 고르세요",
 	"The market cannot take more": "시장이 더 받을 수 없습니다",
 	"1602: %s": "1602년: %s",
+	"1602 port of call: %s (now %s)": "1602년 기항지: %s (현 %s)",
+	"This sea opens later": "아직 열리지 않은 해역입니다",
 	"At sea to %s, %d s left": "%s(으)로 항해 중, %d초 남음",
 	"Waiting outside: the port is closed": "항구 폐쇄로 바다에서 대기 중",
 	"Hold %d / %d   Gold %s": "화물 %d / %d   금 %s",

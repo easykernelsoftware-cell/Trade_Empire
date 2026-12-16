@@ -187,7 +187,7 @@ func sell(good_id: String, qty: int) -> Dictionary:
 ## Accepts transport contract `id` with the selected fleet (design.md §8.3): one save.
 func accept_contract(id: int) -> Dictionary:
 	var fid := int(main_fleet().get("id", 0))
-	var preview := Contracts.plan_accept(world(), fid, id)
+	var preview := Contracts.plan_accept(world(), fid, id, SaveData.faction)
 	if not preview["ok"]:
 		return preview
 	var res: Dictionary = {}

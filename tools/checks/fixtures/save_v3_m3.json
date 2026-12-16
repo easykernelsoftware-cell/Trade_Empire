@@ -1,0 +1,215 @@
+{
+	"ad_elapsed": 0.0,
+	"camera": {},
+	"entitlements": {},
+	"faction": "joseon",
+	"generation": 0,
+	"gold": 363070,
+	"granted_tokens": {},
+	"last_saved_unix": 0,
+	"level": 1,
+	"paid_gold": 0,
+	"play_seconds": 0.0,
+	"purchased": {},
+	"start_port": "busan",
+	"tutorial": 0,
+	"version": 3,
+	"world": {
+		"clock_unix": 1797381701,
+		"closures": [],
+		"contracts": [
+			{
+				"fee": 16100,
+				"fleet": 0,
+				"from": "busan",
+				"good": "rice",
+				"id": 2,
+				"qty": 20,
+				"state": "open",
+				"to": "izuhara"
+			},
+			{
+				"fee": 16100,
+				"fleet": 1,
+				"from": "busan",
+				"good": "ginseng",
+				"id": 3,
+				"qty": 20,
+				"state": "active",
+				"to": "izuhara"
+			},
+			{
+				"fee": 16100,
+				"fleet": 0,
+				"from": "busan",
+				"good": "ginseng",
+				"id": 4,
+				"qty": 20,
+				"state": "open",
+				"to": "izuhara"
+			}
+		],
+		"fleets": [
+			{
+				"cargo": [
+					{
+						"contract": 3,
+						"cost": 0,
+						"day": 0,
+						"good": "ginseng",
+						"port": "busan",
+						"qty": 20,
+						"sea_days": 0.0
+					},
+					{
+						"cost": 58285,
+						"day": 0,
+						"good": "ginseng",
+						"port": "busan",
+						"qty": 5,
+						"sea_days": 0.0
+					}
+				],
+				"id": 1,
+				"port": "busan",
+				"ships": [
+					"sloop"
+				],
+				"state": "sailing",
+				"voyage": {
+					"cost": 0,
+					"days": 2.5,
+					"depart": 0.0,
+					"encounter": {
+						"bounty": 0,
+						"cargo_bp": 0,
+						"lost": false,
+						"met": false,
+						"policy": "fight",
+						"result": "none"
+					},
+					"eta": 10.0,
+					"from": "busan",
+					"id": 5,
+					"nm": 78.4,
+					"seconds": 10.0,
+					"seed": 3108199379,
+					"settle_id": "",
+					"speed": 6.703125,
+					"state": "sailing",
+					"to": "izuhara"
+				}
+			},
+			{
+				"cargo": [
+					{
+						"cost": 28645,
+						"day": 0,
+						"good": "rice",
+						"port": "busan",
+						"qty": 30,
+						"sea_days": 0.0
+					}
+				],
+				"id": 2,
+				"port": "busan",
+				"ships": [
+					"caravel"
+				],
+				"state": "docked",
+				"voyage": {}
+			}
+		],
+		"game_seconds": 0.0,
+		"gold_due": 0,
+		"inbox": [],
+		"ledger": [],
+		"market": {
+			"busan": {
+				"copper": 40.0,
+				"ginseng": 35.0,
+				"rice": 50.0,
+				"silver": 30.0
+			},
+			"guangzhou": {
+				"ginger": 160.0,
+				"porcelain": 160.0,
+				"silk": 120.0,
+				"silver": 80.0,
+				"tea": 100.0
+			},
+			"hakata": {
+				"copper": 50.0,
+				"porcelain": 30.0,
+				"raw_silk": 30.0,
+				"rice": 50.0
+			},
+			"hirado": {
+				"lacquerware": 20.0,
+				"raw_silk": 25.0,
+				"silver": 20.0
+			},
+			"izuhara": {
+				"copper": 50.0,
+				"ginseng": 25.0,
+				"rice": 40.0,
+				"silver": 30.0
+			},
+			"kagoshima": {
+				"porcelain": 25.0,
+				"raw_silk": 25.0,
+				"rice": 60.0
+			},
+			"macau": {
+				"ginger": 80.0,
+				"porcelain": 100.0,
+				"silk": 100.0,
+				"silver": 80.0
+			},
+			"nagasaki": {
+				"copper": 120.0,
+				"lacquerware": 80.0,
+				"porcelain": 60.0,
+				"raw_silk": 80.0,
+				"silk": 60.0,
+				"silver": 120.0
+			},
+			"naha": {
+				"copper": 60.0,
+				"ginger": 30.0,
+				"ginseng": 20.0,
+				"porcelain": 30.0,
+				"raw_silk": 60.0,
+				"silk": 30.0,
+				"silver": 60.0
+			},
+			"ningbo": {
+				"ginseng": 40.0,
+				"porcelain": 80.0,
+				"silk": 120.0,
+				"silver": 60.0,
+				"tea": 80.0
+			},
+			"sakai": {
+				"copper": 80.0,
+				"lacquerware": 100.0,
+				"porcelain": 60.0,
+				"raw_silk": 80.0,
+				"silk": 60.0
+			},
+			"shanghai": {
+				"rice": 50.0,
+				"silk": 50.0,
+				"silver": 30.0,
+				"tea": 40.0
+			},
+			"xiamen": {
+				"ginger": 40.0,
+				"porcelain": 40.0,
+				"silk": 30.0,
+				"tea": 70.0
+			}
+		},
+		"next_id": 6
+	}
+}

@@ -55,6 +55,8 @@ static func units(f: Dictionary) -> int:
 ## Ports a contract from `port_id` may go to, nearest first.
 static func destinations(faction_id: String, port_id: String) -> Array:
 	var out: Array = []
+	if AccessRules.entry_block(faction_id, port_id, ["sloop"]) == "sea_locked":
+		return out   # a fleet lying in a closed sea (edited save) is offered nothing
 	for p in GameData.ports:
 		var q := str(p["port_id"])
 		var nm := GameData.routes.distance_nm(port_id, q)
@@ -83,7 +85,8 @@ static func refresh(w: World, faction_id: String) -> void:
 		if str(f["state"]) == "docked" and not str(f["port"]) in ports:
 			ports.append(str(f["port"]))
 	# offers stay only where a fleet lies: the list stays small (at most 2 per docked fleet + 1 accepted per fleet)
-	w.contracts = w.contracts.filter(func(c: Dictionary) -> bool: return str(c["state"]) == "active" or str(c["from"]) in ports)
+	w.contracts = w.contracts.filter(func(c: Dictionary) -> bool: return str(c["state"]) == "active" or (str(c["from"]) in ports
+		and AccessRules.sea_open(faction_id, str(c["from"])) and AccessRules.sea_open(faction_id, str(c["to"]))))
 	for pid in ports:
 		var guard := 0
 		while open_at(w, pid).size() < int(cfg("offersPerPort")) and guard < 8:
@@ -125,8 +128,9 @@ static func _make(w: World, faction_id: String, port_id: String) -> Dictionary:
 
 ## What accepting contract `id` with fleet `fleet_id` would do: {"ok", "reason"}. Reasons: no_contract,
 ## no_fleet_here (the fleet is not docked at its port), has_contract (one contract per fleet at a time: keeps the
-## contract count small and a hold from carrying two fees on one leg), no_space.
-static func plan_accept(w: World, fleet_id: int, id: int) -> Dictionary:
+## contract count small and a hold from carrying two fees on one leg), no_space, and with `faction_id` the AccessRules
+## reasons for the contract's port (a sea closed since the offer was made, M4).
+static func plan_accept(w: World, fleet_id: int, id: int, faction_id: String = "") -> Dictionary:
 	var c := get_contract(w, id)
 	var f := w.fleet(fleet_id)
 	if c.is_empty() or str(c["state"]) != "open":
@@ -137,11 +141,16 @@ static func plan_accept(w: World, fleet_id: int, id: int) -> Dictionary:
 		return {"ok": false, "reason": "has_contract"}
 	if int(c["qty"]) > Voyage.capacity(f["ships"], f.get("upgrades", [])) - w.cargo_units(f):
 		return {"ok": false, "reason": "no_space"}
+	if faction_id != "":
+		for pid in [str(c["from"]), str(c["to"])]:   # both ends: a sea may have closed since the offer was made
+			var block := AccessRules.entry_block(faction_id, pid, f["ships"])
+			if block != "":
+				return {"ok": false, "reason": block}
 	return {"ok": true, "reason": ""}
 
 
 static func accept(w: World, fleet_id: int, id: int, faction_id: String) -> Dictionary:
-	var p := plan_accept(w, fleet_id, id)
+	var p := plan_accept(w, fleet_id, id, faction_id)
 	if not p["ok"]:
 		return p
 	var c := get_contract(w, id)

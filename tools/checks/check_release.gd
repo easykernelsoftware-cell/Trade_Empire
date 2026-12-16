@@ -32,17 +32,26 @@ func run(tester: Node) -> void:
 	_check_scope()
 
 
-## design.md §11.1 slice column: 12-16 ports in East Asia, 10-12 goods, 3-4 ships, 3 factions, the shipyard sells
-## only known ships.
+## design.md §11.1 slice column, on what the slice can reach (M4: the data holds the v1.0 catalogue, the closed seas
+## keep the rest out): 12-16 ports in East Asia, 10-12 goods traded there, 3-4 ships, 3 factions, the shipyard sells
+## only known ships. The catalogue itself stays within v1.0 (40 ports, 24 goods).
 func _check_scope() -> void:
-	var np := GameData.ports.size()
-	t.check(np >= 12 and np <= 16, "slice ports 12-16 (%d)" % np)
+	var reach := {}   # port ids some faction can enter in the slice, at the level cap
+	var goods := {}
+	for f in GameData.factions:
+		for p in GameData.ports:
+			if AccessRules.sea_open(str(f["id"]), str(p["port_id"]), Release.level_cap()):
+				reach[str(p["port_id"])] = str(p.get("region", ""))
 	var seas := {}
-	for p in GameData.ports:
-		seas[str(p.get("region", ""))] = true
-	t.check(seas.size() == 1 and seas.has("east_asia"), "all slice ports are in East Asia %s" % [seas.keys()])
-	var ng := GameData.goods.size()
-	t.check(ng >= 10 and ng <= 12, "slice goods 10-12 (%d)" % ng)
+	for pid in reach:
+		seas[reach[pid]] = true
+		for g in GameData.port(pid)["trades"]:
+			goods[str(g)] = true
+	t.check(reach.size() >= 12 and reach.size() <= 16, "slice reaches 12-16 ports (%d)" % reach.size())
+	t.check(seas.size() == 1 and seas.has("east_asia"), "every port the slice reaches is in East Asia %s" % [seas.keys()])
+	t.check(goods.size() >= 10 and goods.size() <= 12, "slice ports trade 10-12 goods (%d)" % goods.size())
+	t.check(GameData.ports.size() <= 40 and GameData.goods.size() <= 24,
+		"the catalogue stays within v1.0: %d ports (40), %d goods (24)" % [GameData.ports.size(), GameData.goods.size()])
 	var ns := GameData.ships.size()
 	t.check(ns >= 3 and ns <= 4, "slice ships 3-4 (%d)" % ns)
 	var fids: Array = []

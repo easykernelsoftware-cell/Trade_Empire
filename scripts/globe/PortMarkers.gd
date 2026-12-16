@@ -12,6 +12,7 @@ signal port_tapped(port_id: String)
 const DOT_COLOR := Color("#1F5E63")
 const DOT_RIM := Color.WHITE
 const NAME_OUTLINE := Color("#2E6E72")
+const LOCKED_TINT := Color(0.55, 0.55, 0.55, 0.7)   # dot of a port in a closed sea: grey, see-through
 const DOT_RADIUS := {0: 9.0, 1: 10.0, 2: 12.0}
 const LABEL_LIMIT := {0: 0, 1: 6, 2: 99}   # names shown per zoom level, biggest ports first
 
@@ -75,7 +76,8 @@ func compute_visible() -> Array:
 		if not drawn_rect.has_point(screen):
 			continue
 		out.append({"id": str(p["port_id"]), "pos": screen, "alpha": 1.0 if vis >= 1.0 else 0.45,
-			"tappable": vis >= 1.0 and screen_rect.has_point(screen), "size": size})
+			"tappable": vis >= 1.0 and screen_rect.has_point(screen), "size": size,
+			"locked": SaveData.faction != "" and not AccessRules.sea_open(SaveData.faction, str(p["port_id"]))})
 	return out
 
 
@@ -162,19 +164,20 @@ func _draw() -> void:
 	for v in ordered:
 		var pos: Vector2 = v["pos"]
 		var a: float = v["alpha"]
+		var tint: Color = LOCKED_TINT if v.get("locked", false) else Color.WHITE   # a closed sea (design.md §7.4)
 		var rr := r * (1.25 if v["id"] == highlight_id else 1.0)
 		if dot_texture != null:
 			var s := Vector2(rr, rr) * 2.6
-			draw_texture_rect(dot_texture, Rect2(pos - s * 0.5, s), false, Color(1, 1, 1, a))
+			draw_texture_rect(dot_texture, Rect2(pos - s * 0.5, s), false, Color(tint, a * tint.a))
 		else:
-			draw_circle(pos, rr + 3.0, Color(DOT_RIM, a))
-			draw_circle(pos, rr, Color(DOT_COLOR, a))
+			draw_circle(pos, rr + 3.0, Color(DOT_RIM * tint, a * tint.a))
+			draw_circle(pos, rr, Color(DOT_COLOR * tint, a * tint.a))
 		if labels_left > 0 and v["tappable"]:
 			var rect := _name_rect(GameData.port_name(v["id"]), pos, rr)
 			if taken.all(func(o: Rect2) -> bool: return not o.grow(4).intersects(rect)):
 				taken.append(rect)
 				labels_left -= 1
-				_draw_name(GameData.port_name(v["id"]), rect, a)
+				_draw_name(GameData.port_name(v["id"]), rect, a * tint.a)
 
 
 const NAME_FS := 24

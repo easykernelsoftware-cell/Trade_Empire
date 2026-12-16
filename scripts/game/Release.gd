@@ -53,6 +53,8 @@ static func clamp_level(level: int) -> int:
 	return clampi(level, 1, level_cap())
 
 
-static func unlocked(feature: String, level: int) -> bool:
-	var at: Variant = stage()["features"].get(feature)
-	return at != null and clamp_level(level) >= int(at)
+## `stage_name` other than STAGE: what that stage's table would open (checks of the v1.0 sea order, M4).
+static func unlocked(feature: String, level: int, stage_name: String = STAGE) -> bool:
+	var st: Dictionary = STAGES[stage_name]
+	var at: Variant = st["features"].get(feature)
+	return at != null and clampi(level, 1, int(st["level_cap"])) >= int(at)

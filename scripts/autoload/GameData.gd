@@ -269,6 +269,26 @@ func port_name(id: String) -> String:
 	return tr(str(p["name"]["en"])) if not p.is_empty() else id
 
 
+## Name with the 1602 port of call where that differs from the modern city (design.md §6.2): "Kolkata (Hugli)".
+func port_label(id: String) -> String:
+	var p := port(id)
+	if p.is_empty() or nearby_city(id) == "":
+		return port_name(id)
+	var lang := "ko" if TranslationServer.get_locale().begins_with("ko") else "en"
+	return "%s (%s)" % [port_name(id), str(p["name_1602"][lang])]
+
+
+## The modern place of the 1602 port of call when it differs from the city (design.md §6.2), in the UI language;
+## "" when it does not. ports.json: {"en", "ko"} (or a plain string, read for both languages).
+func nearby_city(id: String) -> String:
+	var v: Variant = port(id).get("nearby_city")
+	if typeof(v) == TYPE_STRING:
+		return str(v)
+	if typeof(v) == TYPE_DICTIONARY:
+		return str(v.get("ko" if TranslationServer.get_locale().begins_with("ko") else "en", v.get("en", "")))
+	return ""
+
+
 func faction_name(id: String) -> String:
 	var f := faction(id)
 	return tr(str(f["name"]["en"])) if not f.is_empty() else id
