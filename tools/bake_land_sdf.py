@@ -8,6 +8,9 @@ Output: data/baked/land_sdf_<size>.png, equirectangular (x = lon -180..180, y = 
         Distances are in output pixels. tools/data_src/bake_report.txt lists the grown islands.
         Each size is also written as land_sdf_<size>_etc2.png (imported VRAM-compressed, for the M1 ETC2 comparison).
 
+Smoothing: the distance field comes from a raster mask, so it carries the pixel staircase. A small Gaussian blur
+(SMOOTH_SIGMA, before the display correction so grown islands keep their size) rounds it into a clean curve.
+
 Display correction: land components smaller than MIN_ISLAND_PX (output pixels, area) are grown to at least
 MIN_ISLAND_RADIUS so small islands with ports stay visible. The route mask (bake_land_mask, M2) must NOT use this.
 
@@ -28,6 +31,7 @@ FINE_RANGE = 4.0         # output px mapped to the full 0..255 range of R (+-4 p
 COARSE_RANGE = 32.0      # output px for G (+-32 px)
 MIN_ISLAND_PX = 6.0      # components below this area (output px^2 at the largest size) get grown
 MIN_ISLAND_RADIUS = 1.2  # output px
+SMOOTH_SIGMA = 0.75      # output px: Gaussian blur of the distance field, removes the raster staircase on the coast
 SOURCES = ["ne_50m_land.shp", "ne_10m_minor_islands.shp"]
 
 
@@ -203,6 +207,7 @@ def main():
     print("land pixels: %.2f%%" % (100.0 * mask.mean()))
     pad = int(COARSE_RANGE * SUPERSAMPLE) + 4
     sdf = signed_distance(mask, pad)
+    sdf = ndimage.gaussian_filter(sdf, SMOOTH_SIGMA * SUPERSAMPLE, mode=("nearest", "wrap"))   # x wraps at lon +-180
     report = []
     sdf, flag = grow_small_islands(mask, sdf, SUPERSAMPLE, report, pad)
     os.makedirs(args.out_dir, exist_ok=True)

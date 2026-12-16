@@ -21,8 +21,7 @@ uniform vec4 grid_sea : source_color = vec4(0.302, 0.729, 0.847, 1.0);    // #4D
 
 // Band widths in texture px of a 4K texture (scaled for 2K by tex_width).
 uniform float foam_px = 1.6;
-uniform float shelf_px = 9.0;
-uniform float shelf_soft_px = 2.5;
+uniform float shelf_px = 9.0;          // shelf / deep-sea edge: a crisp line, antialiased over ~1 screen px
 uniform float grid_step_deg = 10.0;
 uniform float grid_width_px = 1.2;     // screen px
 
@@ -57,8 +56,9 @@ void fragment() {
 	float d_coarse = (s.g - 0.5) * 2.0 * coarse_range / px_scale;
 	float aa = max(fwidth(d_fine), 0.001);
 
-	// Sea: deep -> shelf (soft edge) -> foam ring right at the coast.
-	float shelf_t = 1.0 - smoothstep(shelf_px - shelf_soft_px, shelf_px + shelf_soft_px, -d_coarse);
+	// Sea: deep -> shelf (crisp edge) -> foam ring right at the coast.
+	float aa_c = max(fwidth(d_coarse), 0.001);
+	float shelf_t = 1.0 - smoothstep(shelf_px - aa_c, shelf_px + aa_c, -d_coarse);
 	vec3 sea = mix(deep_sea.rgb, shelf.rgb, shelf_t);
 	float foam_t = 1.0 - smoothstep(foam_px - aa, foam_px + aa, -d_fine);
 	sea = mix(sea, foam.rgb, foam_t);
