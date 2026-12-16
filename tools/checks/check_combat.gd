@@ -91,14 +91,14 @@ func _encounter(result: String, bp: int, bounty: int, lost: bool) -> Dictionary:
 
 func _check_settlement() -> void:
 	var w := World.new()
-	w.start("nagasaki", ["sloop"], 1)
+	w.start("nagasaki", ["sloop"])
 	w.pirates = false
 	w.fleet(1)["cargo"] = [{"good": "silver", "port": "nagasaki", "day": 0, "qty": 20, "cost": 2000, "sea_days": 0.0},
 		{"good": "copper", "port": "nagasaki", "day": 0, "qty": 2, "cost": 300, "sea_days": 0.0}]
 	var p := w.depart(1, "sakai", "japan", 9999999)
 	t.check(p["ok"] and w.fleet(1)["voyage"]["encounter"].is_empty(), "pirates off (EconSim): no encounter stored")
 	w.fleet(1)["voyage"]["encounter"] = _encounter("lost", 4000, 0, true)
-	w.advance(float(w.fleet(1)["voyage"]["eta"]) - w.game_seconds + 0.01, false, "japan")
+	w.advance(float(w.fleet(1)["voyage"]["eta"]) - w.game_seconds + 0.01, "japan")
 	var f := w.fleet(1)
 	var e: Dictionary = w.inbox[-1]
 	t.check(f["cargo"].size() == 2 and int(f["cargo"][0]["qty"]) == 12 and int(f["cargo"][0]["cost"]) == 1200
@@ -106,14 +106,14 @@ func _check_settlement() -> void:
 		"lost: 40 % of each lot, floored per lot (silver 20 -> 12, cost 20.00G -> 12.00G; copper 2 keeps 2)")
 	t.check(str(f["port"]) != "sakai" and e["lost"] and e["combat"] == "lost" and w.gold_due == 0, "lost: put in at the nearest port, no gold")
 	var w2 := World.new()
-	w2.start("nagasaki", ["sloop"], 1)
+	w2.start("nagasaki", ["sloop"])
 	w2.depart(1, "sakai", "japan", 9999999)
 	w2.fleet(1)["voyage"]["encounter"] = _encounter("won", 0, 7500, false)
 	var snap := w2.to_dict()
-	w2.advance(float(w2.fleet(1)["voyage"]["eta"]) - w2.game_seconds + 0.01, false, "japan")
+	w2.advance(float(w2.fleet(1)["voyage"]["eta"]) - w2.game_seconds + 0.01, "japan")
 	t.check(w2.gold_due == 7500 and w2.take_gold_due() == 7500 and w2.gold_due == 0 and str(w2.fleet(1)["port"]) == "sakai"
 		and w2.inbox[-1]["combat"] == "won" and int(w2.inbox[-1]["bounty"]) == 7500, "won: 75.00G due once, arrival as planned")
-	w2.advance(100.0, false, "japan")
+	w2.advance(100.0, "japan")
 	t.check(w2.gold_due == 0, "no second bounty later")
 	var w3 := World.new()
 	w3.from_dict(JSON.parse_string(JSON.stringify(snap)))
@@ -123,7 +123,7 @@ func _check_settlement() -> void:
 
 func _check_cost_and_closure() -> void:
 	var w := World.new()
-	w.start("nagasaki", ["sloop"], 1)
+	w.start("nagasaki", ["sloop"])
 	w.fleet(1)["cargo"] = [{"good": "silver", "port": "nagasaki", "day": 0, "qty": 10000, "cost": 1000000000000000, "sea_days": 0.0}]
 	var n := w._take_cargo(w.fleet(1), 9999)
 	var lot: Dictionary = w.fleet(1)["cargo"][0]
@@ -131,14 +131,14 @@ func _check_cost_and_closure() -> void:
 	t.check(w._take_cargo(w.fleet(1), 10000) == 1 and w.fleet(1)["cargo"].is_empty(), "10000 bp takes the last unit; the empty lot goes")
 	# a fleet driven to a closed port that reopens in the same span: arrival, then docked, once each
 	var c := World.new()
-	c.start("nagasaki", ["sloop"], 1)
+	c.start("nagasaki", ["sloop"])
 	c.pirates = false
 	c.depart(1, "sakai", "japan", 9999999)
 	var v: Dictionary = c.fleet(1)["voyage"]
 	v["encounter"] = _encounter("lost", 4000, 0, true)
 	var port := c._nearest_enterable("sakai", "japan", ["sloop"])
 	c.closures.append({"port": port, "start": 0.0, "end": float(v["eta"]) + 5.0})
-	c.advance(float(v["eta"]) - c.game_seconds + 20.0, true, "japan")
+	c.advance(float(v["eta"]) - c.game_seconds + 20.0, "japan")
 	var kinds: Array = []
 	for e in c.inbox:
 		kinds.append(str(e["kind"]))
@@ -183,7 +183,7 @@ func _check_gamestate() -> void:
 
 func _check_save() -> void:
 	var w := World.new()
-	w.start("nagasaki", ["sloop"], 1)
+	w.start("nagasaki", ["sloop"])
 	w.depart(1, "sakai", "japan", 9999999)
 	var base := w.to_dict()
 	t.check(World.validate(base) == "", "a world with a stored encounter validates")
@@ -212,7 +212,7 @@ func _check_save() -> void:
 	lw.pirates = false
 	t.check(World.validate(legacy) == "", "the M2 form {\"lost\": true} still loads")
 	lw.from_dict(legacy)
-	lw.advance(float(lw.fleet(1)["voyage"]["eta"]) - lw.game_seconds + 0.01, false, "japan")
+	lw.advance(float(lw.fleet(1)["voyage"]["eta"]) - lw.game_seconds + 0.01, "japan")
 	t.check(str(lw.fleet(1)["port"]) != "sakai" and lw.inbox[-1]["lost"] and lw.gold_due == 0, "... and is settled as before: the nearest port")
 	var ib: Dictionary = base.duplicate(true)
 	var bad_inbox: Array = []

@@ -45,7 +45,7 @@ func _init(faction_id: String, ship_ids: Array = ["sloop"], shock_frac: float = 
 func reset(port_id: String, start_gold_cents: int = -1) -> void:
 	w = World.new()
 	w.pirates = pirates
-	w.start(port_id, ships, 1)
+	w.start(port_id, ships)
 	gold = Settings.i("economy", "startGold") * CENT if start_gold_cents < 0 else start_gold_cents
 	if shock != 0.0:
 		_apply_shock()
@@ -132,7 +132,7 @@ func _buy_and_depart(fid: int, dest: String) -> Dictionary:
 
 
 func _advance(sec: float) -> void:
-	w.advance(sec, false, faction)
+	w.advance(sec, faction)
 	gold += w.take_gold_due()
 
 

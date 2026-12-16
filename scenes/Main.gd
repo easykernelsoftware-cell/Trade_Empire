@@ -56,7 +56,7 @@ func _ready() -> void:
 	ui.add_child(tutorial_bar)
 	_connect()
 	_restore_view()
-	GameState.tutorial_check.call_deferred()   # a restored or offline-settled save may already be past the shown step
+	GameState.tutorial_check.call_deferred()   # a restored save may already be past the shown step
 	if SaveData.faction == "":
 		_show_faction_panel()
 	elif not GameState.world().inbox.is_empty():
@@ -129,7 +129,7 @@ func locate(time: float = 0.6) -> void:
 
 ## Port screen: the market where the fleet is docked, or the departure plan to another port.
 func open_port(id: String) -> void:
-	if SaveData.faction == "" or summary != null:
+	if SaveData.faction == "":
 		return
 	if port_panel == null:
 		port_panel = PortPanel.new()
@@ -142,8 +142,12 @@ func open_port(id: String) -> void:
 	GameState.tutorial_check(id)
 
 
-## Return summary (design.md §4.3): shown once the events are saved; OK clears them.
+## Game notification (design.md §4.3): show one saved event at a time.
 func show_summary() -> void:
+	if summary != null and not summary.is_current():
+		summary.hide()
+		summary.queue_free()
+		summary = null
 	if summary != null or GameState.world().inbox.is_empty() or SaveData.faction == "":
 		return
 	summary = ReturnSummary.new()
@@ -151,7 +155,7 @@ func show_summary() -> void:
 	ui.add_child(summary)
 	summary.closed.connect(func() -> void:
 		summary = null
-		show_summary.call_deferred())   # events that arrived while it was open get their own summary
+		show_summary.call_deferred())   # show the next unconfirmed event
 
 
 func toast(text: String) -> void:

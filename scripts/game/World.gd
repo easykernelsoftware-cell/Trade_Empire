@@ -4,10 +4,8 @@ extends RefCounted
 ## settlement ledger. Plain data + rules, no nodes: the game (GameState), the checks and tools/econ_sim.gd all run
 ## the same code. Gold lives in SaveData; operations here take the gold available and return what they cost.
 ##
-## Time (design.md §4.2-4.4): `game_seconds` only moves forward. While the app is in front it advances by the frame
-## delta (a monotonic clock). When the app starts or comes back, resume() adds the wall-clock time since `clock_unix`,
-## the last wall time already counted: never negative (a clock set back counts 0 and the base stays where it was),
-## at most offlineMaxHours (the rest is dropped). 1 game day = daySeconds; day n = floor(game_seconds / daySeconds).
+## Time (design.md §4.2-4.4): game_seconds advances only by foreground frame time in the game.
+## One game day = daySeconds; day n = floor(game_seconds / daySeconds).
 ##
 ## Settlement (design.md §4.3-4.4): every arrival has a settlement id ("arr:<voyage id>"). It is applied only when the
 ## id is not in `ledger`, and the id goes into the ledger in the same change, so a world restored from any saved
@@ -22,12 +20,12 @@ const MAX_FLEETS := 5
 const MAX_SHIPS_PER_FLEET := 5
 
 var game_seconds: float = 0.0
-var clock_unix: int = 0   # wall-clock second up to which real time has been counted into game_seconds
+var _legacy_clock_unix := 0   # carried through v3 saves for cloud comparisons
 var market := Market.new()
 var fleets: Array = []   # {"id", "ships": [ship id], "port", "state": docked|sailing|waiting, "cargo": [lot], "voyage": {}|record}
 var closures: Array = []   # {"port", "start", "end"} in game seconds (M5 events; M2: tests only)
 var ledger: Array = []   # processed settlement ids, oldest first
-var inbox: Array = []   # settled events the player has not seen yet (return summary, §4.3)
+var inbox: Array = []   # settled events the player has not seen yet (game notifications, §4.3)
 var next_id: int = 1
 var contracts: Array = []   # transport contracts, open offers and accepted ones (Contracts.gd)
 var pirates := true   # not saved: tools/econ (EconSim) measures the trade economy without encounters
@@ -47,10 +45,9 @@ func day() -> int:
 	return int(floor(game_seconds / day_seconds()))
 
 
-## A new game: one fleet of `ships` at `port_id`, markets at target, clock starting now.
-func start(port_id: String, ships: Array, now_unix: int) -> void:
+## A new game: one fleet of `ships` at `port_id`, markets at target, at game time zero.
+func start(port_id: String, ships: Array) -> void:
 	from_dict({})
-	clock_unix = now_unix
 	fleets = [{"id": 1, "ships": ships.duplicate(), "port": port_id, "state": "docked", "cargo": [], "voyage": {}}]
 	next_id = 2
 
@@ -95,9 +92,8 @@ func cargo_units(f: Dictionary) -> int:
 
 # ---- time ----
 
-## Advances game time, settling every event inside the span in order. Every day boundary passed recovers stock; an
-## offline span caps recovery at H days per port. Returns the number of day boundaries passed.
-func advance(seconds: float, offline: bool, faction_id: String = "") -> int:
+## Advances game time, settling events in order and recovering stock for each day boundary passed.
+func advance(seconds: float, faction_id: String = "") -> int:
 	if not (seconds > 0.0) or not is_finite(seconds):
 		return 0
 	var before := day()
@@ -106,32 +102,8 @@ func advance(seconds: float, offline: bool, faction_id: String = "") -> int:
 		_process_event(ev, faction_id)
 	game_seconds = t_end
 	var n := day() - before
-	StockRecovery.apply(market, n, offline)
+	StockRecovery.apply(market, n)
 	return n
-
-
-## Foreground tick: game time by `delta`; the wall-clock base follows the wall clock forward (never back), so time
-## spent in front of the player is never counted again as offline time.
-func tick(delta: float, now_unix: int, faction_id: String = "") -> int:
-	clock_unix = maxi(clock_unix, now_unix)
-	return advance(delta, false, faction_id)
-
-
-## Elapsed offline seconds that resume() would count at `now_unix`.
-func offline_seconds(now_unix: int) -> float:
-	if clock_unix <= 0 or now_unix <= clock_unix:
-		return 0.0
-	return minf(float(now_unix - clock_unix), Settings.f("clock", "offlineMaxHours") * 3600.0)
-
-
-## Cold start or return from the background: counts the offline time once and moves the base to now
-## (a clock set back leaves the base where it was). Returns the offline seconds counted.
-func resume(now_unix: int, faction_id: String = "") -> float:
-	var s := offline_seconds(now_unix)
-	if clock_unix <= 0 or now_unix > clock_unix:
-		clock_unix = now_unix   # anything above the cap is dropped, not kept for later
-	advance(s, true, faction_id)
-	return s
 
 
 ## Events up to t_end, sorted: (time, closure end before arrival, fleet id).
@@ -324,7 +296,8 @@ func depart(fleet_id: int, to_id: String, faction_id: String, gold: int, policy:
 # ---- save ----
 
 func to_dict() -> Dictionary:
-	return {"game_seconds": game_seconds, "clock_unix": clock_unix, "market": market.to_dict(), "fleets": fleets.duplicate(true),
+	# Keep the v3 file shape and round-trip the retired timestamp.
+	return {"game_seconds": game_seconds, "clock_unix": _legacy_clock_unix, "market": market.to_dict(), "fleets": fleets.duplicate(true),
 		"closures": closures.duplicate(true), "ledger": ledger.duplicate(), "inbox": inbox.duplicate(true), "next_id": next_id,
 		"gold_due": gold_due, "contracts": contracts.duplicate(true)}
 
@@ -337,7 +310,7 @@ static func _num(v: Variant, default: float) -> float:
 func from_dict(d: Variant) -> void:
 	var dd: Dictionary = d if typeof(d) == TYPE_DICTIONARY else {}
 	game_seconds = maxf(0.0, _num(dd.get("game_seconds"), 0.0))
-	clock_unix = maxi(0, int(_num(dd.get("clock_unix"), 0.0)))
+	_legacy_clock_unix = maxi(0, int(_num(dd.get("clock_unix"), 0.0)))
 	market.from_dict(dd.get("market"))
 	fleets = _arr(dd.get("fleets")).duplicate(true)
 	closures = _arr(dd.get("closures")).duplicate(true)

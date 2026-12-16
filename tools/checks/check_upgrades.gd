@@ -25,7 +25,7 @@ func _start(fid: String, gold_g: int = 20000) -> void:
 
 func _check_rules() -> void:
 	var w := World.new()
-	w.start("nagasaki", ["sloop"], 1)
+	w.start("nagasaki", ["sloop"])
 	var p := Upgrades.plan(w, 999999, 1, 0, "hold")
 	t.check(p["ok"] and int(p["level"]) == 1 and int(p["price"]) == 8000, "sloop hold level 1: 800G x 10 % = 80.00G")
 	t.check(Upgrades.price("caravel", 5) == 225000, "caravel level 5: 4,500G x 50 % = 2,250.00G")
@@ -56,14 +56,14 @@ func _check_effects() -> void:
 	t.check(is_equal_approx(slow, Voyage.fleet_speed(["caravel"], 0, "japan", "nagasaki", "hirado")),
 		"the slowest ship still sets the fleet speed")
 	var w := World.new()
-	w.start("nagasaki", ["sloop"], 1)
+	w.start("nagasaki", ["sloop"])
 	var p0 := w.plan_departure(1, "hirado", "japan", 9999999)
 	Upgrades.apply(w, 9999999, 1, 0, "sail")
 	var p1 := w.plan_departure(1, "hirado", "japan", 9999999)
 	t.check(is_equal_approx(float(p1["speed"]), float(p0["speed"]) * 1.03) and float(p1["seconds"]) <= float(p0["seconds"]),
 		"departure plan uses the upgraded speed (x1.03)")
 	var tw := World.new()
-	tw.start("nagasaki", ["sloop"], 1)
+	tw.start("nagasaki", ["sloop"])
 	Upgrades.apply(tw, 9999999, 1, 0, "hold")
 	var gid := ""
 	for g in GameData.port("nagasaki")["trades"]:
@@ -79,7 +79,7 @@ func _check_effects() -> void:
 	t.check(tw.plan_departure(1, "hirado", "japan", 99999999)["ok"], "... and sails again with the hold that fits")
 	# a ship joining an upgraded fleet keeps the others' levels and starts at 0
 	var jw := World.new()
-	jw.start("nagasaki", ["sloop"], 1)
+	jw.start("nagasaki", ["sloop"])
 	Upgrades.apply(jw, 9999999, 1, 0, "sail")
 	jw.add_fleet("nagasaki", ["junk"])
 	Shipyard.buy(jw, "japan", 9999999, "nagasaki", "caravel", 1)
@@ -95,7 +95,7 @@ func _check_effects() -> void:
 	var keep: int = Settings.data["upgrade"]["maxLevel"]
 	Settings.data["upgrade"]["maxLevel"] = 6
 	var mw := World.new()
-	mw.start("nagasaki", ["sloop"], 1)
+	mw.start("nagasaki", ["sloop"])
 	for i in 6:
 		Upgrades.apply(mw, 99999999, 1, 0, "hull")
 	Settings.data["upgrade"]["maxLevel"] = keep

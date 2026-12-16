@@ -11,6 +11,7 @@ const BAK_PATH := PATH + ".bak"
 const SAVE_VERSION := 3   # 2 (M2): + world (clock, markets, fleets, voyages, ledger). 3 (M3): + more fleets, ship
 	# upgrades (older builds must not load and drop them). Version 1 saves are migrated; version 2 loads as is.
 const START_SHIPS := ["sloop"]
+const AUTO_SAVE_SECONDS := 10.0
 
 var faction: String = ""   # "" = first launch: the faction panel is shown
 var start_port: String = ""   # port_id the chosen faction starts at
@@ -33,6 +34,12 @@ var fail_next_saves: int = 0   # test tools: the next n save() calls fail as if 
 var _inject_fail: String = ""   # test tools: "final_rename" / "final_rename_no_cleanup" make _save_to fail at the last step
 var _batch_depth: int = 0
 var _batch_dirty: bool = false
+var foreground_epoch := 0   # incremented on return so the first frame delta can be discarded
+var _app_paused := false
+var _app_focused := true
+var _background_save_pending := false
+var _auto_save_elapsed := 0.0
+var _skip_save_frame := false
 
 
 func _ready() -> void:
@@ -53,14 +60,43 @@ static func launched_as_tool() -> bool:
 
 
 func _process(delta: float) -> void:
-	if faction != "":
-		play_seconds += delta
+	if faction == "" or not in_foreground():
+		return
+	if _skip_save_frame:
+		_skip_save_frame = false
+		return
+	play_seconds += delta
+	_auto_save_elapsed += delta
+	if _auto_save_elapsed >= AUTO_SAVE_SECONDS:
+		save()
+
+
+func in_foreground() -> bool:
+	return _app_focused and not _app_paused
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if faction != "":
-			save()
+	var was_foreground := in_foreground()
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			_app_paused = true
+		NOTIFICATION_APPLICATION_RESUMED:
+			_app_paused = false
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_app_focused = false
+		NOTIFICATION_APPLICATION_FOCUS_IN:
+			_app_focused = true
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			if faction != "":
+				save()
+			return
+		_:
+			return
+	if in_foreground() and not was_foreground:
+		foreground_epoch += 1
+		_skip_save_frame = true
+	elif not in_foreground() and faction != "" and (was_foreground or _background_save_pending):
+		_background_save_pending = not save()
 
 
 ## Test tools: an empty in-memory profile that never touches the player's file.
@@ -150,7 +186,7 @@ func apply_dict(d: Dictionary) -> void:
 		if _int_of(d.get("version"), 1) >= 2 and World.validate(d.get("world")) == "":
 			world.from_dict(d["world"])
 		else:   # version 1 (M1) save: the fleet starts at the start port with the start ship, markets at target
-			world.start(start_port, START_SHIPS, 0)
+			world.start(start_port, START_SHIPS)
 
 
 ## Starts over: back to the faction panel. Purchases, their tokens and the bought gold still unspent stay (they were paid
@@ -181,7 +217,7 @@ func start_faction(id: String, port_id: String) -> bool:
 	var epoch := world_epoch
 	world = World.new()
 	world_epoch += 1
-	world.start(port_id, START_SHIPS, int(Time.get_unix_time_from_system()))
+	world.start(port_id, START_SHIPS)
 	Contracts.refresh(world, id)
 	if save():
 		return true
@@ -214,10 +250,14 @@ func save() -> bool:
 		fail_next_saves -= 1
 		return false
 	if read_only:
+		_auto_save_elapsed = 0.0
 		return true
+	var previous_timestamp := last_saved_unix
 	last_saved_unix = int(Time.get_unix_time_from_system())
 	if not _save_to([PATH, TMP_PATH, BAK_PATH]):
+		last_saved_unix = previous_timestamp
 		return false
+	_auto_save_elapsed = 0.0
 	saved.emit()
 	return true
 

@@ -1,49 +1,45 @@
 class_name ReturnSummary
 extends Control
-## What happened while the player was away or looking elsewhere (design.md §4.3): arrivals, waiting at a closed
-## port, docking after a closure. Built from World.inbox, which is saved before this panel exists. "OK" clears the
-## inbox (saved) and is the interstitial point (AdService decides whether one is due).
+## In-game notification for the oldest saved event. Only the card captures input.
 
 signal closed
 
-var items: Array = []   # the inbox entries this panel shows and confirms (fixed when it opens)
+var _item: Dictionary
+var _epoch := -1
 var _error: Label
 var _done := false
 
 
 func _ready() -> void:
+	_epoch = SaveData.world_epoch
+	_item = GameState.world().inbox[0].duplicate(true)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.25)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Hud.box(Hud.C_CREAM, 40, 36, Hud.C_SHADOW, 8))
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(760, 0)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.add_theme_stylebox_override("panel", Hud.box(Hud.C_CREAM, 28, 16, Hud.C_SHADOW, 6))
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 16)
-	panel.add_child(vb)
-	vb.add_child(_label(tr("While you were away"), 40))
-	items = GameState.world().inbox.duplicate(true)
-	for e in items.slice(-8):
-		vb.add_child(_label(line(e), 28))
-	if items.size() > 8:
-		vb.add_child(_label(tr("... and %d earlier") % (items.size() - 8), 24))
+	Hud.place(panel, Vector2(0.0, 1.0), Vector2(190, -190), Vector2(710, 0))
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	panel.add_child(row)
+	var messages := VBoxContainer.new()
+	messages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(messages)
+	messages.add_child(_label(line(_item), 28))
 	_error = _label("", 24)
 	_error.add_theme_color_override("font_color", Color("#B0413E"))
-	vb.add_child(_error)
+	_error.hide()
+	messages.add_child(_error)
 	var ok := Button.new()
 	ok.text = tr("OK")
-	ok.custom_minimum_size = Vector2(0, 96)
-	ok.add_theme_font_size_override("font_size", 32)
+	ok.custom_minimum_size = Vector2(96, 88)
+	ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ok.add_theme_font_size_override("font_size", 28)
 	Hud.style_button(ok, Hud.C_PLUS, Hud.C_TEXT)
 	ok.pressed.connect(_ok)
-	vb.add_child(ok)
+	row.add_child(ok)
 
 
 static func line(e: Dictionary) -> String:
@@ -88,16 +84,23 @@ static func _combat_text(e: Dictionary) -> String:
 	return ""
 
 
+func is_current() -> bool:
+	return _epoch == SaveData.world_epoch
+
+
 func _ok() -> void:
 	if _done:
-		return   # a second press in the same frame must not clear entries this panel never showed
-	if not GameState.ack_inbox(items.size()):
+		return
+	var current := is_current()
+	if current and not GameState.ack_inbox(1):
 		_error.text = tr("Could not save. Check free storage and try again.")
+		_error.show()
 		return
 	_done = true
 	closed.emit()
 	queue_free()
-	AdService.show_if_due()   # the one interstitial point after a return (design.md §4.3), after everything is saved
+	if current and _item.get("kind") == "arrival" and not bool(_item.get("auto_route", false)):
+		AdService.show_if_due()
 
 
 func _label(text: String, size: int) -> Label:

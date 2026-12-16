@@ -1,0 +1,375 @@
+{
+	"ad_elapsed": 0.0,
+	"camera": {},
+	"entitlements": {},
+	"faction": "joseon",
+	"generation": 0,
+	"gold": 95566,
+	"granted_tokens": {},
+	"last_saved_unix": 0,
+	"level": 1,
+	"paid_gold": 0,
+	"play_seconds": 0.0,
+	"purchased": {},
+	"start_port": "busan",
+	"tutorial": 0,
+	"version": 3,
+	"world": {
+		"clock_unix": 1797418194,
+		"closures": [],
+		"contracts": [
+			{
+				"fee": 16100,
+				"fleet": 1,
+				"from": "busan",
+				"good": "rice",
+				"id": 2,
+				"qty": 20,
+				"state": "active",
+				"to": "izuhara"
+			},
+			{
+				"fee": 16100,
+				"fleet": 0,
+				"from": "busan",
+				"good": "ginseng",
+				"id": 3,
+				"qty": 20,
+				"state": "open",
+				"to": "izuhara"
+			},
+			{
+				"fee": 16100,
+				"fleet": 0,
+				"from": "busan",
+				"good": "rice",
+				"id": 4,
+				"qty": 20,
+				"state": "open",
+				"to": "izuhara"
+			}
+		],
+		"fleets": [
+			{
+				"cargo": [
+					{
+						"cost": 4434,
+						"day": 0,
+						"good": "rice",
+						"port": "busan",
+						"qty": 5,
+						"sea_days": 0.0
+					},
+					{
+						"contract": 2,
+						"cost": 0,
+						"day": 0,
+						"good": "rice",
+						"port": "busan",
+						"qty": 20,
+						"sea_days": 0.0
+					}
+				],
+				"id": 1,
+				"port": "busan",
+				"ships": [
+					"sloop"
+				],
+				"state": "sailing",
+				"voyage": {
+					"cost": 0,
+					"days": 2.5,
+					"depart": 0.0,
+					"encounter": {},
+					"eta": 10.0,
+					"from": "busan",
+					"id": 5,
+					"nm": 78.7,
+					"seconds": 10.0,
+					"seed": 3108199379,
+					"settle_id": "",
+					"speed": 6.703125,
+					"state": "sailing",
+					"to": "izuhara"
+				}
+			}
+		],
+		"game_seconds": 3.25,
+		"gold_due": 0,
+		"inbox": [],
+		"ledger": [],
+		"market": {
+			"aden": {
+				"chintz": 30.0,
+				"coffee": 40.0,
+				"cotton": 50.0,
+				"pepper": 50.0,
+				"rice": 60.0
+			},
+			"ambon": {
+				"chintz": 50.0,
+				"clove": 80.0,
+				"cotton": 40.0,
+				"rice": 60.0
+			},
+			"banda": {
+				"chintz": 40.0,
+				"cotton": 40.0,
+				"nutmeg": 70.0,
+				"rice": 60.0
+			},
+			"banda_aceh": {
+				"cotton": 60.0,
+				"pepper": 140.0,
+				"porcelain": 40.0,
+				"silver": 40.0,
+				"tin": 30.0
+			},
+			"bandar_abbas": {
+				"carpet": 20.0,
+				"cotton": 30.0,
+				"indigo": 20.0,
+				"saffron": 20.0,
+				"silver": 30.0
+			},
+			"bangkok": {
+				"chintz": 40.0,
+				"cotton": 50.0,
+				"porcelain": 40.0,
+				"rice": 150.0,
+				"silver": 40.0,
+				"tin": 40.0
+			},
+			"banten": {
+				"cotton": 60.0,
+				"pepper": 120.0,
+				"porcelain": 60.0,
+				"silk": 60.0,
+				"silver": 60.0,
+				"tin": 30.0
+			},
+			"busan": {
+				"copper": 40.0,
+				"ginseng": 40.0,
+				"rice": 75.0,
+				"silver": 30.0
+			},
+			"chennai": {
+				"chintz": 70.0,
+				"clove": 30.0,
+				"cotton": 60.0,
+				"nutmeg": 30.0,
+				"pepper": 40.0,
+				"silver": 40.0,
+				"turmeric": 60.0
+			},
+			"colombo": {
+				"chintz": 30.0,
+				"cinnamon": 80.0,
+				"cotton": 40.0,
+				"gems": 30.0,
+				"rice": 50.0
+			},
+			"goa": {
+				"carpet": 20.0,
+				"cinnamon": 40.0,
+				"copper": 40.0,
+				"gems": 20.0,
+				"pepper": 60.0,
+				"porcelain": 40.0,
+				"silk": 40.0
+			},
+			"guangzhou": {
+				"ginger": 160.0,
+				"porcelain": 160.0,
+				"silk": 120.0,
+				"silver": 80.0,
+				"tea": 100.0
+			},
+			"hakata": {
+				"copper": 50.0,
+				"porcelain": 40.0,
+				"raw_silk": 40.0,
+				"rice": 50.0,
+				"silver": 60.0
+			},
+			"hirado": {
+				"lacquerware": 20.0,
+				"raw_silk": 25.0,
+				"silver": 20.0
+			},
+			"hoi_an": {
+				"copper": 40.0,
+				"porcelain": 30.0,
+				"raw_silk": 60.0,
+				"silver": 50.0
+			},
+			"hormuz": {
+				"carpet": 20.0,
+				"clove": 30.0,
+				"cotton": 60.0,
+				"pearls": 30.0,
+				"pepper": 60.0,
+				"saffron": 20.0
+			},
+			"izuhara": {
+				"copper": 50.0,
+				"ginseng": 25.0,
+				"rice": 40.0,
+				"silver": 30.0
+			},
+			"jakarta": {
+				"chintz": 30.0,
+				"pepper": 90.0,
+				"porcelain": 30.0
+			},
+			"jeddah": {
+				"chintz": 40.0,
+				"coffee": 60.0,
+				"cotton": 60.0,
+				"indigo": 40.0,
+				"pepper": 60.0,
+				"porcelain": 40.0
+			},
+			"kagoshima": {
+				"porcelain": 55.0,
+				"raw_silk": 55.0,
+				"rice": 60.0,
+				"silver": 55.0
+			},
+			"kochi": {
+				"cinnamon": 30.0,
+				"copper": 30.0,
+				"cotton": 40.0,
+				"pepper": 140.0,
+				"rice": 50.0,
+				"silver": 40.0
+			},
+			"kolkata": {
+				"pearls": 20.0,
+				"pepper": 40.0,
+				"raw_silk": 40.0,
+				"rice": 150.0,
+				"silver": 40.0,
+				"tin": 30.0,
+				"turmeric": 40.0
+			},
+			"macau": {
+				"ginger": 80.0,
+				"porcelain": 100.0,
+				"silk": 100.0,
+				"silver": 80.0
+			},
+			"malacca": {
+				"chintz": 60.0,
+				"clove": 55.0,
+				"cotton": 80.0,
+				"pepper": 160.0,
+				"porcelain": 60.0,
+				"silver": 60.0,
+				"tin": 80.0
+			},
+			"manama": {
+				"chintz": 30.0,
+				"coffee": 30.0,
+				"cotton": 40.0,
+				"pearls": 80.0,
+				"rice": 40.0,
+				"turmeric": 30.0
+			},
+			"manila": {
+				"chintz": 30.0,
+				"porcelain": 80.0,
+				"raw_silk": 40.0,
+				"silk": 80.0,
+				"silver": 80.0
+			},
+			"mocha": {
+				"chintz": 40.0,
+				"coffee": 90.0,
+				"cotton": 50.0,
+				"indigo": 30.0,
+				"silver": 40.0
+			},
+			"mumbai": {
+				"copper": 30.0,
+				"cotton": 40.0,
+				"rice": 40.0,
+				"silver": 30.0
+			},
+			"muscat": {
+				"chintz": 30.0,
+				"cotton": 50.0,
+				"pearls": 20.0,
+				"pepper": 40.0,
+				"rice": 60.0,
+				"turmeric": 40.0
+			},
+			"nagasaki": {
+				"copper": 120.0,
+				"lacquerware": 80.0,
+				"porcelain": 60.0,
+				"raw_silk": 80.0,
+				"silk": 60.0,
+				"silver": 120.0
+			},
+			"naha": {
+				"copper": 60.0,
+				"ginger": 30.0,
+				"ginseng": 20.0,
+				"porcelain": 30.0,
+				"raw_silk": 60.0,
+				"silk": 30.0,
+				"silver": 60.0
+			},
+			"ningbo": {
+				"ginseng": 35.0,
+				"porcelain": 80.0,
+				"silk": 120.0,
+				"silver": 60.0,
+				"tea": 80.0
+			},
+			"sakai": {
+				"copper": 80.0,
+				"lacquerware": 100.0,
+				"porcelain": 60.0,
+				"raw_silk": 80.0,
+				"silk": 60.0,
+				"silver": 80.0
+			},
+			"shanghai": {
+				"ginseng": 35.0,
+				"rice": 50.0,
+				"silk": 50.0,
+				"silver": 30.0,
+				"tea": 40.0
+			},
+			"suez": {
+				"cinnamon": 30.0,
+				"clove": 30.0,
+				"coffee": 40.0,
+				"gems": 20.0,
+				"indigo": 40.0,
+				"nutmeg": 30.0,
+				"pepper": 60.0
+			},
+			"surat": {
+				"carpet": 20.0,
+				"cotton": 120.0,
+				"gems": 20.0,
+				"indigo": 60.0,
+				"pearls": 20.0,
+				"saffron": 20.0,
+				"silver": 80.0
+			},
+			"xiamen": {
+				"ginger": 40.0,
+				"porcelain": 60.0,
+				"silk": 30.0,
+				"silver": 40.0,
+				"tea": 70.0
+			}
+		},
+		"next_id": 6
+	}
+}

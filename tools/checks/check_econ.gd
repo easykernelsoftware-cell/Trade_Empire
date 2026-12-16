@@ -54,7 +54,7 @@ func _check_measures() -> void:
 	t.check(sim.w.market.stock("nagasaki", "silver") < float(GameData.market("nagasaki", "silver")["target"]),
 		"the simulated trades changed the simulated market")
 	var fresh := World.new()
-	fresh.start("nagasaki", ["sloop"], 1)
+	fresh.start("nagasaki", ["sloop"])
 	t.check(fresh.market.stock("nagasaki", "silver") == float(GameData.market("nagasaki", "silver")["target"]),
 		"a new simulation starts from untouched markets (no state shared between runs)")
 	var n := EconSim.new("japan").trips_until("nagasaki", "hirado", 2500, 60)

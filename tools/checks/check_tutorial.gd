@@ -60,7 +60,7 @@ func _check_route(fid: String) -> void:
 		if str(GameData.port(str(pid)).get("type", "")) != "market":
 			why.append("%s not an active market" % pid)
 	var w := World.new()
-	w.start(a, ["sloop"], 1)
+	w.start(a, ["sloop"])
 	if Tutorial.by_contract(fid):
 		Contracts.refresh(w, fid)
 		if Contracts.open_at(w, a).is_empty() or str(Contracts.open_at(w, a)[0]["to"]) != b:
@@ -79,7 +79,7 @@ func _check_route(fid: String) -> void:
 	var secs: Array = []
 	for leg in [[a, b], [b, a]]:
 		var ww := World.new()
-		ww.start(str(leg[0]), ["sloop"], 1)
+		ww.start(str(leg[0]), ["sloop"])
 		var p := ww.plan_departure(1, str(leg[1]), fid, 999999)
 		secs.append(float(p["seconds"]))
 		if float(p["seconds"]) < 10.0 or float(p["seconds"]) > 20.0:

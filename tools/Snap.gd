@@ -4,7 +4,7 @@ extends Node
 ## view = lat,lon,dist; faction = choose that faction first; panel=1 keeps the faction panel open.
 ## gold=N sets the gold; buyship=<ship id> buys that ship where the fleet lies; port=<id> tab=shipyard opens that tab.
 ## M2: buy=good:qty (buy at the start port), sail=port_id, t=seconds (game time after sailing), port=port_id (open the
-## port screen), good=good_id (select it there), side=buy/sell, summary=1 (show the return summary).
+## port screen), good=good_id (select it there), side=buy/sell, summary=1 (show the saved game notification).
 
 func _ready() -> void:
 	var args := {}
@@ -38,7 +38,7 @@ func _ready() -> void:
 	if args.has("sail"):
 		GameState.depart(str(args["sail"]))
 	if args.has("t"):
-		SaveData.world.advance(float(args["t"]), false, SaveData.faction)
+		SaveData.world.advance(float(args["t"]), SaveData.faction)
 	if args.has("port"):
 		main.open_port(str(args["port"]))
 		if args.has("good"):

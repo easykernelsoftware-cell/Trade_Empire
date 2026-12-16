@@ -1,16 +1,15 @@
 extends Node
 ## Interstitial ads. Rule (ported from Infinity Balls): no ad until `intervalSeconds` of play have passed; after an ad is
 ## shown the clock restarts. "Remove Ads" buyers never see one. The clock (SaveData.ad_elapsed) is persisted.
-## Trade Empire has no rounds: callers ask `show_if_due()` at a natural break (e.g. a fleet arriving, M2+).
+## The saved notification for a manual arrival calls `show_if_due()` after confirmation.
 ##
 ## The ad SDK plugs in through `backend`: any object with `func show_interstitial() -> bool` (awaitable).
 ## Without a backend (desktop, no plugin) nothing is shown and the game goes on.
 
-const SAVE_EVERY := 15.0
 const AD_TIMEOUT := 30.0
 
 var backend: Object = null
-var _since_save := 0.0
+var _foreground_epoch := 0
 var _busy := false
 
 
@@ -32,17 +31,16 @@ func _ensure_backend() -> void:
 func _process(delta: float) -> void:
 	if SaveData.read_only or not Settings.b("ads", "enabled") or SaveData.has_entitlement("remove_ads"):
 		return
-	if get_tree().paused or SaveData.faction == "":
+	if not SaveData.in_foreground() or get_tree().paused or SaveData.faction == "":
+		return
+	if _foreground_epoch != SaveData.foreground_epoch:
+		_foreground_epoch = SaveData.foreground_epoch
 		return
 	SaveData.ad_elapsed += delta
-	_since_save += delta
-	if _since_save >= SAVE_EVERY:
-		_since_save = 0.0
-		SaveData.save()
 
 
 func is_due() -> bool:
-	if SaveData.read_only or not Settings.b("ads", "enabled") or SaveData.has_entitlement("remove_ads"):
+	if not SaveData.in_foreground() or SaveData.read_only or not Settings.b("ads", "enabled") or SaveData.has_entitlement("remove_ads"):
 		return false
 	return SaveData.ad_elapsed >= Settings.f("ads", "intervalSeconds")
 

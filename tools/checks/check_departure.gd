@@ -19,7 +19,7 @@ func run(tester: Node) -> void:
 
 func _world(fid: String, port: String) -> World:
 	var w := World.new()
-	w.start(port, ["sloop"], 1)
+	w.start(port, ["sloop"])
 	w.pirates = false
 	return w
 
@@ -87,7 +87,7 @@ func _check_actual() -> void:
 		var plan := w.plan_departure(1, route[2], route[0], 9999999)
 		var e := Forecast.estimate(w, w.fleet(1), route[2], route[0], plan)
 		w.depart(1, route[2], route[0], 9999999)
-		w.advance(float(w.fleet(1)["voyage"]["eta"]) - w.game_seconds + 0.001, false, route[0])
+		w.advance(float(w.fleet(1)["voyage"]["eta"]) - w.game_seconds + 0.001, route[0])
 		var s := Trade.sell(w, 1, route[3], q, route[0])
 		var lo := int(e["value_lo"])
 		var hi := int(e["value_hi"])

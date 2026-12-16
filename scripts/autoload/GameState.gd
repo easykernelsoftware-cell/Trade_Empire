@@ -3,36 +3,27 @@ extends Node
 ## Every result is one SaveData.commit(): compute -> save state + settlement ids in one file -> only then signal the
 ## UI (design.md §4.4). If the save fails nothing changes and the UI is told so.
 ##
-## Time: the world ticks with the frame delta while the app is in front; on start and on return from the background
-## resume() counts the offline time once (World). Arrivals inside a tick or a resume are settled and saved before the
-## UI hears of them; the return summary reads World.inbox (kept in the save, so a kill before it was shown loses nothing).
+## Time advances only with foreground frames. Saved inbox entries are shown after settlement.
 
 signal changed   # gold, cargo, fleets or markets changed (after a successful save)
-signal inbox_ready   # World.inbox has events the player has not seen (return summary)
+signal inbox_ready   # World.inbox has game notifications the player has not confirmed
 signal save_failed
 signal fleet_selected   # the player switched the fleet they control (UI only, nothing saved)
 signal tutorial_changed   # SaveData.tutorial moved on (saved)
 
+const MAX_FRAME_DELTA := 1.0
+
 var selected_fleet := 0   # id of the fleet the player controls; 0 or a missing id = the first fleet
-var _selected_epoch := -1   # SaveData.world_epoch `selected_fleet` was chosen in: a new game or a restore forgets it
+var _selected_epoch := -1   # SaveData.world_epoch when selected_fleet was chosen
 var _pending_fail := false
-var _resume_pending := false   # a resume whose save failed: retried (same wall-clock base) before any normal tick
-const MAX_FRAME_DELTA := 1.0   # a long frame (e.g. the first one after the OS resumes us) is never counted twice
+var _restore_pending := false
+var _foreground_epoch := 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	CloudSave.restored.connect(resume_now)
-	resume_now.call_deferred()
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_RESUMED:   # Android: the main loop was stopped; desktop keeps ticking
-		resume_now()
-
-
-func _now() -> int:
-	return int(Time.get_unix_time_from_system())
+	CloudSave.restored.connect(restore_world)
+	restore_world.call_deferred()
 
 
 func active() -> bool:
@@ -43,44 +34,44 @@ func world() -> World:
 	return SaveData.world
 
 
-## Cold start, return from the background, cloud restore: count the offline time once and save the outcome.
-func resume_now() -> void:
+## Cold start or cloud restore: initialize older saves without moving the game clock.
+func restore_world() -> void:
 	if not active():
-		return
-	var w := world()
-	var now := _now()   # read once: a second boundary between two reads must not settle outside the save
-	if w.offline_seconds(now) <= 0.0 and w.clock_unix > 0 and w.gold_due == 0 and not Contracts.missing(w):
-		w.resume(now, SaveData.faction)   # clock set back or no time passed: nothing to settle, base handled
-		_resume_pending = false
-		return
-	if not SaveData.commit(func() -> void:
-			SaveData.world.resume(now, SaveData.faction)
-			Contracts.refresh(SaveData.world, SaveData.faction)
-			SaveData.gold += SaveData.world.take_gold_due()):
-		if not _resume_pending:
-			save_failed.emit()
-		_resume_pending = true   # nothing counted and no tick moves the base until this succeeds
-		return
-	_resume_pending = false
-	changed.emit()
-	if not w.inbox.is_empty():
+		_restore_pending = false
+	elif not SaveData.in_foreground():
+		_restore_pending = true
+	else:
+		if (Contracts.missing(world()) or world().gold_due > 0) and not SaveData.commit(func() -> void:
+				Contracts.refresh(world(), SaveData.faction)
+				SaveData.gold += world().take_gold_due()):
+			if not _restore_pending:
+				save_failed.emit()
+			_restore_pending = true
+			return
+		_restore_pending = false
+		changed.emit()
 		inbox_ready.emit()
 
 
 func _process(delta: float) -> void:
+	if not SaveData.in_foreground():
+		return
+	if _foreground_epoch != SaveData.foreground_epoch:
+		_foreground_epoch = SaveData.foreground_epoch
+		return   # the frame delta can include the time the application was suspended
 	if not active():
 		return
-	if _resume_pending:
-		resume_now()
+	if _restore_pending:
+		restore_world()
 		return
 	delta = minf(delta, MAX_FRAME_DELTA)
 	var w := world()
 	if not _event_due(w, delta):
-		w.tick(delta, _now(), SaveData.faction)
+		w.advance(delta, SaveData.faction)
 		return
 	if SaveData.commit(func() -> void:
-			SaveData.world.tick(delta, _now(), SaveData.faction)
-			SaveData.gold += SaveData.world.take_gold_due()):
+			world().advance(delta, SaveData.faction)
+			SaveData.gold += world().take_gold_due()):
 		_pending_fail = false
 		changed.emit()
 		inbox_ready.emit()

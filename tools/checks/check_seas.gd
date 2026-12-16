@@ -97,7 +97,7 @@ func _check_slice_lock() -> void:
 		"an offer made before the sea closed cannot be accepted")
 	t.check(Contracts.plan_accept(w, 1, 900)["ok"], "without a faction the contract check stays as in M3 (preview only)")
 	var w2 := World.new()
-	w2.start(PROBE, ["sloop"], 1)   # a fleet that somehow lies there (edited save)
+	w2.start(PROBE, ["sloop"])   # a fleet that somehow lies there (edited save)
 	t.check(Shipyard.plan(w2, "ming", 1000000, PROBE, "caravel")["reason"] == "sea_locked", "no shipyard in a closed sea")
 	t.check(Trade.buy(w2, 1, "silver", 1, "ming", 1000000)["reason"] == "no_free_trade", "no trading in a closed sea")
 	t.check(PortPanel.REASONS.has("sea_locked") and Loc.T.has(PortPanel.REASONS["sea_locked"]),
@@ -126,7 +126,7 @@ func _check_contract_lock() -> void:
 	t.check(Contracts.open_at(w, "busan").filter(func(c: Dictionary) -> bool: return str(c["to"]) == "izuhara").is_empty(),
 		"refresh drops open offers to the closed sea")
 	var w2 := World.new()
-	w2.start("izuhara", ["sloop"], 1)
+	w2.start("izuhara", ["sloop"])
 	t.check(Contracts.destinations("joseon", "izuhara").is_empty(), "a fleet lying in a closed sea is offered nothing")
 	w2.contracts.append({"id": 901, "from": "izuhara", "to": "busan", "good": "copper", "qty": 5, "fee": 100, "state": "open", "fleet": 0})
 	t.check(Contracts.plan_accept(w2, 1, 901, "joseon")["reason"] == "sea_locked", "an offer from a closed sea cannot be accepted")
@@ -142,14 +142,14 @@ func _check_waiting_fleet() -> void:
 	var keep := str(p["region"])
 	p["region"] = "southeast_asia"
 	var w := World.new()
-	w.start("guangzhou", ["sloop"], 1)
+	w.start("guangzhou", ["sloop"])
 	var f := w.fleet(1)
 	f["port"] = PROBE
 	f["state"] = "waiting"
 	w.closures = [{"port": PROBE, "start": 0.0, "end": 5.0}]
 	w.contracts = [{"id": 902, "from": "guangzhou", "to": PROBE, "good": "ginger", "qty": 5, "fee": 1000, "state": "active", "fleet": 1}]
 	f["cargo"] = [{"good": "ginger", "port": "guangzhou", "day": 0, "qty": 5, "cost": 0, "sea_days": 0.0, "contract": 902}]
-	w.advance(10.0, false, "ming")
+	w.advance(10.0, "ming")
 	t.check(str(f["port"]) != PROBE and w.take_gold_due() == 0, "the reopened port in a closed sea is not entered (went to %s %s, no fee)" % [f["port"], f["state"]])
 	p["region"] = keep
 
@@ -188,7 +188,7 @@ func _check_m3_save() -> void:
 		and w.cargo_units(w.fleet(2)) == 30, "stocks, the sailing fleet and the second fleet's cargo load as saved")
 	var eta := float(w.fleet(1)["voyage"]["eta"])
 	var gold0 := SaveData.gold
-	w.advance(eta - w.game_seconds + 1.0, false, SaveData.faction)
+	w.advance(eta - w.game_seconds + 1.0, SaveData.faction)
 	var paid := w.take_gold_due()
 	var fee := int(d["world"]["contracts"][1]["fee"])
 	t.check(str(w.fleet(1)["state"]) == "docked" and str(w.fleet(1)["port"]) == "izuhara" and paid == fee
@@ -205,7 +205,7 @@ func _check_m3_save() -> void:
 	if typeof(again) != TYPE_DICTIONARY:
 		return
 	SaveData.apply_dict(again)
-	SaveData.world.advance(60.0, false, SaveData.faction)
+	SaveData.world.advance(60.0, SaveData.faction)
 	t.check(SaveData.world.take_gold_due() == 0 and SaveData.gold == gold0 + paid, "loading the new copy pays nothing twice")
 
 

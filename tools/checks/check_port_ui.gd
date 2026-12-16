@@ -197,10 +197,10 @@ func _check_next_unit_lots() -> void:
 func _check_summary() -> void:
 	_start("japan")
 	GameState.depart("hirado")
-	SaveData.world.advance(600.0, true, "japan")
+	SaveData.world.advance(600.0, "japan")
 	var s := ReturnSummary.new()
 	t.add_child(s)
-	t.check(s.items.size() == 1 and SaveData.world.inbox.size() == 1, "summary shows the saved arrival")
+	t.check(s._item.get("kind") == "arrival" and SaveData.world.inbox.size() == 1, "summary shows the saved arrival")
 	SaveData.world.inbox.append({"kind": "docked", "fleet": 1, "port": "hirado", "t": 1.0})   # came in while it was open
 	var ok := find_button(s, s.tr("OK"))
 	SaveData.fail_next_saves = 1
@@ -210,3 +210,9 @@ func _check_summary() -> void:
 	ok.pressed.emit()   # double tap in one frame
 	t.check(s.is_queued_for_deletion() and SaveData.world.inbox.size() == 1 and SaveData.world.inbox[0]["kind"] == "docked",
 		"OK clears only what it showed, once, even pressed twice")
+	var stale := ReturnSummary.new()
+	t.add_child(stale)
+	SaveData.apply_dict(SaveData.to_dict())
+	find_button(stale, stale.tr("OK")).pressed.emit()
+	t.check(stale.is_queued_for_deletion() and SaveData.world.inbox.size() == 1,
+		"a notification from before the save was replaced cannot dismiss the new world's event")

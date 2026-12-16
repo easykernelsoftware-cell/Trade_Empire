@@ -28,7 +28,7 @@ func _start(fid: String, gold_g: int = 20000) -> void:
 func _check_rules() -> void:
 	t.check(Shipyard.catalog() == ["sloop", "caravel", "junk"], "the slice shipyard sells sloop, caravel and junk")
 	var w := World.new()
-	w.start("nagasaki", ["sloop"], 1)
+	w.start("nagasaki", ["sloop"])
 	var p := Shipyard.plan(w, "japan", 4500 * 100, "nagasaki", "caravel")
 	t.check(p["ok"] and int(p["fleet"]) == 0 and int(p["price"]) == 450000, "first purchase: a new fleet, price from ships.json")
 	t.check(Shipyard.plan(w, "japan", 4500 * 100 - 1, "nagasaki", "caravel")["reason"] == "no_gold", "one cent short: no_gold")
@@ -57,7 +57,7 @@ func _check_rules() -> void:
 		bad["fleets"].append({"id": k, "ships": ["sloop"], "port": "nagasaki", "state": "docked", "cargo": [], "voyage": {}})
 	t.check(World.validate(bad) == "too many fleets", "%d fleets (one over the load limit): refused" % (World.MAX_FLEETS + 1))
 	var w2 := World.new()
-	w2.start("nagasaki", ["sloop"], 1)
+	w2.start("nagasaki", ["sloop"])
 	w2.depart(1, "hirado", "japan", 999999)
 	t.check(Shipyard.plan(w2, "japan", 999999, "nagasaki", "caravel")["reason"] == "no_fleet_here", "the fleet left port: no_fleet_here")
 
@@ -118,7 +118,7 @@ func _check_save_load() -> void:
 	t.check(SaveData.world.fleets.size() == 2 and SaveData.world.fleet(2)["ships"] == ["caravel"] and SaveData.world.fleet(2)["port"] == "guangzhou",
 		"two fleets survive a save and load")
 	var w := World.new()
-	w.start("guangzhou", ["sloop"], 1)
+	w.start("guangzhou", ["sloop"])
 	var id := w.add_fleet("guangzhou", ["junk"])
 	var id2 := w.add_fleet("guangzhou", ["junk"])
 	t.check(id == 2 and id2 == 3, "fleet ids: one more than the largest")

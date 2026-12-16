@@ -30,8 +30,8 @@ const DEFAULTS := {
 	# fee = (base + perNm * nm) x contractPortMult when either end is a contract-only port for the faction (Joseon's Izuhara).
 	"contract": {"offersPerPort": 2, "qty": 20, "feeBaseG": 20.0, "feePerNmG": 0.6, "contractPortMult": 2.4, "maxNm": 150.0},
 	"upgrade": {"maxLevel": 5, "costPctPerLevel": 10, "effect": {"hull": 0.10, "sail": 0.03, "hold": 0.08, "cannon": 0.10}},
-	# Game calendar (design.md §4.2-4.4): 1 game day = daySeconds real seconds; offline time counted up to offlineMaxHours.
-	"clock": {"daySeconds": 4.0, "offlineMaxHours": 12.0},
+	# Game calendar (design.md §4.2-4.4): 1 game day = daySeconds real seconds.
+	"clock": {"daySeconds": 4.0},
 	# Interstitials: none for the first intervalSeconds of play, then again intervalSeconds after each ad.
 	"ads": {"enabled": true, "intervalSeconds": 600},
 	# IAP catalog (ShopService). Each product: {"id", "once", "gold", "entitlements": [...]}. Empty until Play products exist.

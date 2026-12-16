@@ -42,7 +42,7 @@ func _check_offers() -> void:
 	t.check(str(offers[0]["to"]) != str(offers[1]["to"]) or str(offers[0]["good"]) != str(offers[1]["good"]),
 		"two offers differ (%s / %s)" % [offers[0]["good"], offers[1]["good"]])
 	var w2 := World.new()
-	w2.start("busan", ["sloop"], 1)
+	w2.start("busan", ["sloop"])
 	Contracts.refresh(w2, "joseon")
 	t.check(JSON.stringify(w2.contracts) == JSON.stringify(w.contracts), "offers are the same on every device (deterministic)")
 
@@ -85,7 +85,7 @@ func _check_flow() -> void:
 
 func _check_partial() -> void:
 	var lw := World.new()
-	lw.start("busan", ["sloop"], 1)
+	lw.start("busan", ["sloop"])
 	lw.pirates = false
 	Contracts.refresh(lw, "joseon")
 	var lc: Dictionary = Contracts.open_at(lw, "busan")[0]
@@ -93,44 +93,44 @@ func _check_partial() -> void:
 	lw.depart(1, "izuhara", "joseon", 0)
 	lw.closures.append({"port": "izuhara", "start": 0.0, "end": 99999.0})
 	lw.fleet(1)["voyage"]["encounter"] = {"met": true, "policy": "fight", "result": "lost", "cargo_bp": 10000, "bounty": 0, "lost": true}
-	lw.advance(float(lw.fleet(1)["voyage"]["eta"]) - lw.game_seconds + 0.01, false, "joseon")
+	lw.advance(float(lw.fleet(1)["voyage"]["eta"]) - lw.game_seconds + 0.01, "joseon")
 	t.check(Contracts.active_for(lw, 1).is_empty() and World.validate(lw.to_dict()) == "" and lw.gold_due == 0,
 		"all contract cargo lost: the contract ends at once, no fee, the save stays valid")
 	var sea := World.new()
-	sea.start("busan", ["sloop"], 1)
+	sea.start("busan", ["sloop"])
 	Contracts.refresh(sea, "joseon")
 	sea.depart(1, "izuhara", "joseon", 999999)
 	sea.fleet(1)["state"] = "sailing"
 	Contracts.refresh(sea, "joseon")
 	t.check(Contracts.open_at(sea, "busan").is_empty(), "offers at a port no fleet lies in are dropped")
 	var w := World.new()
-	w.start("busan", ["sloop"], 1)
+	w.start("busan", ["sloop"])
 	w.pirates = false
 	Contracts.refresh(w, "joseon")
 	var c: Dictionary = Contracts.open_at(w, "busan")[0]
 	Contracts.accept(w, 1, int(c["id"]), "joseon")
 	w.depart(1, "izuhara", "joseon", 0)
 	w.fleet(1)["voyage"]["encounter"] = {"met": true, "policy": "toll", "result": "paid", "cargo_bp": 1500, "bounty": 0, "lost": false}
-	w.advance(float(w.fleet(1)["voyage"]["eta"]) - w.game_seconds + 0.01, false, "joseon")
+	w.advance(float(w.fleet(1)["voyage"]["eta"]) - w.game_seconds + 0.01, "joseon")
 	t.check(w.gold_due == int(c["fee"]) * 17 / 20, "a toll took 3 of 20: 17/20 of the fee")
 	var d := World.new()
-	d.start("busan", ["sloop"], 1)
+	d.start("busan", ["sloop"])
 	d.pirates = false
 	Contracts.refresh(d, "joseon")
 	var dc: Dictionary = Contracts.open_at(d, "busan")[0]
 	Contracts.accept(d, 1, int(dc["id"]), "joseon")
 	d.depart(1, "izuhara", "joseon", 0)
 	d.fleet(1)["voyage"]["encounter"] = {"lost": true}
-	d.advance(float(d.fleet(1)["voyage"]["eta"]) - d.game_seconds + 0.01, false, "joseon")
+	d.advance(float(d.fleet(1)["voyage"]["eta"]) - d.game_seconds + 0.01, "joseon")
 	t.check(d.gold_due == 0 and Contracts.units(d.fleet(1)) == 20 and str(d.fleet(1)["port"]) != "izuhara",
 		"driven to another port: the cargo stays aboard, no fee yet")
 	var p := d.plan_departure(1, "izuhara", "joseon", 0)
 	d.depart(1, "izuhara", "joseon", 0)
-	d.advance(float(d.fleet(1)["voyage"]["eta"]) - d.game_seconds + 0.01, false, "joseon")
+	d.advance(float(d.fleet(1)["voyage"]["eta"]) - d.game_seconds + 0.01, "joseon")
 	t.check(int(p["cost"]) == 0 and d.gold_due == int(dc["fee"]), "... delivered on reaching Izuhara later (that voyage free too)")
 
 
-## Two fleets with contracts dock together when a closure ends, inside one offline resume whose first save fails.
+## Two fleets with contracts dock together when a closure ends, across foreground ticks with a failed arrival save.
 func _check_two_fleets() -> void:
 	_start("joseon")
 	SaveData.gold = 500000
@@ -146,12 +146,14 @@ func _check_two_fleets() -> void:
 	var last := maxf(float(w.fleet(1)["voyage"]["eta"]), float(w.fleet(2)["voyage"]["eta"]))
 	w.closures.append({"port": "izuhara", "start": 0.0, "end": last + 2.0})
 	var g0 := SaveData.gold
-	w.clock_unix = int(Time.get_unix_time_from_system()) - int(ceil(last - w.game_seconds + 10.0))
+	var first := minf(float(w.fleet(1)["voyage"]["eta"]), float(w.fleet(2)["voyage"]["eta"]))
+	w.game_seconds = first - 0.5
 	SaveData.fail_next_saves = 1
-	GameState.resume_now()
+	GameState._process(1.0)
 	t.check(SaveData.gold == g0 and SaveData.world.fleet(1)["state"] == "sailing", "first save fails: nothing settled")
 	SaveData.fail_next_saves = 0
-	GameState.resume_now()
+	for i in int(ceil(last + 2.0 - SaveData.world.game_seconds)):
+		GameState._process(1.0)
 	w = SaveData.world
 	t.check(SaveData.gold == g0 + fees and Contracts.units(w.fleet(1)) == 0 and Contracts.units(w.fleet(2)) == 0
 		and w.fleet(1)["state"] == "docked" and w.fleet(2)["state"] == "docked",
@@ -268,9 +270,8 @@ func _check_save() -> void:
 	t.check(SaveData.is_valid_save(old), "a save from before M3-5 (no contracts) loads")
 	SaveData.apply_dict(old)
 	t.check(Contracts.missing(SaveData.world), "... with no offers yet")
-	SaveData.world.clock_unix = int(Time.get_unix_time_from_system()) + 60
-	GameState.resume_now()
-	t.check(Contracts.open_at(SaveData.world, "busan").size() == 2, "the next resume adds the offers (saved)")
+	GameState.restore_world()
+	t.check(Contracts.open_at(SaveData.world, "busan").size() == 2, "loading the world adds the offers (saved)")
 
 
 func _check_panel() -> void:
