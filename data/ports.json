@@ -23,7 +23,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "deny"
+				"japan": "deny",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -87,7 +89,9 @@
 			"access": {
 				"ming": "deny",
 				"joseon": "contract",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "deny",
+				"mughal": "deny"
 			},
 			"depth": "shallow",
 			"size": 2,
@@ -152,7 +156,9 @@
 			"access": {
 				"ming": "deny",
 				"joseon": "permit",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 4,
@@ -228,7 +234,9 @@
 			"access": {
 				"ming": "deny",
 				"joseon": "permit",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -289,7 +297,9 @@
 			"access": {
 				"ming": "deny",
 				"joseon": "permit",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -359,7 +369,9 @@
 			"access": {
 				"ming": "deny",
 				"joseon": "permit",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 4,
@@ -435,7 +447,9 @@
 			"access": {
 				"ming": "deny",
 				"joseon": "permit",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -500,7 +514,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -582,7 +598,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "deny"
+				"japan": "deny",
+				"portugal": "deny",
+				"mughal": "deny"
 			},
 			"depth": "shallow",
 			"size": 5,
@@ -626,7 +644,8 @@
 				}
 			},
 			"half_life_days": 12,
-			"daily_var": 0.05
+			"daily_var": 0.05,
+			"note": "포르투갈·무굴의 광저우 직접 입항 제한은 게임용 각색이다. 마카오 중계는 허용한다."
 		},
 		{
 			"port_id": "macau",
@@ -650,7 +669,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "deny"
+				"japan": "deny",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 4,
@@ -716,7 +737,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "deny"
+				"japan": "deny",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -785,7 +808,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "deny"
+				"japan": "deny",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 4,
@@ -852,7 +877,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "deny"
+				"japan": "deny",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -920,7 +947,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 5,
@@ -1003,7 +1032,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 4,
@@ -1073,7 +1104,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 2,
@@ -1131,7 +1164,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 4,
@@ -1207,7 +1242,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 3,
@@ -1271,7 +1308,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -1335,7 +1374,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 4,
@@ -1405,7 +1446,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 4,
@@ -1481,7 +1524,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -1545,7 +1590,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -1626,7 +1673,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 4,
@@ -1702,7 +1751,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 3,
@@ -1772,7 +1823,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 3,
@@ -1842,7 +1895,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 3,
@@ -1918,7 +1973,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 5,
@@ -1995,7 +2052,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 1,
@@ -2065,7 +2124,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 2,
@@ -2141,7 +2202,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 5,
@@ -2223,7 +2286,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 2,
@@ -2287,7 +2352,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 5,
@@ -2297,8 +2364,7 @@
 			"demands": [
 				"carpet",
 				"silk",
-				"porcelain",
-				"copper"
+				"porcelain"
 			],
 			"trades": [
 				"gems",
@@ -2307,13 +2373,14 @@
 				"carpet",
 				"silk",
 				"porcelain",
-				"copper"
+				"cotton"
 			],
-			"source": "좌표: Old Goa(옛 고아 시가지 좌표, 만도비강 상류) / 1602 상태: Portuguese India(1510 비자푸르에서 정복, 1530 부왕령 수도) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 보석 수출(데칸 보석의 고아 선적은 게임용 각색), 후추·계피 중계(재수출 1.00), 카펫·비단·도자기·구리 수요는 게임용 각색",
+			"source": "좌표: Old Goa(옛 고아 시가지 좌표, 만도비강 상류) / 1602 상태: Portuguese India(1510 비자푸르에서 정복, 1530 부왕령 수도) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 보석 수출(데칸 보석의 고아 선적은 게임용 각색), 후추·계피 중계(재수출 1.00), 카펫·비단·도자기·구리 수요는 게임용 각색 / M5: 구리 수요를 구자라트 면직물 재수출로 교체(게임용 각색)",
 			"note": "포르투갈 인도령의 수도. 만도비강 상류에 배를 댐",
 			"reexport": [
 				"pepper",
-				"cinnamon"
+				"cinnamon",
+				"cotton"
 			],
 			"market": {
 				"gems": {
@@ -2340,9 +2407,9 @@
 					"factor": 1.35,
 					"target": 40
 				},
-				"copper": {
-					"factor": 1.25,
-					"target": 40
+				"cotton": {
+					"factor": 1.0,
+					"target": 80
 				}
 			},
 			"half_life_days": 12,
@@ -2370,7 +2437,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 4,
@@ -2382,7 +2451,8 @@
 				"cotton",
 				"copper",
 				"silver",
-				"rice"
+				"rice",
+				"gems"
 			],
 			"trades": [
 				"pepper",
@@ -2390,9 +2460,10 @@
 				"cotton",
 				"copper",
 				"silver",
-				"rice"
+				"rice",
+				"gems"
 			],
-			"source": "좌표: Fort Kochi(옛 요새 지구 좌표) / 1602 상태: Kingdom of Cochin(포르투갈 보호국 1503~1663, 마누엘 요새) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출(Black pepper: 말라바르 해안 산지), 계피·면직물·구리·은·쌀 수요는 게임용 각색",
+			"source": "좌표: Fort Kochi(옛 요새 지구 좌표) / 1602 상태: Kingdom of Cochin(포르투갈 보호국 1503~1663, 마누엘 요새) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출(Black pepper: 말라바르 해안 산지), 계피·면직물·구리·은·쌀 수요는 게임용 각색 / M5: 보석 수요 추가(게임용 각색)",
 			"note": "말라바르 후추 항구. 코친 왕과 포르투갈 요새",
 			"reexport": [],
 			"market": {
@@ -2419,6 +2490,10 @@
 				"rice": {
 					"factor": 1.25,
 					"target": 50
+				},
+				"gems": {
+					"factor": 1.2,
+					"target": 40
 				}
 			},
 			"half_life_days": 12,
@@ -2446,7 +2521,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 4,
@@ -2516,7 +2593,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "deep",
 			"size": 3,
@@ -2601,7 +2680,9 @@
 			"access": {
 				"ming": "allow",
 				"joseon": "allow",
-				"japan": "allow"
+				"japan": "allow",
+				"portugal": "allow",
+				"mughal": "allow"
 			},
 			"depth": "shallow",
 			"size": 4,

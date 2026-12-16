@@ -47,6 +47,8 @@ func _process(_delta: float) -> void:
 		return
 	var b: Dictionary = f["voyage"]["battle"]
 	_title.text = tr("Fleet %d at sea") % int(f["id"])
+	if f["voyage"].get("opponent") == "patrol":
+		_title.text += " · " + tr("Portuguese patrol")
 	_hint.text = _error if _error != "" else tr("Tap the water to steer") if b["phase"] == "fight" else tr("Choose how to respond")
 	if b["phase"] != _phase:
 		_phase = b["phase"]

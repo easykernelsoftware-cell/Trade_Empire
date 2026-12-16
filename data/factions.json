@@ -89,6 +89,60 @@
 					"bp": 500
 				}
 			}
+		},
+		{
+			"id": "portugal",
+			"name": {
+				"en": "Portugal",
+				"ko": "포르투갈"
+			},
+			"start_port": "goa",
+			"color": "#578768",
+			"bonus": "Lower voyage costs in the Indian Ocean",
+			"first_route": [
+				"goa",
+				"kochi"
+			],
+			"tutorial_cargo": {
+				"out": {
+					"gems": 1
+				},
+				"back": {
+					"pepper": 14
+				}
+			},
+			"effects": {}
+		},
+		{
+			"id": "mughal",
+			"name": {
+				"en": "Mughal Empire",
+				"ko": "무굴 제국"
+			},
+			"start_port": "surat",
+			"color": "#9F6AA6",
+			"bonus": "Cotton and indigo cost less; starts with a cartaz",
+			"first_route": [
+				"surat",
+				"goa"
+			],
+			"tutorial_cargo": {
+				"out": {
+					"cotton": 12
+				},
+				"back": {
+					"gems": 1
+				}
+			},
+			"effects": {
+				"premium_cut": {
+					"goods": [
+						"cotton",
+						"indigo"
+					],
+					"bp": 500
+				}
+			}
 		}
 	]
 }

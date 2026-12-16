@@ -212,6 +212,7 @@ static func _sell(w: World, fleet: Dictionary, faction: String, stop: Dictionary
 	var result := {"reason": "", "total": 0, "profit": 0}
 	for good in orders:
 		var sale := Trade.sell(w, int(fleet["id"]), good, orders[good], faction)
+		Experience.sold(fleet, sale)
 		result["total"] += int(sale["total"])
 		result["profit"] += int(sale["profit"])
 	return result
@@ -326,4 +327,4 @@ static func _leg(fleet: Dictionary, faction: String, origin: String, dest: Strin
 	var nm := GameData.routes.distance_nm(origin, dest)
 	var speed := Voyage.fleet_speed(fleet["ships"], cargo, faction, origin, dest, fleet.get("upgrades", []))
 	var seconds := Voyage.sail_seconds(nm, speed)
-	return {"seconds": seconds, "cost": Voyage.cost_cents(fleet["ships"], seconds / World.day_seconds())}
+	return {"seconds": seconds, "cost": Voyage.route_cost(fleet["ships"], seconds / World.day_seconds(), faction, origin, dest)}

@@ -41,9 +41,9 @@ func restore_world() -> void:
 	elif not SaveData.in_foreground():
 		_restore_pending = true
 	else:
-		if (Contracts.missing(world()) or world().gold_due > 0) and not SaveData.commit(func() -> void:
+		if (Contracts.missing(world()) or world().gold_due > 0 or float(world().progression["due"]) > 0.0) and not SaveData.commit(func() -> void:
 				Contracts.refresh(world(), SaveData.faction)
-				SaveData.gold += world().take_gold_due()):
+				_apply_world_income()):
 			if not _restore_pending:
 				save_failed.emit()
 			_restore_pending = true
@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 		w.advance(delta, SaveData.faction)
 	elif SaveData.commit(func() -> void:
 			world().advance(delta, SaveData.faction)
-			SaveData.gold += world().take_gold_due()):
+			_apply_world_income()):
 		_pending_fail = false
 		changed.emit()
 		inbox_ready.emit()
@@ -90,7 +90,8 @@ func _tick_auto_routes() -> void:
 		return
 	if SaveData.commit(func() -> void:
 			for id in ids:
-				SaveData.gold = AutoRoutes.visit(world(), id, SaveData.faction, SaveData.gold)):
+				SaveData.gold = AutoRoutes.visit(world(), id, SaveData.faction, SaveData.gold)
+			_apply_world_income()):
 		changed.emit()
 		_auto_save_failed = false
 	elif not _auto_save_failed:
@@ -226,7 +227,8 @@ func sell(good_id: String, qty: int) -> Dictionary:
 	var ok := SaveData.commit(func() -> void:
 		res.merge(Trade.sell(SaveData.world, int(main_fleet()["id"]), good_id, qty, SaveData.faction))
 		if res["ok"]:
-			SaveData.gold += int(res["total"]))
+			SaveData.gold += int(res["total"])
+			Experience.sold(main_fleet(), res))
 	return _finish(res, ok)
 
 
@@ -284,7 +286,8 @@ func depart(to_id: String) -> Dictionary:
 		res.merge(world().depart(int(main_fleet()["id"]), to_id, SaveData.faction, SaveData.gold, encounter_policy,
 			Release.unlocked("realtime_combat", SaveData.level)))
 		if res["ok"]:
-			SaveData.gold -= int(res["cost"]))
+			SaveData.gold -= int(res["cost"])
+			_apply_world_income())
 	return _finish(res, ok)
 
 
@@ -312,7 +315,7 @@ func _tick_battle(delta: float) -> void:
 	var saved := SaveData.commit(func() -> void:
 		v["battle"] = b
 		world().finish_battle(int(f["id"]), result, SaveData.faction)
-		SaveData.gold += world().take_gold_due())
+		_apply_world_income())
 	if saved:
 		_battle_pending = false
 		battle_heading = NAN
@@ -343,7 +346,7 @@ func battle_action(action: String) -> Dictionary:
 		v["battle"] = b
 		if result != "":
 			world().finish_battle(int(f["id"]), result, SaveData.faction)
-			SaveData.gold += world().take_gold_due())
+			_apply_world_income())
 	if saved and result != "":
 		battle_heading = NAN
 		inbox_ready.emit()
@@ -408,6 +411,30 @@ func ack_inbox(count: int) -> bool:
 		save_failed.emit()
 		return false
 	return true
+
+
+func _apply_world_income() -> void:
+	SaveData.gold += world().take_gold_due()
+	SaveData.xp += float(world().progression["due"])
+	world().progression["due"] = 0.0
+	while SaveData.level < Release.level_cap() and SaveData.xp >= Experience.needed(SaveData.level):
+		SaveData.xp -= Experience.needed(SaveData.level)
+		SaveData.level += 1
+	if SaveData.level == Release.level_cap():
+		SaveData.xp = 0.0
+
+
+func buy_cartaz(stage_name: String = Release.STAGE) -> Dictionary:
+	if not Release.unlocked("cartaz", SaveData.level, stage_name) or Cartaz.exempt(SaveData.faction):
+		return {"ok": false, "reason": "locked_cartaz"}
+	if main_fleet().get("state") != "docked":
+		return {"ok": false, "reason": "not_docked"}
+	if SaveData.gold < Cartaz.PRICE:
+		return {"ok": false, "reason": "no_gold"}
+	var saved := SaveData.commit(func() -> void:
+		SaveData.gold -= Cartaz.PRICE
+		world().cartaz_expires = world().game_seconds + Cartaz.DAYS * World.day_seconds())
+	return _finish({"ok": true}, saved)
 
 
 func _finish(res: Dictionary, saved: bool) -> Dictionary:

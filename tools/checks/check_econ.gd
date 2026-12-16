@@ -16,7 +16,7 @@ var t: Node
 
 func run(tester: Node) -> void:
 	t = tester
-	for fd in GameData.factions:
+	for fd in GameData.playable_factions():
 		var fid := str(fd["id"])
 		var all := EconSim.route_table(fid, ["sloop"], EconSim.REPEATS, -1, true)   # the same run as the report
 		var rows := EconSim.first_profitable(all)
@@ -76,7 +76,7 @@ func _check_next_ships(fid: String, rows: Array) -> void:
 ## §5.4 / §7.2: the tutorial cargo's first round trip makes 25-40 % of the start money (contract routes: check_contracts).
 func _check_first_trips() -> void:
 	var start := Settings.i("economy", "startGold") * EconSim.CENT
-	for fd in GameData.factions:
+	for fd in GameData.playable_factions():
 		var fid := str(fd["id"])
 		var fr: Array = fd["first_route"]
 		if EconSim.contract_route(fid, fr):

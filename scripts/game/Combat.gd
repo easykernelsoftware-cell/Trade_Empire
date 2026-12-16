@@ -27,10 +27,10 @@ static func roll(seed: int, label: String) -> float:
 	return float(PriceCalc.fnv1a32("%d|%s" % [seed, label])) / 4294967296.0
 
 
-static func chance(sea_days: float) -> float:
+static func chance(sea_days: float, patrol: float = 0.0) -> float:
 	if not Settings.data["combat"]["enabled"]:
 		return 0.0
-	return clampf(cfg("perDay") * sea_days, 0.0, cfg("maxChance"))
+	return clampf(clampf(cfg("perDay") * sea_days, 0.0, cfg("maxChance")) + patrol, 0.0, 1.0)
 
 
 static func fleet_firepower(f: Dictionary) -> float:
@@ -81,9 +81,9 @@ static func flee_chance(fleet_speed: float, p: Dictionary) -> float:
 
 ## The encounter of a voyage: {"met", "policy", "result", "cargo_bp", "bounty", "lost"}. cargo_bp = basis points of
 ## every cargo lot taken (floored per lot at settlement), bounty = cents paid at arrival, lost = run to the nearest port.
-static func resolve(seed: int, f: Dictionary, sea_days: float, fleet_speed: float, policy: String) -> Dictionary:
+static func resolve(seed: int, f: Dictionary, sea_days: float, fleet_speed: float, policy: String, patrol: float = 0.0) -> Dictionary:
 	var out := {"met": false, "policy": policy, "result": "none", "cargo_bp": 0, "bounty": 0, "lost": false}
-	if roll(seed, "meet") >= chance(sea_days):
+	if roll(seed, "meet") >= chance(sea_days, patrol):
 		return out
 	out["met"] = true
 	var p := pirate(seed)

@@ -44,7 +44,7 @@ static func find_button(n: Node, text: String) -> Button:
 ## Docked port: a market (or the contract-only notice); any other port: a departure plan with Set sail or a reason.
 func _check_every_port() -> void:
 	var bad := []
-	for fd in GameData.factions:
+	for fd in GameData.playable_factions():
 		var fid := str(fd["id"])
 		_start(fid)
 		var home := str(fd["start_port"])

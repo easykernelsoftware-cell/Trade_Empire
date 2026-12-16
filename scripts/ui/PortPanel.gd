@@ -213,6 +213,7 @@ func _build_shipyard(f: Dictionary) -> void:
 		names.append(GameData.ship_name(str(s)))
 	_vb.add_child(_label(tr("Gold %s   Fleet %d: %s") % [gold_text_exact(SaveData.gold), int(f["id"]), ", ".join(names)], 26))
 	_build_battle_services(f)
+	_build_cartaz()
 	var gen := _gen
 	for sid in Shipyard.catalog():
 		var sh := GameData.ship(sid)
@@ -262,6 +263,20 @@ func _build_battle_services(f: Dictionary) -> void:
 		button.pressed.connect(func() -> void:
 			if gen == _gen:
 				_show_battle_service_result(GameState.resolve_prize(int(prize["id"]), register, port_id)))
+
+
+func _build_cartaz() -> void:
+	if not Release.unlocked("cartaz", SaveData.level) or Cartaz.exempt(SaveData.faction):
+		return
+	var days_left := ceili((GameState.world().cartaz_expires - GameState.world().game_seconds) / World.day_seconds())
+	if days_left > 0:
+		_vb.add_child(_label(tr("Cartaz: %d days left") % days_left, 24))
+	var button := _button(tr("Buy cartaz %s") % gold_text_exact(Cartaz.PRICE), Color.WHITE, Vector2(0, 64))
+	_vb.add_child(button)
+	var gen := _gen
+	button.pressed.connect(func() -> void:
+		if _gen == gen:
+			_show_battle_service_result(GameState.buy_cartaz()))
 
 
 func _show_battle_service_result(result: Dictionary) -> void:
@@ -556,8 +571,11 @@ func _build_forecast(f: Dictionary, plan: Dictionary) -> void:
 ## Pirate risk (Combat.risk) and the choice of what the fleet does if it meets them.
 func _build_policy(f: Dictionary, plan: Dictionary) -> void:
 	if Release.unlocked("realtime_combat", SaveData.level):
-		var chance := int(round(100.0 * Combat.chance(float(plan["days"]))))
+		var patrol := float(plan.get("patrol", 0.0))
+		var chance := int(round(100.0 * Combat.chance(float(plan["days"]), patrol)))
 		_vb.add_child(_label(tr("Pirates: %d%% chance") % chance + " · " + tr("Choose how to respond at sea"), 24))
+		if patrol > 0.0:
+			_vb.add_child(_label(tr("No cartaz: Portuguese patrol risk"), 24))
 		return
 	var pol := GameState.encounter_policy
 	var r := Combat.risk(f, float(plan["days"]), float(plan["speed"]), pol)

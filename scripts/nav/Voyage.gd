@@ -52,3 +52,10 @@ static func cost_cents(ship_ids: Array, sea_days: float) -> int:
 		crew += int(GameData.ship(str(s)).get("crew", 0))
 	var per_day := float(crew) * Settings.f("economy", "crewWagePerDay") + float(ship_ids.size()) * Settings.f("economy", "suppliesPerDay")
 	return int(ceil(snappedf(per_day * sea_days * 100.0, 0.000001)))
+
+
+static func route_cost(ship_ids: Array, days: float, faction: String, origin: String, destination: String) -> int:
+	var cost := cost_cents(ship_ids, days)
+	if route_region(origin, destination) == "indian_ocean" and faction == "portugal":
+		return (cost * 85 + 99) / 100
+	return cost

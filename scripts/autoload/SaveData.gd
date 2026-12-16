@@ -18,6 +18,7 @@ var gold: int = 0   # 0.01 G units
 var paid_gold: int = 0   # 0.01 G units of `gold` that came from purchases: survives new_game() (capped by what is left)
 var generation: int = 0   # +1 on every new_game(): a reset save is a choice, not a fresh install (CloudSave must not undo it)
 var level: int = 1
+var xp := 0.0
 var tutorial: int = -1   # first-session guide step (Tutorial.gd); -1 = done or skipped. A new faction choice starts it at 0
 var play_seconds: float = 0.0   # total time in game, shown in the cloud conflict dialog
 var last_saved_unix: int = 0
@@ -145,6 +146,8 @@ func is_valid_save(d: Variant) -> bool:
 	var sp: Variant = d.get("start_port", "")
 	if typeof(f) != TYPE_STRING or typeof(sp) != TYPE_STRING:
 		return false
+	if not _is_num(d.get("xp", 0.0)) or float(d.get("xp", 0.0)) < 0.0:
+		return false
 	var tut: Variant = d.get("tutorial", -1)
 	if not _is_num(tut) or float(tut) != floorf(float(tut)) or float(tut) < -1.0 or float(tut) > float(Tutorial.GOAL):
 		return false
@@ -171,6 +174,7 @@ func apply_dict(d: Dictionary) -> void:
 	paid_gold = maxi(0, _int_of(d.get("paid_gold"), 0))
 	generation = maxi(0, _int_of(d.get("generation"), 0))
 	level = Release.clamp_level(_int_of(d.get("level"), 1))   # the stage cap (design.md §10.2): never past it
+	xp = maxf(0.0, _float_of(d.get("xp"), 0.0))
 	tutorial = clampi(_int_of(d.get("tutorial"), -1), -1, Tutorial.GOAL)   # saves from before M3-6: no guide
 	play_seconds = maxf(0.0, _float_of(d.get("play_seconds"), 0.0))
 	last_saved_unix = _int_of(d.get("last_saved_unix"), 0)
@@ -219,6 +223,7 @@ func start_faction(id: String, port_id: String) -> bool:
 	world = World.new()
 	world_epoch += 1
 	world.start(port_id, START_SHIPS)
+	world.cartaz_expires = Cartaz.initial_expiry(id)
 	Contracts.refresh(world, id)
 	if save():
 		return true
@@ -317,7 +322,7 @@ func _save_to(paths: Array) -> bool:
 
 ## Everything save() persists (also the cloud backup payload).
 func to_dict() -> Dictionary:
-	return {"version": SAVE_VERSION, "faction": faction, "start_port": start_port, "gold": gold, "paid_gold": paid_gold, "generation": generation, "level": level, "tutorial": tutorial,
+	return {"version": SAVE_VERSION, "faction": faction, "start_port": start_port, "gold": gold, "paid_gold": paid_gold, "generation": generation, "level": level, "xp": xp, "tutorial": tutorial,
 		"play_seconds": play_seconds, "last_saved_unix": last_saved_unix, "camera": camera,
 		"entitlements": entitlements, "purchased": purchased, "granted_tokens": granted_tokens, "ad_elapsed": ad_elapsed,
 		"world": world.to_dict()}

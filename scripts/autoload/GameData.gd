@@ -236,6 +236,12 @@ func port(id: String) -> Dictionary:
 	return _port_by_id.get(id, {})
 
 
+func playable_factions(stage_name: String = Release.STAGE) -> Array:
+	if stage_name == "slice":
+		return factions.filter(func(row: Dictionary) -> bool: return row["id"] in ["ming", "joseon", "japan"])
+	return factions
+
+
 func faction(id: String) -> Dictionary:
 	return _faction_by_id.get(id, {})
 

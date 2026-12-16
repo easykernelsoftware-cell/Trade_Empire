@@ -121,6 +121,16 @@ func _report_automatic_routes(out_path: String) -> void:
 		var ceiling := NavalBattle.capture_ceiling_pm(level)
 		_w("- 레벨 %d 나포 상한 %.2fG/분, 비교 자동 무역 %.2fG/분" % [level, ceiling, comparison["pm"]])
 		ok = ok and ceiling < float(comparison["pm"])
+	_w("")
+	_w("## 포르투갈·무굴 첫 왕복")
+	_w("")
+	for faction in ["portugal", "mughal"]:
+		var route := Tutorial.route(faction)
+		var result := EconSim.new(faction).guided_round_trip(route[0], route[1], Tutorial.cargo(faction, "out"), Tutorial.cargo(faction, "back"))
+		var profit := 100.0 * float(result.get("profit", 0)) / (Settings.i("economy", "startGold") * EconSim.CENT)
+		_w("- %s %s ↔ %s: 초기 자금 대비 순이익 %.2f%%" % [
+			GameData.faction_name(faction), GameData.port_name(route[0]), GameData.port_name(route[1]), profit])
+		ok = ok and result["ok"] and profit >= 25.0 and profit <= 40.0
 	var report := FileAccess.open(out_path, FileAccess.WRITE)
 	if report == null:
 		push_error("EconSim: cannot write " + out_path)
@@ -163,7 +173,7 @@ func _report(repeats: int) -> bool:
 	_w("gold below the trip's starting balance).")
 	var ok := true
 	var all_rows := {}
-	for fd in GameData.factions:
+	for fd in GameData.playable_factions():
 		var fid := str(fd["id"])
 		all_rows[fid] = _faction_section(fid, repeats)
 		if not _quick:
@@ -241,7 +251,7 @@ func _price_gap_section() -> void:
 
 ## True when a port some start faction may trade at in this stage trades `gid`.
 func _reachable_market(gid: String) -> bool:
-	for fd in GameData.factions:
+	for fd in GameData.playable_factions():
 		for p in GameData.ports:
 			if gid in p.get("trades", []) and AccessRules.can_trade(str(fd["id"]), str(p["port_id"])):
 				return true
@@ -252,7 +262,7 @@ func _unused_goods_section() -> void:
 	_w("")
 	_w("## Goods no start faction has a reason to buy (§5.4)")
 	var used := {}
-	for fd in GameData.factions:
+	for fd in GameData.playable_factions():
 		for sid in ["sloop", "junk"]:
 			var sim := EconSim.new(str(fd["id"]), [sid])
 			for pair in EconSim.route_pairs(str(fd["id"])):
@@ -280,7 +290,7 @@ func _first_trip_section() -> void:
 	_w("## First round trip on the first route (§5.4 target: 25-40 %% of the %dG start money with the tutorial cargo)" % Settings.i("economy", "startGold"))
 	_w("| faction | route | tutorial cargo out / back | tutorial profit | free (greedy) first trip |")
 	_w("|---|---|---|---:|---:|")
-	for fd in GameData.factions:
+	for fd in GameData.playable_factions():
 		var fid := str(fd["id"])
 		var fr: Array = fd.get("first_route", [])
 		if fr.size() != 2:

@@ -38,7 +38,7 @@ func run(tester: Node) -> void:
 func _check_scope() -> void:
 	var reach := {}   # port ids some faction can enter in the slice, at the level cap
 	var goods := {}
-	for f in GameData.factions:
+	for f in GameData.playable_factions():
 		for p in GameData.ports:
 			if AccessRules.sea_open(str(f["id"]), str(p["port_id"]), Release.level_cap()):
 				reach[str(p["port_id"])] = str(p.get("region", ""))
@@ -55,7 +55,7 @@ func _check_scope() -> void:
 	var ns := GameData.ships.size()
 	t.check(ns >= 3 and ns <= 4, "slice ships 3-4 (%d)" % ns)
 	var fids: Array = []
-	for f in GameData.factions:
+	for f in GameData.playable_factions():
 		fids.append(str(f["id"]))
 	fids.sort()
 	t.check(fids == ["japan", "joseon", "ming"], "slice factions: Ming, Joseon, Japan %s" % [fids])

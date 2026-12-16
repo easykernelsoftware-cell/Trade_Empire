@@ -76,6 +76,11 @@ static func _contract_line(e: Dictionary) -> String:
 ## Pirates on the way (Combat.gd), after the arrival line; "" when none were met.
 static func _combat_text(e: Dictionary) -> String:
 	var taken := int(e.get("taken", 0))
+	if e.get("opponent") == "patrol" and e.get("combat", "none") != "none":
+		var label: String = {"won": "Beat off the Portuguese patrol", "lost": "Lost to the Portuguese patrol",
+			"fled": "Outran the Portuguese patrol", "paid": "Paid the Portuguese patrol"}.get(e["combat"], "Portuguese patrol")
+		return "\n" + TranslationServer.translate(label) + TranslationServer.translate(" (cargo −%d, bounty %s)") % [
+			taken, PortPanel.gold_text_exact(int(e.get("bounty", 0)))]
 	match str(e.get("combat", "none")):
 		"won":
 			return "\n" + TranslationServer.translate("Beat off pirates: +%s") % PortPanel.gold_text_exact(int(e.get("bounty", 0)))

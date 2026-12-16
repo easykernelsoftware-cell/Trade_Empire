@@ -22,7 +22,7 @@ const STAGES := {
 		"features": {
 			"start_sea": 1, "weak_pirates": 1, "shipyard": 1, "upgrades": 1, "auto_combat": 1,
 			"transport_contracts": 1, "typhoon": 1,
-			"realtime_combat": 1, "boarding": 1, "capture": 1, "all_contracts": 1, "monsoon": 1, "epidemic": 1, "harvest": 1,
+			"cartaz": 1, "realtime_combat": 1, "boarding": 1, "capture": 1, "all_contracts": 1, "monsoon": 1, "epidemic": 1, "harvest": 1,
 			"adjacent_seas": 6, "ai_merchants": 6, "auto_routes": 1, "ocean_crossing": 11, "trading_posts": 11,
 		},
 	},
@@ -37,7 +37,7 @@ const SLICE_OPEN := ["start_sea", "weak_pirates", "shipyard", "upgrades", "auto_
 ## Features the slice must keep closed (design.md §11.1 "없음" rows and §10.2 levels 6-10).
 const SLICE_CLOSED := ["realtime_combat", "ai_merchants", "trading_posts", "adjacent_seas",
 	"ocean_crossing", "all_contracts", "monsoon", "epidemic", "harvest", "war", "hurricane", "ranking", "boarding",
-	"capture"]
+	"capture", "cartaz"]
 
 
 static func stage() -> Dictionary:

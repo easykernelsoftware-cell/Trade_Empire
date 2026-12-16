@@ -35,6 +35,14 @@ func _ready() -> void:
 	vb.add_theme_constant_override("separation", 22)
 	panel.add_child(vb)
 	vb.add_child(_label(tr("Settings"), 48))
+	if GameState.active():
+		var level := _label("", 26)
+		vb.add_child(level)
+		var refresh := func() -> void:
+			level.text = tr("Level %d · XP %.0f / %.0f") % [SaveData.level, SaveData.xp, Experience.needed(SaveData.level)]
+		GameState.changed.connect(refresh)
+		tree_exiting.connect(func() -> void: GameState.changed.disconnect(refresh))
+		refresh.call()
 	vb.add_child(_label(tr("Language"), 28))
 	var langs := HBoxContainer.new()
 	langs.add_theme_constant_override("separation", 16)

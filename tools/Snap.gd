@@ -16,6 +16,11 @@ func _ready() -> void:
 	var main: Node = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await get_tree().process_frame
+	if args.has("factions_v1"):
+		main.faction_panel.free()
+		main._show_faction_panel("v1")
+		await get_tree().process_frame
+		main.faction_panel.find_children("*", "ScrollContainer", true, false)[0].scroll_horizontal = 900
 	if args.has("faction"):
 		main.choose_faction(str(args["faction"]))
 	elif not args.has("panel") and main.faction_panel != null:

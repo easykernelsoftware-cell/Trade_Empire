@@ -99,8 +99,9 @@ func _on_tap(pos: Vector2) -> void:
 	markers.handle_tap(pos)
 
 
-func _show_faction_panel() -> void:
+func _show_faction_panel(stage_name: String = Release.STAGE) -> void:
 	faction_panel = FactionPanel.new()
+	faction_panel.stage_name = stage_name
 	faction_panel.name = "FactionPanel"
 	ui.add_child(faction_panel)
 	faction_panel.chosen.connect(choose_faction)

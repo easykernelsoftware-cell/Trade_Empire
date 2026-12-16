@@ -50,7 +50,8 @@ static func entry_block(faction_id: String, port_id: String, ship_ids: Array) ->
 		"allow", "contract":
 			pass
 		"permit":
-			return "permit_needed"
+			if not has_port_permit(faction_id, port_id):
+				return "permit_needed"
 		_:
 			return "denied"
 	var depth := int(DRAFT_RANK.get(str(p.get("depth", "deep")), 2))
@@ -63,5 +64,10 @@ static func entry_block(faction_id: String, port_id: String, ship_ids: Array) ->
 ## Free trade at a port: a market in an open sea whose access for the faction is "allow".
 static func can_trade(faction_id: String, port_id: String) -> bool:
 	var p := GameData.port(port_id)
-	return str(p.get("type")) == "market" and str(p.get("access", {}).get(faction_id, "")) == "allow" \
-		and sea_open(faction_id, port_id)
+	var access: String = p.get("access", {}).get(faction_id, "")
+	return p.get("type") == "market" and sea_open(faction_id, port_id) \
+		and (access == "allow" or (access == "permit" and has_port_permit(faction_id, port_id)))
+
+
+static func has_port_permit(faction_id: String, port_id: String) -> bool:
+	return faction_id == "joseon" and port_id in ["nagasaki", "hirado"] and SaveData.level >= 5
