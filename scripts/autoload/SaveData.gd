@@ -135,7 +135,7 @@ func apply_dict(d: Dictionary) -> void:
 	gold = _int_of(d.get("gold"), Settings.i("economy", "startGold") * 100)
 	paid_gold = maxi(0, _int_of(d.get("paid_gold"), 0))
 	generation = maxi(0, _int_of(d.get("generation"), 0))
-	level = maxi(1, _int_of(d.get("level"), 1))
+	level = Release.clamp_level(_int_of(d.get("level"), 1))   # the stage cap (design.md §10.2): never past it
 	tutorial = clampi(_int_of(d.get("tutorial"), -1), -1, Tutorial.GOAL)   # saves from before M3-6: no guide
 	play_seconds = maxf(0.0, _float_of(d.get("play_seconds"), 0.0))
 	last_saved_unix = _int_of(d.get("last_saved_unix"), 0)
