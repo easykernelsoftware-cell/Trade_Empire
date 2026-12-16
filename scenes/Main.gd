@@ -15,6 +15,7 @@ var settings_panel: SettingsPanel
 var fleet_overlay: FleetOverlay
 var port_panel: PortPanel
 var summary: ReturnSummary
+var tutorial_bar: TutorialBar
 var _toast: Label
 var _toast_gen := 0
 
@@ -44,8 +45,18 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.name = "Hud"
 	ui.add_child(hud)
+	tutorial_bar = TutorialBar.new()
+	tutorial_bar.name = "TutorialBar"
+	tutorial_bar.step_shown.connect(func(pid: String) -> void:
+		if pid != "":
+			markers.highlight_id = pid   # the guide points at this port
+		elif markers.highlight_id != "" and port_panel == null:
+			markers.highlight_id = ""   # the guide ended: nothing to point at
+		markers.queue_redraw())
+	ui.add_child(tutorial_bar)
 	_connect()
 	_restore_view()
+	GameState.tutorial_check.call_deferred()   # a restored or offline-settled save may already be past the shown step
 	if SaveData.faction == "":
 		_show_faction_panel()
 	elif not GameState.world().inbox.is_empty():
@@ -103,6 +114,7 @@ func choose_faction(id: String) -> void:
 		faction_panel = null
 	hud.update_gold()
 	markers.highlight_id = SaveData.start_port
+	tutorial_bar.refresh()
 	locate(Settings.f("camera", "focusTime"))
 
 
@@ -127,6 +139,7 @@ func open_port(id: String) -> void:
 	port_panel.open(id)
 	markers.highlight_id = id
 	markers.queue_redraw()
+	GameState.tutorial_check(id)
 
 
 ## Return summary (design.md §4.3): shown once the events are saved; OK clears them.

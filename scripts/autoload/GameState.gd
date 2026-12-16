@@ -11,6 +11,7 @@ signal changed   # gold, cargo, fleets or markets changed (after a successful sa
 signal inbox_ready   # World.inbox has events the player has not seen (return summary)
 signal save_failed
 signal fleet_selected   # the player switched the fleet they control (UI only, nothing saved)
+signal tutorial_changed   # SaveData.tutorial moved on (saved)
 
 var selected_fleet := 0   # id of the fleet the player controls; 0 or a missing id = the first fleet
 var _selected_epoch := -1   # SaveData.world_epoch `selected_fleet` was chosen in: a new game or a restore forgets it
@@ -192,6 +193,32 @@ func accept_contract(id: int) -> Dictionary:
 	var res: Dictionary = {}
 	var ok := SaveData.commit(func() -> void: res.merge(Contracts.accept(SaveData.world, fid, id, SaveData.faction)))
 	return _finish(res, ok)
+
+
+var _tutorial_opened := ""   # the last port screen opened while the guide waits for it (not saved)
+
+
+## First-session guide (Tutorial.gd): moves the step on from the game state; `opened` = a port screen just opened.
+## A failed save leaves the step (it is tried again on the next change).
+func tutorial_check(opened: String = "") -> void:
+	if not active() or SaveData.tutorial == Tutorial.DONE:
+		return
+	if opened != "":
+		_tutorial_opened = opened   # kept until the step it moves on is saved
+	var n := Tutorial.next(SaveData.tutorial, world(), world().fleet(1), SaveData.faction, _tutorial_opened)
+	if n != SaveData.tutorial:
+		tutorial_set(n)
+
+
+## Sets the step (LOOK -> OPEN_HOME after the camera moved, "Skip", "OK" on the goal): one save.
+func tutorial_set(step: int) -> void:
+	if not active() or step == SaveData.tutorial:
+		return
+	if SaveData.commit(func() -> void: SaveData.tutorial = step):
+		_tutorial_opened = ""
+		tutorial_changed.emit()
+	else:
+		save_failed.emit()
 
 
 ## What the selected fleet does if pirates meet it (Combat.POLICIES), chosen on the departure screen. Not saved.

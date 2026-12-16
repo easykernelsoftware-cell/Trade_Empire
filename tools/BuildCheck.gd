@@ -17,6 +17,7 @@ const CHECKS := [
 	"res://tools/checks/check_combat.gd",
 	"res://tools/checks/check_departure.gd",
 	"res://tools/checks/check_contracts.gd",
+	"res://tools/checks/check_tutorial.gd",
 ]
 
 var _fail := 0
