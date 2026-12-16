@@ -583,3 +583,69 @@ static func region_spread(rows: Array) -> String:
 			parts.append("%s %.0f %% (%.1f / %.1f / %.1f)" % [reg, float(t3["spread"]) * 100.0,
 				top[0]["rep_pm"], top[1]["rep_pm"], top[2]["rep_pm"]])
 	return ", ".join(parts) if not parts.is_empty() else "no single-region routes"
+
+
+# ---- M4 v1.0 scope (every sea open) ----
+
+## §11.4 M4 "goods": per good the best one-unit margin (sell - buy) / buy over the free-trade market pairs of any start
+## faction, with every sea open, target stocks, day 0 prices, the faction's premium (no post) and freshness after
+## the start sloop's voyage carrying that one unit. A pair counts only when the unit and the one-way voyage cost fit
+## the start money (economy.startGold). {gid: {"margin" (-1 when no pair), "faction", "a", "b"}}.
+static func good_margins() -> Dictionary:
+	var keep := AccessRules.all_seas_open
+	AccessRules.all_seas_open = true
+	var m := Market.new()
+	m.reset()
+	var start := Settings.i("economy", "startGold") * CENT
+	var out := {}
+	for g in GameData.goods:
+		var gid := str(g["id"])
+		var best := {"margin": -1.0, "faction": "", "a": "", "b": ""}
+		for fd in GameData.factions:
+			var fid := str(fd["id"])
+			var prem := PriceCalc.premium_bp(fid, gid, false)
+			var mk: Array = []
+			for p in GameData.ports:
+				var pid := str(p["port_id"])
+				if m.trades(pid, gid) and AccessRules.can_trade(fid, pid) and AccessRules.entry_block(fid, pid, ["sloop"]) == "":
+					mk.append(pid)
+			for a in mk:
+				var buy := m.quote(a, gid, 1, Market.BUY, 0, prem)
+				if not buy["ok"] or int(buy["total"]) <= 0:
+					continue
+				for b in mk:
+					if a == b or not GameData.routes.has_route(a, b):
+						continue
+					var days := Voyage.sail_seconds(GameData.routes.distance_nm(a, b),
+						Voyage.fleet_speed(["sloop"], 1, fid, a, b)) / World.day_seconds()
+					if int(buy["total"]) + Voyage.cost_cents(["sloop"], days) > start:
+						continue   # the start money cannot pay for the unit and the voyage
+					var sell := m.quote(b, gid, 1, Market.SELL, 0, prem, PriceCalc.freshness(float(g.get("decay", 0.0)), days))
+					var mg := float(int(sell["total"]) - int(buy["total"])) / float(buy["total"])
+					if sell["ok"] and mg > float(best["margin"]):
+						best = {"margin": mg, "faction": fid, "a": a, "b": b}
+		out[gid] = best
+	AccessRules.all_seas_open = keep
+	return out
+
+
+## §11.4 M4 v1.0 balance: the faction's route table (start sloop) over the routes whose two ports lie in `region`,
+## with every sea open. Same rows and ranking as route_table (first-trip losses kept).
+static func region_table(faction_id: String, region: String, repeats: int) -> Array:
+	var keep := AccessRules.all_seas_open
+	AccessRules.all_seas_open = true
+	var rows := []
+	for pair in route_pairs(faction_id):
+		if str(GameData.port(pair[0])["region"]) != region or str(GameData.port(pair[1])["region"]) != region:
+			continue
+		var r := EconSim.new(faction_id, ["sloop"]).measure_route(pair[0], pair[1], repeats)
+		if not r["ok"] or float(r["rep_pm"]) <= 0.0:
+			continue
+		r["first_ok"] = int(r["first_profit"]) > 0
+		r["a"] = pair[0]
+		r["b"] = pair[1]
+		r["region"] = region
+		rows.append(r)
+	AccessRules.all_seas_open = keep
+	rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["rep_pm"]) > float(y["rep_pm"]))
+	return rows

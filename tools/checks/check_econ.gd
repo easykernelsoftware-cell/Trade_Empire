@@ -5,6 +5,8 @@ extends RefCounted
 ## M3-0 balance (§5.4): tutorial first round trip 25-40 %, 6-10 round trips to each next ship, a second fleet pays off.
 ## M4 slice balance (§11.4 M4): every faction 6-10 round trips to the junk too (the M3 Japan exception is gone), and the
 ## top 3 distinct East Asian routes within 20 % (1 - third / first <= 0.20, three routes with a positive G/min).
+## M4 goods (§11.4 M4): with every sea open, every good of the 24 has a free-trade pair where one unit bought at target
+## stock (premium included) sells for at least 15 % more after the sloop's voyage.
 
 const SLICE_SEA := "east_asia"
 const MAX_SPREAD := 0.20
@@ -37,6 +39,7 @@ func run(tester: Node) -> void:
 	t.check(first["ok"] and first["first_profit"] == again["first_profit"] and first["rep_profit"] == again["rep_profit"],
 		"the simulator is deterministic (same run, same gold)")
 	_check_measures()
+	_check_good_margins()
 
 
 ## The measurements on a hand-checkable case: profit = gold change, working capital = deepest drop below the start.
@@ -110,3 +113,37 @@ func _check_tutorial_validation() -> void:
 	GameData._validate_tutorial_cargo(GameData.faction("ming"))
 	t.check(GameData.errors.size() == before, "the shipped tutorial cargo validates")
 	GameData.errors.resize(before)
+
+
+func _check_good_margins() -> void:
+	var gm := EconSim.good_margins()
+	var low: Array = []
+	for gid in gm:
+		if float(gm[gid]["margin"]) < 0.15:
+			low.append("%s %.0f %%" % [gid, float(gm[gid]["margin"]) * 100.0])
+	t.check(gm.size() == GameData.goods.size() and gm.size() == 24 and low.is_empty(),
+		"every one of the 24 goods has a reason to buy: a one-unit margin of 15 %% or more with every sea open %s" % [low])
+	t.check(not AccessRules.all_seas_open, "good_margins puts the sea lock back")
+	AccessRules.all_seas_open = true   # the helpers restore the flag they found, also when it was on
+	EconSim.good_margins()
+	var on_after := AccessRules.all_seas_open
+	EconSim.region_table("ming", "indian_ocean", 0)
+	on_after = on_after and AccessRules.all_seas_open
+	AccessRules.all_seas_open = false
+	t.check(on_after, "good_margins / region_table leave all_seas_open on when it was on")
+	# §11.4 M4 v1.0: normal-stock price gap over every market (EconSim.price_gaps covers all ports)
+	var over: Array = []
+	for pair in [[Settings.i("economy", "premiumBp"), 2.4], [PriceCalc.MIN_PREMIUM_BP, 2.6]]:
+		var gaps := EconSim.price_gaps(int(pair[0]))
+		for gid in gaps:
+			if float(gaps[gid]) > float(pair[1]):
+				over.append("%s %.2f > %.1f" % [gid, float(gaps[gid]), float(pair[1])])
+	t.check(over.is_empty(), "normal-stock price gap <= 2.4 (base premium) and <= 2.6 (largest discount) over all 37 ports %s" % [over])
+	# region_table ranks like route_table: the same sea's rows of the full table, in the same order
+	AccessRules.all_seas_open = true
+	var full := EconSim.route_table("ming", ["sloop"], 1, -1, true).filter(func(r: Dictionary) -> bool:
+		return str(GameData.port(r["a"])["region"]) == "southeast_asia" and str(GameData.port(r["b"])["region"]) == "southeast_asia")
+	AccessRules.all_seas_open = false
+	var part := EconSim.region_table("ming", "southeast_asia", 1)
+	t.check(full.map(func(r: Dictionary) -> String: return "%s>%s" % [r["a"], r["b"]]) == part.map(func(r: Dictionary) -> String: return "%s>%s" % [r["a"], r["b"]]),
+		"region_table ranks the routes of one sea as route_table does (%d routes)" % part.size())
