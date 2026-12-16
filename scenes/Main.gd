@@ -139,7 +139,7 @@ func open_port(id: String) -> void:
 	if SaveData.faction == "" or auto_route_panel != null:
 		return
 	if port_panel == null:
-		port_panel = PortPanel.new()
+		port_panel = BasicPortPanel.new() if Release.BASIC_GAME else PortPanel.new()
 		port_panel.name = "PortPanel"
 		ui.add_child(port_panel)
 		port_panel.closed.connect(func() -> void: port_panel = null)

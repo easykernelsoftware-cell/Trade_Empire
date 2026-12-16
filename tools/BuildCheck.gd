@@ -12,12 +12,13 @@ const CHECKS := [
 	"res://tools/checks/check_voyage.gd",
 	"res://tools/checks/check_basic_save.gd",
 	"res://tools/checks/check_basic_economy.gd",
-	"res://tools/checks/check_port_ui.gd",
+	"res://tools/checks/check_basic_port_panel.gd",
 	"res://tools/checks/check_goods.gd",
 ]
 
 # Features and balance checks deferred by design.md §0.1.
 const DEFERRED_CHECKS := [
+	"res://tools/checks/check_port_ui.gd",
 	"res://tools/checks/check_market.gd",
 	"res://tools/checks/check_auto_routes.gd",
 	"res://tools/checks/check_progression.gd",
@@ -35,7 +36,6 @@ const DEFERRED_CHECKS := [
 # Deferred cases in otherwise active check files.
 const DEFERRED_CASES := {
 	"check_clock.gd": ["_check_stock_recovery"],
-	"check_port_ui.gd": ["_check_day_change", "_check_next_unit_lots"],
 	"check_voyage.gd": ["_check_access", "_check_order", "_check_closure"],
 }
 

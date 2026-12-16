@@ -336,3 +336,60 @@ Subject: a single game item icon of a small round tea brick / tea cake wrapped h
 ```
 Subject: a 1602-era Portuguese-style three-masted caravel with white triangular lateen sails and one square sail, warm wood hull, side 3/4 view facing right, cute toy proportions, medium size between a sloop and a junk, no cross symbols on sails. Square 1:1 canvas.
 ```
+
+## 2026-12-16 · B-3 누락 상품 아이콘
+
+내장 ImageGen으로 만든 아래 원본을 채택했다. 상품별 파일은 `assets/art/goods/<상품 ID>.png`에 256×256 투명 PNG로 저장했다. 시트는 셀별로 잘라 `tools/clean_alpha.py`에 넣었으며 두 번째 시트는 알파 문턱값 110을 사용했다. 기존 상품 아이콘 10종은 그대로 사용했다.
+
+| 원본 | 게임에 적용한 상품 | 상태 |
+|---|---|---|
+| `art_src/goods/pepper-v1.png` | pepper | B-3 적용 |
+| `art_src/goods/spices-cotton-atlas-v1.png` | clove, nutmeg, cinnamon, saffron, turmeric, cotton | B-3 적용 |
+| `art_src/goods/trade-goods-atlas-v1.png` | carpet, chintz, coffee, tin, gems, pearls, indigo | B-3 적용 |
+
+참고 이미지는 `docs/reference/style_reference.webp`, `assets/art/goods/ginger.png`, `assets/art/goods/tea.png`였다. 두 시트에는 새 후추 아이콘도 참고로 넣었다.
+
+### 공통 프롬프트
+
+```
+Casual mobile game asset in the exact style of the attached reference image:
+bright, cozy, toy-like cartoon illustration, rounded chubby shapes,
+soft glossy shading with a top-left light source and a small highlight,
+clean saturated pastel colors (cream #FBF1DC, turquoise sea #1FA6CC,
+mint #62D3DE, warm gold #F6B23C, deep teal #1E6E73),
+no black outlines (use a slightly darker shade of the same color if needed),
+no text, no letters, no numbers, no watermark,
+centered subject with about 8% padding, transparent background,
+no drop shadow on the background, no photorealism, no gritty texture.
+```
+
+### 후추
+
+```
+Subject: a single game item icon of black peppercorns heaped in a small golden wooden scoop, front 3/4 view, readable at 64px. This icon depicts the Trade Empire commodity pepper. Reference images provide visual style.
+```
+
+### 상품 시트
+
+```
+Create ONE sprite atlas, [a landscape 3-column by 2-row / a square 3-column by 3-row] evenly spaced invisible grid, for the pictured existing Trade Empire commodity inventory art. Use only the separate pepper, ginger and tea commodity icons as composition references. The general UI reference supplies only the bright teal, gold and cream colors. No dark backgrounds or UI designs. A transparent atlas with isolated miniature toy-colored objects floating in empty transparent space. The transparent corridors must cleanly separate each cell, with every object wholly inside the middle 72% of its cell. Use bold compact shapes, flat cartoony glossy color, minimal detail. ABSOLUTELY NO gold borders, frames, walls, floors, cards, cell outlines, circles, labels or decoration. The entire canvas outside the individual objects is genuinely transparent, like a PNG sticker sheet. Exact subjects in exact grid positions, listed by rows:
+
+3 × 2
+row 1 column 1: three dried cloves with nail-shaped heads
+row 1 column 2: one whole nutmeg and one cut nutmeg seed
+row 1 column 3: tied cinnamon bark rolls
+row 2 column 1: scarlet saffron threads in a little cream bowl
+row 2 column 2: orange turmeric rhizomes with a vivid cut end
+row 2 column 3: a branch with white fluffy cotton bolls
+
+3 × 3
+row 1 column 1: rolled red-and-gold Persian carpet
+row 1 column 2: folded ivory, teal and coral floral chintz
+row 1 column 3: scoop of coffee beans
+row 2 column 1: two bluish-gray tin ingots
+row 2 column 2: three faceted ruby, sapphire and emerald gemstones
+row 2 column 3: open oyster with white pearls
+row 3 column 1: indigo-blue dyestuff in a simple bowl
+row 3 column 2: empty fully transparent cell
+row 3 column 3: empty fully transparent cell
+```
