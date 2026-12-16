@@ -15,7 +15,6 @@ func run(t: Node) -> void:
 func _start() -> void:
 	SaveData.apply_dict({})
 	SaveData.start_faction("japan", "nagasaki")
-	SaveData.world.pirates = false
 	SaveData.gold = 500000
 
 
@@ -99,7 +98,6 @@ func _check_save(t: Node) -> void:
 	SaveData.fail_next_saves = 1
 	GameState._tick_auto_routes()
 	t.check(before == JSON.stringify(SaveData.to_dict()), "failed shared-fleet save restores gold, markets, cargo, and both route cursors")
-	SaveData.world.pirates = false
 	GameState._tick_auto_routes()
 	var a := SaveData.world.fleet(1)
 	t.check(a["state"] == "sailing" and SaveData.world.fleet(other)["state"] == "sailing",

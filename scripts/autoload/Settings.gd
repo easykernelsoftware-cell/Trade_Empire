@@ -22,10 +22,6 @@ const DEFAULTS := {
 	"fleet": {"maxFleets": 2, "maxShipsPerFleet": 5, "shipyard": ["sloop", "caravel", "junk"]},
 	# Ship upgrades (design.md §9.2): levels per kind, price of level n = ship price * costPctPerLevel % * n,
 	# effect per level as a fraction (hold +8 % is the design value; the others are slice assumptions).
-	# Automatic combat (design.md §10.1, Combat.gd): weak pirates of the slice. Chance = min(maxChance, perDay * sea days).
-	"combat": {"enabled": true, "perDay": 0.01, "maxChance": 0.25, "pirateFire": [2.0, 5.0], "pirateHull": [40.0, 100.0],
-		"pirateSpeed": [5.5, 7.0], "damagePerGun": 3.0, "fleeSlope": 2.0, "caughtFire": 0.8, "tollBp": 1500,
-		"lostCargoBp": 4000, "bountyG": [30, 120]},
 	# Transport contracts (design.md §8.3, Contracts.gd): offers per port with a fleet docked, units,
 	# fee = (base + perNm * nm) x contractPortMult when either end is a contract-only port for the faction (Joseon's Izuhara).
 	"contract": {"offersPerPort": 2, "qty": 20, "feeBaseG": 20.0, "feePerNmG": 0.6, "contractPortMult": 2.4, "maxNm": 150.0},

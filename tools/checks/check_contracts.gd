@@ -23,7 +23,6 @@ func _start(fid: String) -> void:
 	SaveData.fail_next_saves = 0
 	SaveData.apply_dict({})
 	SaveData.start_faction(fid, str(GameData.faction(fid)["start_port"]))
-	SaveData.world.pirates = false
 
 
 func _check_offers() -> void:
@@ -86,7 +85,6 @@ func _check_flow() -> void:
 func _check_partial() -> void:
 	var lw := World.new()
 	lw.start("busan", ["sloop"])
-	lw.pirates = false
 	Contracts.refresh(lw, "joseon")
 	var lc: Dictionary = Contracts.open_at(lw, "busan")[0]
 	Contracts.accept(lw, 1, int(lc["id"]), "joseon")
@@ -105,7 +103,6 @@ func _check_partial() -> void:
 	t.check(Contracts.open_at(sea, "busan").is_empty(), "offers at a port no fleet lies in are dropped")
 	var w := World.new()
 	w.start("busan", ["sloop"])
-	w.pirates = false
 	Contracts.refresh(w, "joseon")
 	var c: Dictionary = Contracts.open_at(w, "busan")[0]
 	Contracts.accept(w, 1, int(c["id"]), "joseon")
@@ -115,7 +112,6 @@ func _check_partial() -> void:
 	t.check(w.gold_due == int(c["fee"]) * 17 / 20, "a toll took 3 of 20: 17/20 of the fee")
 	var d := World.new()
 	d.start("busan", ["sloop"])
-	d.pirates = false
 	Contracts.refresh(d, "joseon")
 	var dc: Dictionary = Contracts.open_at(d, "busan")[0]
 	Contracts.accept(d, 1, int(dc["id"]), "joseon")

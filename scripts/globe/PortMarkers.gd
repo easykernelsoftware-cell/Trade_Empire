@@ -77,7 +77,7 @@ func compute_visible() -> Array:
 			continue
 		out.append({"id": str(p["port_id"]), "pos": screen, "alpha": 1.0 if vis >= 1.0 else 0.45,
 			"tappable": vis >= 1.0 and screen_rect.has_point(screen), "size": size,
-			"locked": SaveData.faction != "" and not AccessRules.sea_open(SaveData.faction, str(p["port_id"]))})
+			"locked": not Release.BASIC_GAME and SaveData.faction != "" and not AccessRules.sea_open(SaveData.faction, str(p["port_id"]))})
 	return out
 
 

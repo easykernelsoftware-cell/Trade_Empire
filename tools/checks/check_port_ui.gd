@@ -11,8 +11,6 @@ func run(tester: Node) -> void:
 	await _check_fits()
 	_check_max_qty()
 	_check_buttons()
-	_check_day_change()
-	_check_next_unit_lots()
 	_check_summary()
 	SaveData.fail_next_saves = 0
 	SaveData.apply_dict({})

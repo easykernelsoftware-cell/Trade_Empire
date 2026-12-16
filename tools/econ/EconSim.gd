@@ -25,7 +25,6 @@ var shock := 0.0   # 0.3: producers start 30 % over target, other markets 30 % u
 var w: World
 var gold := 0   # cents
 var planned := {}   # good_id -> units the planner bought (for the "never worth buying" list)
-var pirates := false   # M3-4: pirates off by default (trade economy alone); on, voyages meet them (fight policy)
 var hold_back := 0   # cents the planner leaves untouched (two fleets: the other fleet's voyage costs)
 
 
@@ -44,7 +43,6 @@ func _init(faction_id: String, ship_ids: Array = ["sloop"], shock_frac: float = 
 ## A fresh world with the fleet docked at `port_id` and the start money.
 func reset(port_id: String, start_gold_cents: int = -1) -> void:
 	w = World.new()
-	w.pirates = pirates
 	w.start(port_id, ships)
 	gold = Settings.i("economy", "startGold") * CENT if start_gold_cents < 0 else start_gold_cents
 	if shock != 0.0:

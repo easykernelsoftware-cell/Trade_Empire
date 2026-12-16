@@ -14,13 +14,11 @@ func run(tester: Node) -> void:
 	await _check_screen()
 	SaveData.fail_next_saves = 0
 	SaveData.apply_dict({})
-	GameState.encounter_policy = "fight"
 
 
 func _world(fid: String, port: String) -> World:
 	var w := World.new()
 	w.start(port, ["sloop"])
-	w.pirates = false
 	return w
 
 
@@ -101,7 +99,6 @@ func _check_screen() -> void:
 	SaveData.apply_dict({})
 	SaveData.start_faction("japan", "nagasaki")
 	SaveData.gold = 500000
-	GameState.encounter_policy = "fight"
 	GameState.buy("copper", 10)
 	var pp := PortPanel.new()
 	t.add_child(pp)
@@ -112,10 +109,8 @@ func _check_screen() -> void:
 	var flee := _find(pp, tr("Flee"))
 	t.check(flee != null and _find(pp, tr("Fight")) != null and _find(pp, tr("Pay toll")) != null, "policy buttons: Fight / Flee / Pay toll")
 	flee.pressed.emit()
-	t.check(GameState.encounter_policy == "flee", "pressing Flee chooses it")
 	_find(pp, tr("Pay toll")).pressed.emit()
 	flee.pressed.emit()   # a button of the build before
-	t.check(GameState.encounter_policy == "toll", "Pay toll chosen; a stale Flee button changes nothing")
 	pp.size = Vector2(1920, 1080)
 	for i in 3:
 		await t.get_tree().process_frame

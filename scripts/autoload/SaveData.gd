@@ -8,7 +8,7 @@ signal saved   # a save() reached the disk (CloudSave schedules its backup from 
 const PATH := "user://save.json"
 const TMP_PATH := PATH + ".tmp"
 const BAK_PATH := PATH + ".bak"
-const SAVE_VERSION := 4   # v2: world, v3: ship upgrades, v4: owned fleets' automatic routes
+const SAVE_VERSION := 5
 const START_SHIPS := ["sloop"]
 const AUTO_SAVE_SECONDS := 10.0
 
@@ -156,7 +156,7 @@ func is_valid_save(d: Variant) -> bool:
 	if GameData.faction(f).is_empty() or GameData.port(sp).is_empty():
 		return false
 	if int(ver) >= 2:
-		return World.validate(d.get("world")) == ""
+		return World.validate(_loadable_world(d)) == ""
 	return true
 
 
@@ -186,12 +186,87 @@ func apply_dict(d: Dictionary) -> void:
 	world = World.new()
 	world_epoch += 1
 	if faction != "":
-		if _int_of(d.get("version"), 1) >= 2 and World.validate(d.get("world")) == "":
-			world.from_dict(d["world"])
+		var data := _loadable_world(d)
+		if _int_of(d.get("version"), 1) >= 2 and World.validate(data) == "":
+			world.from_dict(data)
 			if _int_of(d.get("version"), 1) < 4 and tutorial == Tutorial.GOAL:
 				world.first_round_trip = true
 		else:   # version 1 (M1) save: the fleet starts at the start port with the start ship, markets at target
 			world.start(start_port, START_SHIPS)
+			world.unlocked_ports = _starting_ports(faction, start_port)
+
+
+func _starting_ports(id: String, home_port: String) -> Array:
+	var ports := [home_port]
+	for port in GameData.faction(id).get("first_route", []):
+		if port not in ports:
+			ports.append(port)
+	return ports
+
+
+func _loadable_world(save_dict: Dictionary) -> Dictionary:
+	var raw: Variant = save_dict.get("world")
+	if not raw is Dictionary:
+		return {}
+	var data: Dictionary = raw.duplicate(true)
+	data.erase("market")
+	if _int_of(save_dict.get("version"), 1) == SAVE_VERSION:
+		return data if data.get("unlocked_ports") is Array else {}
+	_migrate_legacy_world(data, str(save_dict.get("faction", "")), str(save_dict.get("start_port", "")))
+	return data
+
+
+func _migrate_legacy_world(data: Dictionary, id: String, home_port: String) -> void:
+	var unlocked := _starting_ports(id, home_port)
+	var progress := _dict_of(data.get("progression"))
+	for port in _dict_of(progress.get("visited")):
+		if port not in unlocked:
+			unlocked.append(port)
+	var clock := _float_of(data.get("game_seconds"), 0.0)
+	data["closures"] = []
+	data["contracts"] = []
+	data["inbox"] = _legacy_arrivals(data)
+	data["gold_due"] = 0
+	for fleet in World._arr(data.get("fleets")):
+		if not fleet is Dictionary:
+			continue
+		var port: Variant = fleet.get("port")
+		if port is String and port not in unlocked:
+			unlocked.append(port)
+		_migrate_legacy_fleet(fleet, clock)
+	data["unlocked_ports"] = unlocked
+
+
+func _legacy_arrivals(data: Dictionary) -> Array:
+	var result: Array = []
+	var fleets := World._arr(data.get("fleets"))
+	if fleets.is_empty() or not fleets[0] is Dictionary:
+		return result
+	for item in World._arr(data.get("inbox")):
+		if item is Dictionary and item.get("kind") == "arrival" and item.get("fleet") == fleets[0].get("id"):
+			result.append({"kind": "arrival", "fleet": item["fleet"], "port": item.get("port", ""), "t": item.get("t")})
+	return result
+
+
+func _migrate_legacy_fleet(fleet: Dictionary, clock: float) -> void:
+	fleet.erase("auto_route")
+	for lot in World._arr(fleet.get("cargo")):
+		if lot is Dictionary:
+			lot.erase("contract")
+	var voyage := _dict_of(fleet.get("voyage"))
+	var delay := _float_of(voyage.get("battle_delay"), 0.0)
+	if fleet.get("state") == "engaged":
+		var paused := maxf(0.0, clock - _float_of(voyage.get("battle_at"), clock))
+		voyage["eta"] = _float_of(voyage.get("eta"), clock) + paused
+		delay += paused
+		fleet["state"] = "sailing"
+	elif fleet.get("state") == "waiting":
+		fleet["state"] = "docked"
+	if delay > 0.0:
+		voyage["depart"] = _float_of(voyage.get("depart"), 0.0) + delay
+	for key in ["battle", "battle_at", "battle_delay", "encounter", "opponent", "prize", "auto_route", "seed"]:
+		voyage.erase(key)
+	fleet.erase("hull_bp")
 
 
 ## Starts over: back to the faction panel. Purchases, their tokens and the bought gold still unspent stay (they were paid
@@ -199,6 +274,7 @@ func apply_dict(d: Dictionary) -> void:
 ## be written.
 func new_game() -> bool:
 	var before := to_dict()
+	var market_before := world.market.to_dict()
 	var keep := {"version": SAVE_VERSION, "entitlements": entitlements, "purchased": purchased,
 		"granted_tokens": granted_tokens, "ad_elapsed": ad_elapsed, "generation": generation + 1,
 		"paid_gold": clampi(paid_gold, 0, maxi(0, gold)), "gold": clampi(paid_gold, 0, maxi(0, gold))}
@@ -207,6 +283,7 @@ func new_game() -> bool:
 	if save():
 		return true
 	apply_dict(before)
+	world.market.from_dict(market_before)
 	world_epoch = epoch
 	return false
 
@@ -215,6 +292,7 @@ func new_game() -> bool:
 ## nothing) when it could not be written.
 func start_faction(id: String, port_id: String) -> bool:
 	var before := to_dict()
+	var market_before := world.market.to_dict()
 	faction = id
 	start_port = port_id
 	gold = Settings.i("economy", "startGold") * 100 + paid_gold
@@ -223,11 +301,11 @@ func start_faction(id: String, port_id: String) -> bool:
 	world = World.new()
 	world_epoch += 1
 	world.start(port_id, START_SHIPS)
-	world.cartaz_expires = Cartaz.initial_expiry(id)
-	Contracts.refresh(world, id)
+	world.unlocked_ports = _starting_ports(id, port_id)
 	if save():
 		return true
 	apply_dict(before)
+	world.market.from_dict(market_before)
 	world_epoch = epoch
 	return false
 
@@ -276,11 +354,13 @@ func commit(change: Callable) -> bool:
 		push_error("SaveData.commit inside a batch")
 		return false
 	var before := to_dict()
+	var market_before := world.market.to_dict()
 	var epoch := world_epoch
 	change.call()
 	if save():
 		return true
 	apply_dict(before)
+	world.market.from_dict(market_before)
 	world_epoch = epoch   # the same world, rolled back: the fleet selection stays
 	return false
 
@@ -320,12 +400,19 @@ func _save_to(paths: Array) -> bool:
 	return true
 
 
+## The temporary B-1 market holds stock only in memory.
+func _saved_world() -> Dictionary:
+	var state := world.to_dict()
+	state.erase("market")
+	return state
+
+
 ## Everything save() persists (also the cloud backup payload).
 func to_dict() -> Dictionary:
 	return {"version": SAVE_VERSION, "faction": faction, "start_port": start_port, "gold": gold, "paid_gold": paid_gold, "generation": generation, "level": level, "xp": xp, "tutorial": tutorial,
 		"play_seconds": play_seconds, "last_saved_unix": last_saved_unix, "camera": camera,
 		"entitlements": entitlements, "purchased": purchased, "granted_tokens": granted_tokens, "ad_elapsed": ad_elapsed,
-		"world": world.to_dict()}
+		"world": _saved_world()}
 
 
 ## True for a save that has never been played, reset or bought into: the only state a cloud restore may overwrite without asking.

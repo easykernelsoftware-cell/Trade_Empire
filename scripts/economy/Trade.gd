@@ -14,7 +14,7 @@ static func _docked_market(w: World, fleet_id: int, faction_id: String, good_id:
 	var f := w.fleet(fleet_id)
 	if f.is_empty() or str(f["state"]) != "docked":
 		return {"reason": "not_docked"}
-	if not AccessRules.can_trade(faction_id, str(f["port"])):
+	if not Release.BASIC_GAME and not AccessRules.can_trade(faction_id, str(f["port"])):
 		return {"reason": "no_free_trade"}
 	if not w.market.trades(str(f["port"]), good_id):
 		return {"reason": "not_traded"}

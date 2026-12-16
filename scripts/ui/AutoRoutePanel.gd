@@ -87,7 +87,7 @@ func _suggestions() -> Dictionary:
 			for good in Tutorial.cargo(SaveData.faction, "out" if i == 0 else "back"):
 				stops[i]["buys"].append({"good": good, "qty": 0, "max_price": 0})
 				stops[1 - i]["sells"].append({"good": good, "qty": 0})
-	return {"stops": stops, "margin": AutoRoutes.DEFAULT_MARGIN, "reserve": 0, "policy": "fight"}
+	return {"stops": stops, "margin": AutoRoutes.DEFAULT_MARGIN, "reserve": 0}
 
 
 func _stop(port: String) -> Dictionary:
@@ -253,13 +253,6 @@ func _conditions() -> void:
 	_number(terms, int(_draft["margin"]) / 100, 100, func(value: int) -> void: _draft["margin"] = value * 100)
 	terms.add_child(_label(tr("Cash floor G"), 24))
 	_number(terms, int(_draft["reserve"]) / 100, 1000000, func(value: int) -> void: _draft["reserve"] = value * 100)
-	var policy := _option(_body)
-	for i in Combat.POLICIES.size():
-		var key: String = Combat.POLICIES[i]
-		policy.add_item(tr({"fight": "Fight", "flee": "Flee", "toll": "Pay toll"}[key]))
-		if key == _draft["policy"]:
-			policy.select(i)
-	policy.item_selected.connect(func(i: int) -> void: _draft["policy"] = Combat.POLICIES[i])
 
 
 func _available_ports() -> Array[String]:

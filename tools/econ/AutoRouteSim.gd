@@ -29,7 +29,6 @@ static func order(good: String, qty: int = 0, max_price: int = 0) -> Dictionary:
 static func measure(spec: Dictionary, reset_stocks: bool = false) -> Dictionary:
 	var w := World.new()
 	w.start(spec["stops"][0]["port"], ["sloop"])
-	w.pirates = false
 	var f := w.fleet(1)
 	f["auto_route"] = {"spec": spec.duplicate(true), "run": AutoRoutes.new_run()}
 	var run: Dictionary = f["auto_route"]["run"]

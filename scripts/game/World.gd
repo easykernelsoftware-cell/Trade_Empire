@@ -13,7 +13,7 @@ extends RefCounted
 ## order; at the same time a closure ending comes before an arrival, and fleets go by id.
 
 const LEDGER_MAX := 512   # ids are monotonic and settled voyages are marked, so old ids can drop out
-const STATES := ["docked", "sailing", "waiting", "engaged"]
+const STATES := ["docked", "sailing", "waiting"]
 ## Loading limits (design.md §9.3 final game: 5 fleets of 5 ships). Fixed, not the settings: a save stays loadable
 ## when a release stage allows fewer (Shipyard enforces fleet.maxFleets / maxShipsPerFleet when buying).
 const MAX_FLEETS := 5
@@ -31,11 +31,9 @@ var inbox: Array = []   # settled events the player has not seen yet (game notif
 var next_id: int = 1
 var next_fleet_id: int = 2
 var contracts: Array = []   # transport contracts, open offers and accepted ones (Contracts.gd)
-var prizes: Array = []   # captured ships awaiting registration or sale
 var progression := Experience.initial()
-var cartaz_expires := 0.0
-var pirates := true   # not saved: tools/econ (EconSim) measures the trade economy without encounters
-var gold_due: int = 0   # cents won at arrivals (pirate bounties, M3) not yet moved to SaveData.gold: take_gold_due()
+var unlocked_ports: Array = []
+var gold_due: int = 0   # cents earned at arrivals not yet moved to SaveData.gold: take_gold_due()
                         # in the same save as the settlement
 
 
@@ -70,7 +68,7 @@ func add_fleet(port_id: String, ships: Array) -> int:
 	return id
 
 
-## Gold won at arrivals since the last call; the caller adds it to the gold in the same save.
+## Gold earned at arrivals since the last call; the caller adds it to the gold in the same save.
 func take_gold_due() -> int:
 	var g := gold_due
 	gold_due = 0
@@ -85,6 +83,8 @@ func fleet(id: int) -> Dictionary:
 
 
 func is_closed(port_id: String, at: float) -> bool:
+	if Release.BASIC_GAME:
+		return false
 	for c in closures:
 		if str(c["port"]) == port_id and float(c["start"]) <= at and at < float(c["end"]):
 			return true
@@ -118,15 +118,13 @@ func advance(seconds: float, faction_id: String = "") -> int:
 func _events_until(t_end: float) -> Array:
 	var evs: Array = []
 	for c in closures:
-		if float(c["end"]) > game_seconds and float(c["end"]) <= t_end:
+		if not Release.BASIC_GAME and float(c["end"]) > game_seconds and float(c["end"]) <= t_end:
 			evs.append({"t": float(c["end"]), "kind": 0, "id": 0, "port": str(c["port"])})
 	for f in fleets:
 		var v: Dictionary = f["voyage"]
 		if f["state"] != "sailing" or v.is_empty():
 			continue
-		if float(v.get("battle_at", INF)) <= t_end:
-			evs.append({"t": float(v["battle_at"]), "kind": 1, "id": int(f["id"])})
-		elif float(v["eta"]) <= t_end:
+		if float(v["eta"]) <= t_end:
 			evs.append({"t": float(v["eta"]), "kind": 2, "id": int(f["id"])})
 	evs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a["t"] != b["t"]:
@@ -154,16 +152,11 @@ func _process_event(ev: Dictionary, faction_id: String) -> void:
 				inbox.append({"kind": "docked", "fleet": int(f["id"]), "port": str(f["port"]), "t": float(ev["t"]),
 					"contract_paid": paid})
 				Contracts.refresh(self, faction_id)
-	elif int(ev["kind"]) == 1:
-		var f := fleet(int(ev["id"]))
-		f["state"] = "engaged"
-		f["voyage"]["battle"] = NavalBattle.start(f, f["voyage"])
 	else:
 		_settle_arrival(fleet(int(ev["id"])), float(ev["t"]), faction_id)
 
 
-## §4.3 per fleet: 1. encounter result fixed at departure, 2. actual destination (lost -> nearest enterable port),
-## 3. entry check at that time, 4. docked, or waiting at sea while the port is closed.
+## Settle each voyage once at its saved destination.
 func _settle_arrival(f: Dictionary, at: float, faction_id: String) -> void:
 	var v: Dictionary = f["voyage"]
 	var sid := "arr:%d" % int(v["id"])
@@ -172,41 +165,29 @@ func _settle_arrival(f: Dictionary, at: float, faction_id: String) -> void:
 		v["state"] = "settled"
 		return
 	var dest := str(v["to"])
-	var enc: Dictionary = v.get("encounter", {})
-	var lost := bool(enc.get("lost", false))
-	var taken := _take_cargo(f, int(enc.get("cargo_bp", 0)))
-	Contracts.drop_empty(self, f)   # a contract whose cargo the pirates took ends now (docked or not)
-	gold_due += int(enc.get("bounty", 0))
-	if enc.get("result") == "won":
-		progression["due"] += Experience.WIN_XP
-	var prize: String = v.get("prize", "")
-	if prize != "":
-		prizes.append({"id": int(v["id"]), "ship": prize})
-	if lost or AccessRules.entry_block(faction_id, dest, f["ships"]) != "":
-		dest = _enterable_or_stay(dest, faction_id, f["ships"])
 	for lot in f["cargo"]:
 		lot["sea_days"] = float(lot.get("sea_days", 0.0)) + float(v["days"])
-	if v.has("battle_delay") and enc.get("result") == "won":
-		_add_battle_loot(f, dest)
 	f["port"] = dest
 	# no enterable port at all (cannot happen with shipped data): wait outside, never dock or deliver where refused
-	var refused := AccessRules.entry_block(faction_id, dest, f["ships"]) != ""
+	var refused := not Release.BASIC_GAME and AccessRules.entry_block(faction_id, dest, f["ships"]) != ""
 	f["state"] = "waiting" if refused or is_closed(dest, at) else "docked"
-	if f["state"] == "docked":
+	if not Release.BASIC_GAME and f["state"] == "docked":
 		Experience.visit(self, f["port"])
 		_record_first_trip(f, faction_id)
 	v["state"] = "settled"
 	v["arrived_port"] = dest
 	v["settle_id"] = sid
-	var paid := _deliver(f) if f["state"] == "docked" else 0   # a fleet waiting outside a closed port delivers on docking
+	var paid := _deliver(f) if not Release.BASIC_GAME and f["state"] == "docked" else 0   # a fleet waiting outside a closed port delivers on docking
 	ledger.append(sid)
 	while ledger.size() > LEDGER_MAX:
 		ledger.pop_front()
+	if Release.BASIC_GAME and int(f["id"]) != int(fleets[0]["id"]):
+		return
 	inbox.append({"kind": "arrival", "fleet": int(f["id"]), "voyage": int(v["id"]), "port": dest, "to": str(v["to"]),
-		"t": at, "lost": lost, "waiting": f["state"] == "waiting", "combat": str(enc.get("result", "none")),
-		"bounty": int(enc.get("bounty", 0)), "taken": taken, "contract_paid": paid,
-		"auto_route": bool(v.get("auto_route", false)), "prize": prize, "opponent": v.get("opponent", "pirate")})
-	Contracts.refresh(self, faction_id)
+		"t": at, "waiting": f["state"] == "waiting", "contract_paid": paid})
+	if not Release.BASIC_GAME:
+		Contracts.refresh(self, faction_id)
+
 
 
 func _record_first_trip(f: Dictionary, faction_id: String) -> void:
@@ -222,13 +203,6 @@ func _record_first_trip(f: Dictionary, faction_id: String) -> void:
 		first_round_trip = true
 
 
-func _add_battle_loot(f: Dictionary, port: String) -> void:
-	var goods: Array = GameData.port(port).get("trades", [])
-	var room := Voyage.capacity(f["ships"], f.get("upgrades", [])) - cargo_units(f)
-	if not goods.is_empty() and room > 0:
-		f["cargo"].append({"good": goods[0], "port": port, "day": day(), "qty": mini(3, room), "cost": 0, "sea_days": 0.0})
-
-
 ## Contracts delivered by a fleet that just docked: cents added to gold_due.
 func _deliver(f: Dictionary) -> int:
 	var paid := 0
@@ -237,26 +211,6 @@ func _deliver(f: Dictionary) -> int:
 		if int(d["delivered"]) == int(d["qty"]):
 			progression["due"] += Experience.CONTRACT_XP
 	return paid
-
-
-## Pirates take `bp` basis points of every lot (floored per lot, the lot's cost shrinks with it). Returns units taken.
-func _take_cargo(f: Dictionary, bp: int) -> int:
-	if bp <= 0:
-		return 0
-	var taken := 0
-	var keep: Array = []
-	for lot in f["cargo"]:
-		var q := int(lot["qty"])
-		var n := q * bp / 10000
-		if n > 0:
-			var c := int(lot["cost"])
-			lot["cost"] = c - ((c / q) * n + ((c % q) * n) / q)   # cost * n / q without overflowing 64 bits
-			lot["qty"] = q - n
-			taken += n
-		if int(lot["qty"]) > 0:
-			keep.append(lot)
-	f["cargo"] = keep
-	return taken
 
 
 ## Where a fleet refused at `port_id` goes: the nearest enterable port, else the faction's start port when it may
@@ -303,16 +257,15 @@ func plan_departure(fleet_id: int, to_id: String, faction_id: String, gold: int)
 	if nm <= 0.0:
 		out["reason"] = "no_route"
 		return out
-	var block := AccessRules.entry_block(faction_id, to_id, f["ships"])
+	var block := "" if Release.BASIC_GAME else AccessRules.entry_block(faction_id, to_id, f["ships"])
 	if block != "":
 		out["reason"] = block
 		return out
-	var speed := Voyage.fleet_speed(f["ships"], cargo_units(f), faction_id, from_id, to_id, f.get("upgrades", []))
+	var speed := Voyage.fleet_speed(f["ships"], cargo_units(f), "" if Release.BASIC_GAME else faction_id, from_id, to_id, f.get("upgrades", []))
 	var sec := Voyage.sail_seconds(nm, speed)
 	var days := sec / day_seconds()
-	out.merge({"nm": nm, "speed": speed, "seconds": sec, "days": days, "cost": Voyage.route_cost(f["ships"], days, faction_id, from_id, to_id),
-		"patrol": Cartaz.risk(self, faction_id, from_id, to_id)}, true)
-	if Contracts.paid_voyage(self, f, to_id):
+	out.merge({"nm": nm, "speed": speed, "seconds": sec, "days": days, "cost": 0 if Release.BASIC_GAME else Voyage.route_cost(f["ships"], days, faction_id, from_id, to_id)}, true)
+	if not Release.BASIC_GAME and Contracts.paid_voyage(self, f, to_id):
 		out["cost"] = 0   # the client pays this voyage (design.md §8.3)
 	if cargo_units(f) > Voyage.capacity(f["ships"], f.get("upgrades", [])):
 		out["reason"] = "overloaded"   # an old or edited save may hold more than the hold: sell first (loading still works)
@@ -324,110 +277,34 @@ func plan_departure(fleet_id: int, to_id: String, faction_id: String, gold: int)
 	return out
 
 
-## Departs: the voyage record fixes distance, speed, ETA, cost and seed (design.md §4.1, §4.4). Returns the plan
+## Departs: the voyage record fixes distance, speed, ETA and cost (design.md §4.1, §4.4). Returns the plan
 ## dictionary; on "ok" the caller takes "cost" from the gold in the same save.
-func depart(fleet_id: int, to_id: String, faction_id: String, gold: int, policy: String = "fight", realtime: bool = false) -> Dictionary:
+func depart(fleet_id: int, to_id: String, faction_id: String, gold: int) -> Dictionary:
 	var plan := plan_departure(fleet_id, to_id, faction_id, gold)
 	if not plan["ok"]:
 		return plan
 	var f := fleet(fleet_id)
-	Experience.close_visit(self, f)
+	if not Release.BASIC_GAME:
+		Experience.close_visit(self, f)
 	var id := next_id
 	next_id += 1
-	var seed := PriceCalc.fnv1a32("voyage|%d|%s" % [id, to_id])
-	if not policy in Combat.POLICIES:
-		policy = "fight"
 	f["voyage"] = {"id": id, "from": str(f["port"]), "to": to_id, "depart": game_seconds,
 		"eta": game_seconds + float(plan["seconds"]), "seconds": plan["seconds"], "days": plan["days"], "nm": plan["nm"],
-		"speed": plan["speed"], "cost": plan["cost"], "seed": seed, "state": "sailing", "settle_id": "",
-		"encounter": Combat.resolve(seed, f, float(plan["days"]), float(plan["speed"]), policy,
-			float(plan["patrol"])) if pirates and not realtime else {}}
-	if realtime and pirates and Combat.roll(seed, "meet") < Combat.chance(float(plan["days"]), float(plan["patrol"])):
-		f["voyage"]["battle_at"] = game_seconds + float(plan["seconds"]) * 0.5
-	var encounter_roll := Combat.roll(seed, "meet")
-	if pirates and float(plan["patrol"]) > 0.0 and encounter_roll >= Combat.chance(float(plan["days"])) \
-			and encounter_roll < Combat.chance(float(plan["days"]), float(plan["patrol"])):
-		f["voyage"]["opponent"] = "patrol"
+		"speed": plan["speed"], "cost": plan["cost"], "state": "sailing", "settle_id": ""}
 	f["state"] = "sailing"
 	plan["voyage"] = id
 	return plan
 
 
-func engaged_fleet() -> Dictionary:
-	var chosen := {}
-	for f in fleets:
-		if f["state"] == "engaged" and (chosen.is_empty() or int(f["id"]) < int(chosen["id"])):
-			chosen = f
-	return chosen
-
-
-func finish_battle(id: int, result: String, faction_id: String) -> void:
-	var f := fleet(id)
-	var v: Dictionary = f["voyage"]
-	var b: Dictionary = v["battle"]
-	v["encounter"] = NavalBattle.encounter(v, result)
-	if result == "lost" and float(b["hp"]) <= 0.0:
-		_lose_ship(f, faction_id)
-		if f["ships"].is_empty():
-			return
-	if result == "lost":
-		f["hull_bp"] = maxi(5000, int(f.get("hull_bp", 10000)) - 2000)
-	if result == "captured":
-		v["prize"] = NavalBattle.captured_ship(int(v["seed"]))
-	var delay := maxf(0.0, game_seconds - float(v["battle_at"]))
-	v["battle_delay"] = delay
-	v["eta"] = float(v["eta"]) + delay
-	v.erase("battle_at")
-	v.erase("battle")
-	f["state"] = "sailing"
-	if result == "lost":
-		_settle_arrival(f, game_seconds, faction_id)
-
-
-func _lose_ship(f: Dictionary, faction_id: String) -> void:
-	f["ships"].pop_back()
-	if not f.get("upgrades", []).is_empty():
-		f["upgrades"].pop_back()
-	if not f["ships"].is_empty():
-		_jettison_overflow(f)
-		return
-	f["cargo"].clear()
-	Contracts.drop_empty(self, f)
-	var id := int(f["id"])
-	var port := str(f["port"])
-	fleets.erase(f)
-	inbox.append({"kind": "fleet_lost", "fleet": id, "port": port, "t": game_seconds})
-	if fleets.is_empty():
-		var home := str(GameData.faction(faction_id)["start_port"])
-		add_fleet(home, ["sloop"])
-	Contracts.refresh(self, faction_id)
-
-
-func _jettison_overflow(f: Dictionary) -> void:
-	var overflow := cargo_units(f) - Voyage.capacity(f["ships"], f.get("upgrades", []))
-	var cargo: Array = f["cargo"]
-	while overflow > 0 and not cargo.is_empty():
-		var lot: Dictionary = cargo.back()
-		var quantity := int(lot["qty"])
-		var lost := mini(quantity, overflow)
-		overflow -= lost
-		if lost == quantity:
-			cargo.pop_back()
-		else:
-			var cost := int(lot["cost"])
-			lot["qty"] = quantity - lost
-			lot["cost"] = cost - ((cost / quantity) * lost + ((cost % quantity) * lost) / quantity)
-
-
 # ---- save ----
 
 func to_dict() -> Dictionary:
-	# Keep the v3 file shape and round-trip the retired timestamp.
+	# Keep the retired timestamp for older cloud saves.
 	return {"game_seconds": game_seconds, "clock_unix": _legacy_clock_unix, "market": market.to_dict(), "fleets": fleets.duplicate(true),
 		"closures": closures.duplicate(true), "ledger": ledger.duplicate(), "inbox": inbox.duplicate(true), "next_id": next_id,
 		"gold_due": gold_due, "contracts": contracts.duplicate(true), "first_round_trip": first_round_trip,
-		"first_trip_port": first_trip_port, "prizes": prizes.duplicate(true), "next_fleet_id": next_fleet_id,
-		"progression": progression.duplicate(true), "cartaz_expires": cartaz_expires}
+		"first_trip_port": first_trip_port, "next_fleet_id": next_fleet_id,
+		"progression": progression.duplicate(true), "unlocked_ports": unlocked_ports.duplicate()}
 
 
 static func _num(v: Variant, default: float) -> float:
@@ -441,6 +318,7 @@ func from_dict(d: Variant) -> void:
 	first_round_trip = bool(dd.get("first_round_trip", false))
 	first_trip_port = str(dd.get("first_trip_port", ""))
 	_legacy_clock_unix = maxi(0, int(_num(dd.get("clock_unix"), 0.0)))
+	unlocked_ports = _arr(dd.get("unlocked_ports")).duplicate()
 	market.from_dict(dd.get("market"))
 	fleets = _arr(dd.get("fleets")).duplicate(true)
 	closures = _arr(dd.get("closures")).duplicate(true)
@@ -450,9 +328,7 @@ func from_dict(d: Variant) -> void:
 	next_fleet_id = maxi(2, int(_num(dd.get("next_fleet_id"), 2.0)))
 	gold_due = maxi(0, int(_num(dd.get("gold_due"), 0.0)))
 	contracts = _arr(dd.get("contracts")).duplicate(true)
-	prizes = _arr(dd.get("prizes")).duplicate(true)
 	progression = dd.get("progression", Experience.initial()).duplicate(true)
-	cartaz_expires = _num(dd.get("cartaz_expires"), 0.0)
 	for c in contracts:
 		for k in ["id", "qty", "fee", "fleet"]:
 			c[k] = int(c[k])
@@ -462,10 +338,6 @@ func from_dict(d: Variant) -> void:
 		if not v.is_empty():
 			v["id"] = int(v["id"])
 			v["cost"] = int(v["cost"])
-			var enc: Dictionary = v.get("encounter", {})
-			for k in ["cargo_bp", "bounty"]:
-				if enc.has(k):
-					enc[k] = int(enc[k])
 		for u in f.get("upgrades", []):
 			for k in u:
 				u[k] = int(u[k])
@@ -494,10 +366,14 @@ static func validate(d: Variant) -> String:
 		return "bad next fleet id"
 	if not Experience.valid(d.get("progression", Experience.initial())):
 		return "bad progression"
-	if not _is_num(d.get("cartaz_expires", 0.0)) or float(d.get("cartaz_expires", 0.0)) < 0.0:
-		return "bad cartaz"
-	if typeof(d.get("market")) != TYPE_DICTIONARY:
-		return "bad market"
+	var ports: Variant = d.get("unlocked_ports", [])
+	if not ports is Array:
+		return "bad unlocked ports"
+	var seen := {}
+	for port in ports:
+		if not port is String or GameData.port(port).is_empty() or seen.has(port):
+			return "bad unlocked port"
+		seen[port] = true
 	if not d.get("first_round_trip", false) is bool or not d.get("first_trip_port", "") is String:
 		return "bad first trip"
 	if d.get("first_trip_port", "") != "" and GameData.port(d["first_trip_port"]).is_empty():
@@ -528,17 +404,6 @@ static func validate(d: Variant) -> String:
 	var cb := Contracts.bad(d)
 	if cb != "":
 		return cb
-	var saved_prizes: Variant = d.get("prizes", [])
-	if not saved_prizes is Array:
-		return "bad prizes"
-	var prize_ids := {}
-	for prize in saved_prizes:
-		if not prize is Dictionary or not AutoRoutes._integer(prize.get("id"), 1, int(d["next_id"]) - 1) \
-				or not prize.get("ship") is String or GameData.ship(prize["ship"]).is_empty():
-			return "bad prize"
-		if prize_ids.has(int(prize["id"])):
-			return "duplicate prize"
-		prize_ids[int(prize["id"])] = true
 	for c in d.get("contracts", []):
 		if voyages.has(int(c["id"])):
 			return "a contract and a voyage share an id"
@@ -548,11 +413,6 @@ static func validate(d: Variant) -> String:
 			return "bad closure"
 	for e in d["inbox"]:
 		if typeof(e) != TYPE_DICTIONARY or typeof(e.get("kind")) != TYPE_STRING or not _is_num(e.get("t")):
-			return "bad inbox entry"
-		if (e.has("combat") and not str(e["combat"]) in Combat.RESULTS) or (e.has("combat") and typeof(e["combat"]) != TYPE_STRING) \
-				or (e.has("bounty") and not (_is_num(e["bounty"]) and float(e["bounty"]) >= 0.0)) \
-				or (e.has("taken") and not (_is_num(e["taken"]) and float(e["taken"]) >= 0.0)) \
-				or (e.has("contract_paid") and not (_is_num(e["contract_paid"]) and float(e["contract_paid"]) >= 0.0)):
 			return "bad inbox entry"
 	return ""
 
@@ -572,8 +432,6 @@ static func _bad_fleet(f: Variant, next_id_: float) -> String:
 	var ub := Upgrades.bad(f)
 	if ub != "":
 		return ub
-	if not AutoRoutes._integer(f.get("hull_bp", 10000), 5000, 10000):
-		return "bad hull condition"
 	if not Experience.valid_pending(f.get("trade_xp", {})):
 		return "bad port trade experience"
 	if f.has("auto_route") and AutoRoutes.invalid_assignment(f["auto_route"]):
@@ -589,7 +447,7 @@ static func _bad_fleet(f: Variant, next_id_: float) -> String:
 				or not _is_num(lot.get("day")) or not _is_num(lot.get("sea_days")) or GameData.port(str(lot.get("port", ""))).is_empty():
 			return "bad cargo lot"
 	var v: Dictionary = f["voyage"]
-	if f["state"] in ["sailing", "engaged"] and v.is_empty():
+	if f["state"] == "sailing" and v.is_empty():
 		return "sailing fleet without a voyage"
 	if not v.is_empty():
 		for k in ["id", "depart", "eta", "days", "cost", "nm", "seconds"]:
@@ -599,20 +457,8 @@ static func _bad_fleet(f: Variant, next_id_: float) -> String:
 			return "voyage port unknown"
 		if float(v["id"]) < 1.0 or float(v["id"]) != floorf(float(v["id"])) or float(v["id"]) >= next_id_ \
 				or float(v["eta"]) < float(v["depart"]) or float(v["seconds"]) < 0.0 or float(v["days"]) < 0.0 \
-				or float(v["cost"]) < 0.0 or typeof(v.get("encounter", {})) != TYPE_DICTIONARY:
+				or float(v["cost"]) < 0.0:
 			return "voyage inconsistent"
-		var eb := Combat.bad(v.get("encounter", {}))
-		if eb != "":
-			return eb
 		if str(f["state"]) == "sailing" and str(v.get("state", "")) != "sailing":
 			return "voyage state does not match the fleet"
-		if f["state"] == "engaged" and (not NavalBattle.valid(v.get("battle")) or not v.has("battle_at")):
-			return "bad battle"
-		if v.has("battle_at") and (not _is_num(v["battle_at"]) or not _is_num(v.get("seed"))
-				or float(v["battle_at"]) < float(v["depart"]) or float(v["battle_at"]) >= float(v["eta"])):
-			return "bad encounter time"
-		if v.has("battle_delay") and (not _is_num(v["battle_delay"]) or float(v["battle_delay"]) < 0.0):
-			return "bad battle delay"
-		if v.has("prize") and (not v["prize"] is String or GameData.ship(v["prize"]).is_empty()):
-			return "bad voyage prize"
 	return ""

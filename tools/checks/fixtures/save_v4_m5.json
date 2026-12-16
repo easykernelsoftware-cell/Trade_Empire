@@ -1,0 +1,187 @@
+{
+	"ad_elapsed": 0.0,
+	"camera": {},
+	"entitlements": {},
+	"faction": "joseon",
+	"generation": 0,
+	"gold": 95566,
+	"granted_tokens": {},
+	"last_saved_unix": 0,
+	"level": 1,
+	"paid_gold": 0,
+	"play_seconds": 0.0,
+	"purchased": {},
+	"start_port": "busan",
+	"tutorial": 0,
+	"version": 4,
+	"world": {
+		"clock_unix": 1797418194,
+		"closures": [],
+		"contracts": [
+			{
+				"fee": 16100,
+				"fleet": 1,
+				"from": "busan",
+				"good": "rice",
+				"id": 2,
+				"qty": 20,
+				"state": "active",
+				"to": "izuhara"
+			},
+			{
+				"fee": 16100,
+				"fleet": 0,
+				"from": "busan",
+				"good": "ginseng",
+				"id": 3,
+				"qty": 20,
+				"state": "open",
+				"to": "izuhara"
+			},
+			{
+				"fee": 16100,
+				"fleet": 0,
+				"from": "busan",
+				"good": "rice",
+				"id": 4,
+				"qty": 20,
+				"state": "open",
+				"to": "izuhara"
+			}
+		],
+		"fleets": [
+			{
+				"cargo": [
+					{
+						"cost": 4434,
+						"day": 0,
+						"good": "rice",
+						"port": "busan",
+						"qty": 5,
+						"sea_days": 0.0
+					},
+					{
+						"contract": 2,
+						"cost": 0,
+						"day": 0,
+						"good": "rice",
+						"port": "busan",
+						"qty": 20,
+						"sea_days": 0.0
+					}
+				],
+				"id": 1,
+				"port": "busan",
+				"ships": [
+					"sloop"
+				],
+				"state": "engaged",
+				"voyage": {
+					"cost": 0,
+					"days": 2.5,
+					"depart": 0.0,
+					"encounter": {},
+					"eta": 10.0,
+					"from": "busan",
+					"id": 5,
+					"nm": 78.7,
+					"seconds": 10.0,
+					"seed": 3108199379,
+					"settle_id": "",
+					"speed": 6.703125,
+					"state": "sailing",
+					"to": "izuhara",
+					"battle_at": 5.0,
+					"battle": {
+						"phase": "fight",
+						"x": 270.0,
+						"y": 340.0,
+						"angle": 0.0,
+						"enemy_x": 730.0,
+						"enemy_y": 240.0,
+						"enemy_angle": 3.14,
+						"wind": 1.0,
+						"time": 7.0,
+						"hp": 40.0,
+						"enemy_hp": 50.0,
+						"gun": 0.0,
+						"enemy_gun": 0.0,
+						"smoke": 0.0,
+						"volley": false,
+						"smoke_used": false,
+						"volley_cd": 0.0
+					}
+				},
+				"auto_route": {
+					"spec": {
+						"stops": [
+							{
+								"port": "busan",
+								"buys": [
+									{
+										"good": "rice",
+										"qty": 0
+									}
+								],
+								"sells": []
+							},
+							{
+								"port": "izuhara",
+								"buys": [],
+								"sells": [
+									{
+										"good": "rice",
+										"qty": 0
+									}
+								]
+							}
+						],
+						"margin": 1500,
+						"reserve": 0,
+						"policy": "fight"
+					},
+					"run": {}
+				}
+			},
+			{
+				"id": 2,
+				"ships": [
+					"sloop"
+				],
+				"port": "hirado",
+				"state": "docked",
+				"voyage": {},
+				"cargo": [
+					{
+						"good": "rice",
+						"qty": 7,
+						"cost": 2600,
+						"port": "hirado",
+						"day": 0,
+						"sea_days": 0
+					}
+				]
+			}
+		],
+		"game_seconds": 12.0,
+		"gold_due": 0,
+		"inbox": [],
+		"ledger": [],
+		"market": {
+			"busan": {
+				"rice": 1
+			}
+		},
+		"next_id": 6,
+		"progression": {
+			"visited": {
+				"busan": true,
+				"hirado": true
+			},
+			"due": 0,
+			"history": []
+		},
+		"cartaz_expires": 100.0,
+		"next_fleet_id": 3
+	}
+}

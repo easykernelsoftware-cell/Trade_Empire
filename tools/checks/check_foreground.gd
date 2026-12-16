@@ -23,12 +23,7 @@ func _check_fixture(t: Node) -> void:
 	var saved_seconds := SaveData.world.game_seconds
 	var saved_position := FleetOverlay.fleet_vec(SaveData.world.fleet(1), saved_seconds)
 	var saved_eta := float(SaveData.world.fleet(1)["voyage"]["eta"])
-	var saved_stock := SaveData.world.market.stocks.duplicate(true)
 	var gold_before := SaveData.gold
-	var fee := 0
-	for offer in SaveData.world.contracts:
-		if offer["state"] == "active":
-			fee = int(offer["fee"])
 	for offset in [0, -86400, 86400 * 30]:
 		var copy: Dictionary = old.duplicate(true)
 		copy["last_saved_unix"] = int(Time.get_unix_time_from_system()) + offset
@@ -37,15 +32,15 @@ func _check_fixture(t: Node) -> void:
 		GameState.restore_world()
 		var w := SaveData.world
 		var fleet := w.fleet(1)
-		t.check(fleet["state"] == "sailing" and w.game_seconds == saved_seconds and w.market.stocks == saved_stock
+		t.check(fleet["state"] == "sailing" and w.game_seconds == saved_seconds
 			and float(fleet["voyage"]["eta"]) == saved_eta and FleetOverlay.fleet_vec(fleet, w.game_seconds) == saved_position
-			and w.inbox.is_empty(), "cold start ignores wall-clock offset %d s and preserves position, ETA and stock" % offset)
+			and w.inbox.is_empty(), "cold start ignores wall-clock offset %d s and preserves position and ETA" % offset)
 	for i in int(ceil(saved_eta - saved_seconds)) - 1:
 		GameState._process(1.0)
 	t.check(SaveData.world.fleet(1)["state"] == "sailing", "M4 fleet still sailing before its saved ETA")
 	GameState._process(1.0)
-	t.check(fee > 0 and SaveData.gold == gold_before + fee and SaveData.world.fleet(1)["state"] == "docked"
-		and SaveData.world.ledger.size() == 1 and SaveData.world.inbox.size() == 1, "M4 arrival pays its contract exactly once")
+	t.check(SaveData.gold == gold_before and SaveData.world.fleet(1)["state"] == "docked"
+		and SaveData.world.ledger.size() == 1 and SaveData.world.inbox.size() == 1, "M4 arrival settles once and preserves gold")
 	for path in PATHS:
 		DirAccess.remove_absolute(path)
 	var written := SaveData._save_to(PATHS)
@@ -58,7 +53,7 @@ func _check_fixture(t: Node) -> void:
 	SaveData.apply_dict(read_back)
 	GameState.restore_world()
 	GameState._process(1.0)
-	t.check(SaveData.gold == gold_before + fee and SaveData.world.inbox.size() == 1
+	t.check(SaveData.gold == gold_before and SaveData.world.inbox.size() == 1
 		and SaveData.world.ledger.size() == 1, "reopening the written arrival does not settle it again")
 
 

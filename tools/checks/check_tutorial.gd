@@ -23,7 +23,6 @@ func _start(fid: String) -> void:
 	SaveData.fail_next_saves = 0
 	SaveData.apply_dict({})
 	SaveData.start_faction(fid, str(GameData.faction(fid)["start_port"]))
-	SaveData.world.pirates = false
 
 
 func _check_save() -> void:

@@ -69,10 +69,9 @@ func _card(f: Dictionary) -> Control:
 	vb.add_child(emblem)
 	vb.add_child(_label(GameData.faction_name(id), 44, Hud.C_TEXT))
 	vb.add_child(_label(tr("Start port: %s") % GameData.port_name(str(f["start_port"])), 28, Hud.C_TEAL))
-	var bonus := _label(tr(str(f.get("bonus", ""))), 24, Hud.C_TEXT)
-	bonus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bonus.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(bonus)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(spacer)
 	var b := Button.new()
 	b.text = tr("Start here")
 	b.custom_minimum_size = Vector2(0, 96)

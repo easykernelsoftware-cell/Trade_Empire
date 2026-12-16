@@ -60,16 +60,6 @@ func _ready() -> void:
 		SaveData.world.first_round_trip = true
 		main.hud.update_routes()
 		main.open_auto_routes()
-	if args.has("battle"):
-		var f := SaveData.world.fleet(1)
-		if f.get("state") == "docked":
-			SaveData.world.depart(1, "hirado", SaveData.faction, SaveData.gold)
-		f["voyage"]["battle_at"] = SaveData.world.game_seconds
-		f["voyage"]["battle"] = NavalBattle.start(f, f["voyage"])
-		f["state"] = "engaged"
-		if args["battle"] == "fight":
-			NavalBattle.choose(f["voyage"], "fight")
-		main._update_battle()
 	for i in 8:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

@@ -44,7 +44,7 @@ func _ready() -> void:
 
 static func line(e: Dictionary) -> String:
 	var text := _event_text(e)
-	if GameState.world().fleets.size() > 1 and e.has("fleet"):
+	if not Release.BASIC_GAME and GameState.world().fleets.size() > 1 and e.has("fleet"):
 		return TranslationServer.translate("Fleet %d: %s") % [int(e["fleet"]), text]
 	return text
 
@@ -53,44 +53,8 @@ static func _event_text(e: Dictionary) -> String:
 	var port := GameData.port_name(str(e.get("port", "")))
 	match str(e.get("kind", "")):
 		"arrival":
-			var fight := _combat_text(e)
-			if bool(e.get("waiting", false)):
-				return TranslationServer.translate("Arrived off %s: the port is closed, waiting at sea") % port + fight
-			if bool(e.get("lost", false)):
-				return TranslationServer.translate("Driven off course: put in at %s") % port + fight + _contract_line(e)
-			if e.get("prize", "") != "":
-				fight += "\n" + TranslationServer.translate("Captured ship: %s") % GameData.ship_name(str(e["prize"]))
-			return TranslationServer.translate("Arrived at %s") % port + fight + _contract_line(e)
-		"docked":
-			return TranslationServer.translate("%s reopened: docked") % port + _contract_line(e)
-		"fleet_lost":
-			return TranslationServer.translate("The fleet was lost in battle")
+			return TranslationServer.translate("Arrived at %s") % port
 	return str(e)
-
-
-static func _contract_line(e: Dictionary) -> String:
-	var paid := int(e.get("contract_paid", 0))
-	return "\n" + TranslationServer.translate("Contract delivered: +%s") % PortPanel.gold_text_exact(paid) if paid > 0 else ""
-
-
-## Pirates on the way (Combat.gd), after the arrival line; "" when none were met.
-static func _combat_text(e: Dictionary) -> String:
-	var taken := int(e.get("taken", 0))
-	if e.get("opponent") == "patrol" and e.get("combat", "none") != "none":
-		var label: String = {"won": "Beat off the Portuguese patrol", "lost": "Lost to the Portuguese patrol",
-			"fled": "Outran the Portuguese patrol", "paid": "Paid the Portuguese patrol"}.get(e["combat"], "Portuguese patrol")
-		return "\n" + TranslationServer.translate(label) + TranslationServer.translate(" (cargo −%d, bounty %s)") % [
-			taken, PortPanel.gold_text_exact(int(e.get("bounty", 0)))]
-	match str(e.get("combat", "none")):
-		"won":
-			return "\n" + TranslationServer.translate("Beat off pirates: +%s") % PortPanel.gold_text_exact(int(e.get("bounty", 0)))
-		"lost":
-			return "\n" + TranslationServer.translate("Lost a fight with pirates: %d units of cargo taken") % taken
-		"fled":
-			return "\n" + TranslationServer.translate("Outran pirates")
-		"paid":
-			return "\n" + TranslationServer.translate("Paid pirates a toll: %d units of cargo") % taken
-	return ""
 
 
 func is_current() -> bool:

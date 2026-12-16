@@ -18,8 +18,6 @@ static func spec_error(spec: Variant) -> String:
 		return "stop_count"
 	if not _integer(spec.get("margin"), 0, 10000) or not _integer(spec.get("reserve"), 0, MAX_MONEY):
 		return "bad_terms"
-	if not spec.get("policy") in Combat.POLICIES:
-		return "bad_terms"
 	var ports := {}
 	var buys := {}
 	var sells := {}
@@ -163,7 +161,7 @@ static func visit(w: World, id: int, faction: String, gold: int) -> int:
 	if purchase["reason"] != "":
 		_wait(w, run, purchase["reason"])
 		return gold
-	var sailed := _buy_and_depart(w, fleet, faction, gold, dest, spec["policy"], purchase["orders"])
+	var sailed := _buy_and_depart(w, fleet, faction, gold, dest, purchase["orders"])
 	if not sailed["ok"]:
 		_wait(w, run, sailed["reason"])
 		return gold
@@ -176,7 +174,7 @@ static func visit(w: World, id: int, faction: String, gold: int) -> int:
 	return int(sailed["gold"])
 
 
-static func _buy_and_depart(w: World, fleet: Dictionary, faction: String, gold: int, dest: String, policy: String, orders: Dictionary) -> Dictionary:
+static func _buy_and_depart(w: World, fleet: Dictionary, faction: String, gold: int, dest: String, orders: Dictionary) -> Dictionary:
 	var port: String = fleet["port"]
 	var id := int(fleet["id"])
 	var stocks: Dictionary = w.market.stocks[port].duplicate()
@@ -188,7 +186,7 @@ static func _buy_and_depart(w: World, fleet: Dictionary, faction: String, gold: 
 			fleet["cargo"] = cargo
 			return trade
 		gold -= int(trade["total"])
-	var departure := w.depart(id, dest, faction, gold, policy)
+	var departure := w.depart(id, dest, faction, gold)
 	if not departure["ok"]:
 		w.market.stocks[port] = stocks
 		fleet["cargo"] = cargo

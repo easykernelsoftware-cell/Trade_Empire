@@ -41,14 +41,13 @@ func _process(_delta: float) -> void:
 
 ## Fleet position as a unit vector in globe space (for the camera "my position" button too).
 static func fleet_vec(f: Dictionary, game_seconds: float) -> Vector3:
-	if not f.get("state", "") in ["sailing", "engaged"]:
+	if f.get("state", "") != "sailing":
 		return GameData.port_vec(str(f.get("port", "")))
 	var v: Dictionary = f["voyage"]
 	var pts := GameData.routes.points(str(v["from"]), str(v["to"]))
 	if pts.size() < 2:
 		return GameData.port_vec(str(v["to"]))
-	var at := minf(game_seconds, float(v["battle_at"])) if f["state"] == "engaged" else game_seconds
-	var elapsed := at - float(v["depart"]) - float(v.get("battle_delay", 0.0))
+	var elapsed := game_seconds - float(v["depart"])
 	var frac := clampf(elapsed / maxf(0.001, float(v["seconds"])), 0.0, 1.0)
 	var vecs: Array = pts.map(func(p: Array) -> Vector3: return GlobeMath.to_vec(float(p[0]), float(p[1])))
 	var lens: Array = []
@@ -75,10 +74,6 @@ func _project(v: Vector3) -> Variant:
 func _draw() -> void:
 	if camera == null:
 		return
-	var sel := int(GameState.main_fleet().get("id", 0))
-	for f in GameState.world().fleets:
-		if int(f["id"]) != sel:
-			_draw_fleet(f, OTHER)
 	var main := GameState.main_fleet()
 	if not main.is_empty():
 		_draw_fleet(main, SHIP)   # on top

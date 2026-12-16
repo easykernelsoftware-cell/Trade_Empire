@@ -89,7 +89,7 @@ func open(id: String) -> void:
 	_good = ""
 	_tab = "market"
 	var here := Shipyard.docked_fleets(GameState.world(), id)
-	if not here.is_empty() and not int(GameState.main_fleet().get("id", 0)) in here:
+	if not Release.BASIC_GAME and not here.is_empty() and not int(GameState.main_fleet().get("id", 0)) in here:
 		GameState.select_fleet(int(here[0]))   # the screen of a port is for the fleet lying there
 	if is_inside_tree():
 		_rebuild()
@@ -137,7 +137,8 @@ func _rebuild() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	if not f.is_empty():
-		_build_tabs(f, head)
+		if not Release.BASIC_GAME:
+			_build_tabs(f, head)
 	var x := _button("X", Color.WHITE, Vector2(72, 72))
 	x.pressed.connect(close)
 	head.add_child(x)
@@ -151,12 +152,13 @@ func _rebuild() -> void:
 	old.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.add_child(old)
 	if not f.is_empty():
-		_build_fleet_buttons(f, sub)
+		if not Release.BASIC_GAME:
+			_build_fleet_buttons(f, sub)
 	_message = _label("", 24)
 	_message.add_theme_color_override("font_color", Color("#B0413E"))
 	var state := str(f.get("state", ""))
 	# a port in a closed sea (design.md §7.4): the card opens and says why, with no departure plan
-	var locked := not AccessRules.sea_open(SaveData.faction, port_id)
+	var locked := not Release.BASIC_GAME and not AccessRules.sea_open(SaveData.faction, port_id)
 	if locked:
 		_vb.add_child(_label(reason_text("sea_locked"), 28))
 	if f.is_empty():
@@ -212,8 +214,6 @@ func _build_shipyard(f: Dictionary) -> void:
 	for s in f["ships"]:
 		names.append(GameData.ship_name(str(s)))
 	_vb.add_child(_label(tr("Gold %s   Fleet %d: %s") % [gold_text_exact(SaveData.gold), int(f["id"]), ", ".join(names)], 26))
-	_build_battle_services(f)
-	_build_cartaz()
 	var gen := _gen
 	for sid in Shipyard.catalog():
 		var sh := GameData.ship(sid)
@@ -236,52 +236,6 @@ func _build_shipyard(f: Dictionary) -> void:
 				_rebuild()
 				_message.text = reason_text(str(r.get("reason", ""))))
 		_vb.add_child(b)
-
-
-func _build_battle_services(f: Dictionary) -> void:
-	var gen := _gen
-	if int(f.get("hull_bp", 10000)) < 10000:
-		var repair := _button(tr("Repair hull %s") % gold_text_exact(NavalBattle.repair_cents(f)), Color.WHITE, Vector2(0, 64))
-		_vb.add_child(repair)
-		repair.pressed.connect(func() -> void:
-			if gen == _gen:
-				_show_battle_service_result(GameState.repair_fleet(port_id)))
-	var prizes := GameState.world().prizes
-	if prizes.is_empty() or not Release.unlocked("capture", SaveData.level):
-		return
-	var prize: Dictionary = prizes[0]
-	var ship: String = prize["ship"]
-	var price := Shipyard.price_cents(ship)
-	_vb.add_child(_label(tr("Captured ship: %s") % GameData.ship_name(ship), 26))
-	var actions := HBoxContainer.new()
-	_vb.add_child(actions)
-	for register in [true, false]:
-		var cost := gold_text_exact(price * 3 / 5 if register else price / 5)
-		var button := _button(tr("Register %s" if register else "Sell ship %s") % cost, Color.WHITE, Vector2(0, 64))
-		actions.add_child(button)
-		button.disabled = register and SaveData.level < NavalBattle.registration_level(ship)
-		button.pressed.connect(func() -> void:
-			if gen == _gen:
-				_show_battle_service_result(GameState.resolve_prize(int(prize["id"]), register, port_id)))
-
-
-func _build_cartaz() -> void:
-	if not Release.unlocked("cartaz", SaveData.level) or Cartaz.exempt(SaveData.faction):
-		return
-	var days_left := ceili((GameState.world().cartaz_expires - GameState.world().game_seconds) / World.day_seconds())
-	if days_left > 0:
-		_vb.add_child(_label(tr("Cartaz: %d days left") % days_left, 24))
-	var button := _button(tr("Buy cartaz %s") % gold_text_exact(Cartaz.PRICE), Color.WHITE, Vector2(0, 64))
-	_vb.add_child(button)
-	var gen := _gen
-	button.pressed.connect(func() -> void:
-		if _gen == gen:
-			_show_battle_service_result(GameState.buy_cartaz()))
-
-
-func _show_battle_service_result(result: Dictionary) -> void:
-	if not result["ok"]:
-		_message.text = reason_text(result["reason"])
 
 
 ## Transport contracts (design.md §8.3): offers from this port with Accept, then the fleet's accepted ones.
@@ -368,7 +322,7 @@ func _row_text(f: Dictionary, gid: String) -> String:
 func _build_market(f: Dictionary) -> void:
 	var cap := Voyage.capacity(f["ships"], f.get("upgrades", []))
 	_vb.add_child(_label(tr("Hold %d / %d   Gold %s") % [GameState.world().cargo_units(f), cap, gold_text(SaveData.gold)], 26))
-	if not AccessRules.can_trade(SaveData.faction, port_id):
+	if not Release.BASIC_GAME and not AccessRules.can_trade(SaveData.faction, port_id):
 		_vb.add_child(_label(reason_text("no_free_trade"), 26))
 		return
 	for g in GameData.port(port_id)["trades"]:
@@ -519,11 +473,13 @@ func _build_departure() -> void:
 	var plan := GameState.world().plan_departure(int(f["id"]), port_id, SaveData.faction, SaveData.gold)
 	_vb.add_child(_label(tr("From %s") % GameData.port_name(str(f["port"])), 26))
 	if plan["nm"] > 0.0:
-		_build_forecast(f, plan)
+		if Release.BASIC_GAME:
+			_vb.add_child(_label(tr("Arrives in %d s") % int(ceil(plan["seconds"])), 26))
+		else:
+			_build_forecast(f, plan)
 	if not plan["ok"]:
 		_vb.add_child(_label(reason_text(str(plan["reason"])), 28))
 		return
-	_build_policy(f, plan)
 	var go := _button(tr("Set sail"), Hud.C_PLUS, Vector2(0, 96))
 	var gen := _gen
 	go.pressed.connect(func() -> void:
@@ -537,7 +493,6 @@ func _build_departure() -> void:
 	_vb.add_child(go)
 
 
-const POLICY_NAMES := {"fight": "Fight", "flee": "Flee", "toll": "Pay toll"}
 
 
 ## §8.2: arrival, voyage cost, expected net range and trade-rule warnings for the selected fleet's hold.
@@ -566,42 +521,6 @@ func _build_forecast(f: Dictionary, plan: Dictionary) -> void:
 		_vb.add_child(_label(tr("%d units cannot be sold there") % int(e["unsold"]), 24))
 	if int(e["units"]) > 0:
 		_vb.add_child(_label(tr("At today's stock there; the market recovers on the way"), 22))
-
-
-## Pirate risk (Combat.risk) and the choice of what the fleet does if it meets them.
-func _build_policy(f: Dictionary, plan: Dictionary) -> void:
-	if Release.unlocked("realtime_combat", SaveData.level):
-		var patrol := float(plan.get("patrol", 0.0))
-		var chance := int(round(100.0 * Combat.chance(float(plan["days"]), patrol)))
-		_vb.add_child(_label(tr("Pirates: %d%% chance") % chance + " · " + tr("Choose how to respond at sea"), 24))
-		if patrol > 0.0:
-			_vb.add_child(_label(tr("No cartaz: Portuguese patrol risk"), 24))
-		return
-	var pol := GameState.encounter_policy
-	var r := Combat.risk(f, float(plan["days"]), float(plan["speed"]), pol)
-	var txt := tr("Pirates: %d%% chance") % int(round(100.0 * float(r["chance"])))
-	if float(r["chance"]) > 0.0:
-		match pol:
-			"toll":
-				txt += "   " + tr("then %d%% of the cargo as toll") % int(int(r["loss_bp"]) / 100)
-			_:
-				txt += "   " + tr("then %d%% to lose %d%% of the cargo") % [int(round(100.0 * float(r["bad"]))), int(int(r["loss_bp"]) / 100)]
-	_vb.add_child(_label(txt, 24))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var gen := _gen
-	for p in Combat.POLICIES:
-		var b := _button(tr(POLICY_NAMES[p]), Hud.C_SELECTED if p == pol else Color.WHITE, Vector2(0, 56))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 24)
-		var choice: String = p
-		b.pressed.connect(func() -> void:
-			if gen != _gen:
-				return   # a press from an older build of this panel
-			GameState.encounter_policy = choice   # a session choice for every fleet (not saved)
-			_rebuild())
-		row.add_child(b)
-	_vb.add_child(row)
 
 
 func _label(text: String, size: int) -> Label:

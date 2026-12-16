@@ -8,12 +8,9 @@ var t: Node
 func run(tester: Node) -> void:
 	t = tester
 	_check_time_and_cost()
-	_check_access()
 	_check_trade()
 	_check_exactly_once()
 	_check_commit_failure()
-	_check_order()
-	_check_closure_and_encounter()
 	_check_save_versions()
 	SaveData.apply_dict({})
 
@@ -124,9 +121,11 @@ func _check_exactly_once() -> void:
 func _check_commit_failure() -> void:
 	_start("japan")
 	var before := JSON.stringify(SaveData.to_dict())
+	var market_before := SaveData.world.market.to_dict()
 	SaveData.fail_next_saves = 1
 	var r := GameState.buy("silver", 10)
-	t.check(not r["ok"] and r["reason"] == "save_failed" and JSON.stringify(SaveData.to_dict()) == before, "failed save: trade rolled back (gold, stock, cargo)")
+	t.check(not r["ok"] and r["reason"] == "save_failed" and JSON.stringify(SaveData.to_dict()) == before
+		and SaveData.world.market.to_dict() == market_before, "failed save: trade rolled back (gold, stock, cargo)")
 	SaveData.fail_next_saves = 1
 	t.check(not GameState.depart("hirado")["ok"] and GameState.main_fleet()["state"] == "docked", "failed save: no departure")
 	GameState.depart("hirado")
@@ -184,7 +183,7 @@ func _check_order() -> void:
 	t.check(order == ["docked:2", "arrival:1", "arrival:3"], "same time: closure end, then fleets by id %s" % str(order))
 
 
-func _check_closure_and_encounter() -> void:
+func _check_closure() -> void:
 	var w := World.new()
 	w.start("nagasaki", ["sloop"])
 	w.depart(1, "hirado", "japan", 1 << 40)
@@ -196,13 +195,6 @@ func _check_closure_and_encounter() -> void:
 	w.advance(100.0, "japan")
 	t.check(w.fleet(1)["state"] == "docked" and w.inbox[-1]["kind"] == "docked" and is_equal_approx(float(w.inbox[-1]["t"]), eta + 40.0),
 		"closure ends: docked at that time")
-	var w2 := World.new()
-	w2.start("nagasaki", ["sloop"])
-	w2.depart(1, "sakai", "japan", 1 << 40)
-	w2.fleet(1)["voyage"]["encounter"] = {"lost": true}
-	w2.advance(9999.0, "japan")
-	var p := str(w2.fleet(1)["port"])
-	t.check(p != "sakai" and AccessRules.entry_block("japan", p, ["sloop"]) == "" and w2.inbox[0]["lost"], "lost encounter: nearest enterable port (%s)" % p)
 
 
 func _check_save_versions() -> void:

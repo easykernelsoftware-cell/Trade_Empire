@@ -7,25 +7,36 @@ const CHECKS := [
 	"res://tools/checks/check_autoloads.gd",
 	"res://tools/checks/check_globe.gd",
 	"res://tools/checks/check_routes.gd",
-	"res://tools/checks/check_market.gd",
 	"res://tools/checks/check_clock.gd",
 	"res://tools/checks/check_foreground.gd",
-	"res://tools/checks/check_auto_routes.gd",
-	"res://tools/checks/check_naval_battle.gd",
-	"res://tools/checks/check_progression.gd",
 	"res://tools/checks/check_voyage.gd",
+	"res://tools/checks/check_basic_save.gd",
 	"res://tools/checks/check_port_ui.gd",
+	"res://tools/checks/check_goods.gd",
+]
+
+# Features and balance checks deferred by design.md §0.1.
+const DEFERRED_CHECKS := [
+	"res://tools/checks/check_market.gd",
+	"res://tools/checks/check_auto_routes.gd",
+	"res://tools/checks/check_progression.gd",
 	"res://tools/checks/check_econ.gd",
 	"res://tools/checks/check_shipyard.gd",
 	"res://tools/checks/check_upgrades.gd",
-	"res://tools/checks/check_combat.gd",
 	"res://tools/checks/check_departure.gd",
 	"res://tools/checks/check_contracts.gd",
 	"res://tools/checks/check_tutorial.gd",
 	"res://tools/checks/check_release.gd",
 	"res://tools/checks/check_seas.gd",
-	"res://tools/checks/check_goods.gd",
 ]
+
+
+# Deferred cases in otherwise active check files.
+const DEFERRED_CASES := {
+	"check_clock.gd": ["_check_stock_recovery"],
+	"check_port_ui.gd": ["_check_day_change", "_check_next_unit_lots"],
+	"check_voyage.gd": ["_check_access", "_check_order", "_check_closure"],
+}
 
 var _fail := 0
 var _pass := 0

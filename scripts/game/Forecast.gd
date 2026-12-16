@@ -8,7 +8,7 @@ extends RefCounted
 ## market (stock rising unit by unit), as many units as the market can take. Each day's total is one sale of the whole
 ## hold; low / high = the worst / best of those days. Stock recovery on the way is not counted (today's stock).
 ## net = value - cargo cost - voyage cost. Units the destination does not buy, cannot trade freely, or has no room for
-## count 0 and are listed in "unsold". Pirates are shown apart (Combat.risk): the range does not include them.
+## count 0 and are listed in "unsold".
 
 const DAYS := 3
 

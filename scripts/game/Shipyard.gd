@@ -28,7 +28,7 @@ static func plan(w: World, faction_id: String, gold: int, port_id: String, ship_
 	if not ship_id in catalog():
 		out["reason"] = "not_for_sale"
 		return out
-	if stage_name != "slice" and SaveData.level < NavalBattle.registration_level(ship_id):
+	if stage_name != "slice" and SaveData.level < int({"sloop": 1, "caravel": 3, "junk": 5}.get(ship_id, 99)):
 		out["reason"] = "locked_ship"
 		return out
 	var here := docked_fleets(w, port_id)

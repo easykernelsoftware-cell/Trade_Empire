@@ -35,7 +35,7 @@ func _ready() -> void:
 	vb.add_theme_constant_override("separation", 22)
 	panel.add_child(vb)
 	vb.add_child(_label(tr("Settings"), 48))
-	if GameState.active():
+	if not Release.BASIC_GAME and GameState.active():
 		var level := _label("", 26)
 		vb.add_child(level)
 		var refresh := func() -> void:

@@ -4,7 +4,6 @@ extends RefCounted
 func run(t: Node) -> void:
 	_experience(t)
 	_factions(t)
-	_cartaz(t)
 	SaveData.apply_dict({})
 
 
@@ -68,25 +67,3 @@ func _factions(t: Node) -> void:
 	var full := Voyage.cost_cents(["sloop"], 2.5)
 	t.check(Voyage.route_cost(["sloop"], 2.5, "portugal", "goa", "kochi") == ceili(full * 0.85),
 		"Portugal pays 15 percent less on Indian Ocean voyages")
-
-
-func _cartaz(t: Node) -> void:
-	SaveData.start_faction("mughal", "surat")
-	var w := SaveData.world
-	t.check(Cartaz.cross("surat", "goa") and Cartaz.active(w) and Cartaz.risk(w, "mughal", "surat", "goa") == 0.0,
-		"Mughal starts with a functioning west-coast pass")
-	w.game_seconds = Cartaz.DAYS * World.day_seconds()
-	t.check(not Cartaz.active(w) and Cartaz.risk(w, "mughal", "surat", "goa") == Cartaz.PATROL_BONUS,
-		"expiration raises patrol risk exactly at the saved game-time boundary")
-	var plan := w.plan_departure(1, "goa", "mughal", SaveData.gold)
-	t.check(plan["ok"] and is_equal_approx(float(plan["patrol"]), Cartaz.PATROL_BONUS)
-		and Combat.chance(float(plan["days"]), float(plan["patrol"])) > Combat.chance(float(plan["days"])),
-		"an expired pass changes the encounter chance of an actual west-coast departure")
-	t.check(Cartaz.risk(w, "portugal", "surat", "goa") == 0.0 and not Cartaz.cross("nagasaki", "hirado"),
-		"Portuguese ships and voyages outside the patrol zone are exempt")
-	var before := SaveData.gold
-	SaveData.fail_next_saves = 1
-	t.check(not GameState.buy_cartaz("v1")["ok"] and SaveData.gold == before and not Cartaz.active(SaveData.world),
-		"an interrupted pass purchase rolls back the price and expiry")
-	t.check(GameState.buy_cartaz("v1")["ok"] and SaveData.gold == before - Cartaz.PRICE
-		and Cartaz.active(SaveData.world), "300G renews the pass for a 360-day game year")

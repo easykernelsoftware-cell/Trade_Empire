@@ -6,11 +6,14 @@ var t: Node
 
 func run(tester: Node) -> void:
 	t = tester
+	_check_day_boundaries()
+
+
+func _check_stock_recovery() -> void:
 	var T := float(GameData.market("busan", "rice")["target"])
 	var H := float(GameData.port("busan")["half_life_days"])
 	t.check(is_equal_approx(StockRecovery.recovered(T - 40.0, T, H, H), T - 20.0), "gap halves after H days")
 	t.check(StockRecovery.recovered(T - 40.0, T, 0.0, H) == T - 40.0, "no day boundary, no recovery")
-	_check_day_boundaries()
 	_check_recovery_batches(T, H)
 
 
