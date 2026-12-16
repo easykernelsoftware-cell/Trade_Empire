@@ -162,10 +162,15 @@ func _unused_goods_section() -> void:
 			for gid in sim.planned:
 				used[gid] = true
 	var unused := []
+	var unplaced := []   # in the catalogue but traded at no port yet
 	for g in GameData.goods:
-		if not used.has(str(g["id"])):
-			unused.append(str(g["id"]))
-	_w("Bought by the planner on some route of some faction: %s. Never bought: **%s**." % [used.keys(), unused if not unused.is_empty() else "none"])
+		var gid := str(g["id"])
+		if GameData.ports.filter(func(p: Dictionary) -> bool: return gid in p.get("trades", [])).is_empty():
+			unplaced.append(gid)
+		elif not used.has(gid):
+			unused.append(gid)
+	_w("Bought by the planner on some route of some faction: %s. Traded at a market but never bought: **%s**. Not placed at any market yet: %s."
+		% [used.keys(), unused if not unused.is_empty() else "none", unplaced if not unplaced.is_empty() else "none"])
 
 
 ## §5.4 / §7.2 first round trip of each start faction's first route: the tutorial's recommended cargo (target 25-40 %

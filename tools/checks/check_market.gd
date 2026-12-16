@@ -7,7 +7,6 @@ var t: Node
 func run(tester: Node) -> void:
 	t = tester
 	t.check(GameData.errors.is_empty(), "game data validates %s" % ("" if GameData.errors.is_empty() else str(GameData.errors)))
-	t.check(GameData.goods.size() >= 10 and GameData.goods.size() <= 12, "slice has 10-12 goods (%d)" % GameData.goods.size())
 	_check_hash()
 	_check_rounding()
 	_check_premiums()
