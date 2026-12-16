@@ -1,4 +1,4 @@
-port islands (1:10m, <= 30 km of a port, <= 0.5 deg): 45 near, 8 added
+port islands (1:10m, <= 30 km of a port, <= 0.5 deg): 50 near, 10 added
 port island  macau        lon  113.563  lat  22.134  46 pts  0 holes  2.8 km
 port island  macau        lon  113.540  lat  22.199  45 pts  0 holes  0.6 km
 port island  macau        lon  113.381  lat  22.057  23 pts  0 holes  17.3 km
@@ -11,8 +11,11 @@ port island  hirado       lon  129.456  lat  33.278  43 pts  0 holes  0.5 km
 port island  izuhara      lon  129.258  lat  34.221  59 pts  0 holes  1.4 km
 port island  izuhara      lon  129.366  lat  34.491  91 pts  0 holes  11.7 km
 port island  ambon        lon  128.466  lat  -3.573  22 pts  0 holes  24.5 km
+port island  manama       lon   50.550  lat  26.108  49 pts  0 holes  0.8 km
 port island  banda        lon  129.911  lat  -4.544  15 pts  0 holes  2.8 km  ADDED
 port island  banda_aceh   lon   95.148  lat   5.622  17 pts  0 holes  15.4 km
+port island  hormuz       lon   56.357  lat  26.858  9 pts  0 holes  23.6 km  ADDED
+port island  hormuz       lon   56.480  lat  27.077  15 pts  0 holes  0.4 km  ADDED
 port island  banda        lon  129.765  lat  -4.526  5 pts  0 holes  13.8 km  ADDED
 port island  busan        lon  128.823  lat  35.029  17 pts  0 holes  18.8 km
 port island  macau        lon  113.757  lat  21.990  9 pts  0 holes  29.8 km  ADDED
@@ -23,6 +26,8 @@ port island  sakai        lon  135.224  lat  34.432  6 pts  0 holes  25.7 km  AD
 port island  guangzhou    lon  113.517  lat  22.823  29 pts  0 holes  28.8 km
 port island  xiamen       lon  118.120  lat  24.489  30 pts  0 holes  22.7 km
 port island  ambon        lon  128.164  lat  -3.660  59 pts  0 holes  3.0 km
+port island  manama       lon   50.404  lat  26.149  11 pts  0 holes  12.7 km
+port island  manama       lon   50.643  lat  26.245  17 pts  0 holes  8.5 km
 port island  banten       lon  106.153  lat  -5.933  7 pts  0 holes  11.1 km
 port island  banten       lon  106.276  lat  -5.810  7 pts  0 holes  27.9 km
 port island  hoi_an       lon  108.517  lat  15.949  17 pts  0 holes  18.8 km
@@ -44,7 +49,7 @@ port island  hakata       lon  130.303  lat  33.620  6 pts  0 holes  10.0 km
 port island  hakata       lon  130.369  lat  33.761  8 pts  0 holes  18.8 km
 port island  izuhara      lon  129.369  lat  34.293  12 pts  0 holes  10.0 km
 port island  busan        lon  129.073  lat  35.077  16 pts  0 holes  1.2 km
-grown islands: 1944
+grown islands: 1946
 grown island  lon   54.312  lat  81.339
 grown island  lon  -66.357  lat  80.859
 grown island  lon  -67.258  lat  80.508
@@ -844,8 +849,10 @@ grown island  lon  142.119  lat  27.686
 grown island  lon  142.207  lat  27.510
 grown island  lon  -78.354  lat  27.246
 grown island  lon  142.185  lat  27.136
+grown island  lon   56.448  lat  27.092
 grown island  lon  120.278  lat  26.960
 grown island  lon  127.903  lat  26.960
+grown island  lon   56.329  lat  26.877
 grown island  lon  142.126  lat  26.704
 grown island  lon  -79.014  lat  26.719
 grown island  lon -111.445  lat  26.653

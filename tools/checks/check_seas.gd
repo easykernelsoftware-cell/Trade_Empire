@@ -226,6 +226,23 @@ func _check_real_seas() -> void:
 				leaks.append("%s/%s" % [f, pid])
 	t.check(missing.is_empty(), "the nine Southeast Asian ports of design.md §6.2 are in the data %s" % [missing])
 	t.check(leaks.is_empty(), "Southeast Asian ports: shut in the slice at level 10, open in v1.0 from level 6 %s" % [leaks])
+	# M4-5: the Indian Ocean ports, the third sea of the East Asian starts: shut in the slice, open in v1.0 from 11
+	var ocean := ["suez", "jeddah", "mocha", "aden", "muscat", "hormuz", "bandar_abbas", "manama", "surat", "mumbai",
+		"goa", "kochi", "colombo", "chennai", "kolkata"]
+	var miss_o: Array = []
+	var leak_o: Array = []
+	for pid in ocean:
+		var p := GameData.port(pid)
+		if p.is_empty() or str(p["region"]) != "indian_ocean":
+			miss_o.append(pid)
+			continue
+		for f in ["ming", "joseon", "japan"]:
+			if AccessRules.sea_open(f, pid, 10, "slice") or AccessRules.sea_open(f, pid, 10, "v1") \
+					or not AccessRules.sea_open(f, pid, 11, "v1"):
+				leak_o.append("%s/%s" % [f, pid])
+	t.check(miss_o.is_empty(), "the fifteen Indian Ocean ports of design.md §6.2 are in the data %s" % [miss_o])
+	t.check(leak_o.is_empty(), "Indian Ocean ports: shut in the slice and in v1.0 to level 10, open from level 11 %s" % [leak_o])
+	want = want + ocean
 	# the shipped paths at the slice cap (level 10): departure, contracts, the economy's route list, the tutorial
 	var keep_level := SaveData.level
 	SaveData.level = 10
@@ -244,7 +261,7 @@ func _check_real_seas() -> void:
 				paths.append("%s contract %s -> %s" % [f, start, pid])
 		AccessRules.all_seas_open = true
 		if Contracts.destinations(f, start).filter(func(q: Variant) -> bool: return str(q) in want).is_empty():
-			paths.append("%s: opened seas offer no Southeast Asian contract (the check would pass vacuously)" % f)
+			paths.append("%s: opened seas offer no contract outside East Asia (the check would pass vacuously)" % f)
 		AccessRules.all_seas_open = false
 		Settings.data["contract"]["maxNm"] = keep_nm
 		for pair in EconSim.route_pairs(f):
@@ -253,5 +270,18 @@ func _check_real_seas() -> void:
 		for pid in GameData.faction(f).get("first_route", []):
 			if not AccessRules.sea_open(f, str(pid)):
 				paths.append("%s tutorial port %s shut" % [f, pid])
+	# positive control inside the Indian Ocean at the normal contract range: Hormuz -> Gombroon (about 14 nm) is shut
+	# in the slice and offered once the seas are open (the v1.0 level-11 state), in contracts and in the econ routes
+	var ctrl: Array = []
+	if "bandar_abbas" in Contracts.destinations("ming", "hormuz") or [["hormuz", "bandar_abbas"]].any(
+			func(x: Array) -> bool: return x in EconSim.route_pairs("ming")):
+		ctrl.append("Hormuz -> Gombroon open in the slice")
+	AccessRules.all_seas_open = true
+	if not "bandar_abbas" in Contracts.destinations("ming", "hormuz"):
+		ctrl.append("no Hormuz -> Gombroon contract with the seas open")
+	if not ["hormuz", "bandar_abbas"] in EconSim.route_pairs("ming"):
+		ctrl.append("no Hormuz -> Gombroon econ route with the seas open")
+	AccessRules.all_seas_open = false
 	SaveData.level = keep_level
-	t.check(paths.is_empty(), "slice at level 10: no departure, trade, contract or econ route reaches Southeast Asia; tutorial ports open %s" % [paths])
+	t.check(ctrl.is_empty(), "Indian Ocean control: Hormuz -> Gombroon shut in the slice, offered with the seas open %s" % [ctrl])
+	t.check(paths.is_empty(), "slice at level 10: no departure, trade, contract or econ route reaches Southeast Asia or the Indian Ocean; tutorial ports open %s" % [paths])

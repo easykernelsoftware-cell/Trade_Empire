@@ -1510,6 +1510,1144 @@
 			},
 			"half_life_days": 10,
 			"daily_var": 0.06
+		},
+		{
+			"port_id": "suez",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Suez",
+				"ko": "수에즈"
+			},
+			"name_1602": {
+				"en": "Suez",
+				"ko": "수에즈"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 29.967,
+				"lon": 32.55
+			},
+			"type": "market",
+			"ruler": "ottoman",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [],
+			"demands": [
+				"coffee",
+				"pepper",
+				"clove",
+				"cinnamon",
+				"nutmeg",
+				"indigo",
+				"gems"
+			],
+			"trades": [
+				"coffee",
+				"pepper",
+				"clove",
+				"cinnamon",
+				"nutmeg",
+				"indigo",
+				"gems"
+			],
+			"source": "좌표: Suez(시 좌표) / 1602 상태: Ottoman Egypt(오스만 이집트 1517~, 수에즈 자체의 1602년 서술은 문서에서 미확인) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 향신료·커피·인디고·보석 수요는 카이로·지중해 방면 수요를 수에즈에 둔 게임용 각색",
+			"note": "홍해 북쪽 끝 오스만 항구. 카이로와 지중해로 가는 길목",
+			"reexport": [],
+			"market": {
+				"coffee": {
+					"factor": 1.35,
+					"target": 40
+				},
+				"pepper": {
+					"factor": 1.4,
+					"target": 60
+				},
+				"clove": {
+					"factor": 1.35,
+					"target": 30
+				},
+				"cinnamon": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"nutmeg": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"indigo": {
+					"factor": 1.25,
+					"target": 40
+				},
+				"gems": {
+					"factor": 1.3,
+					"target": 20
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "jeddah",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Jeddah",
+				"ko": "제다"
+			},
+			"name_1602": {
+				"en": "Jeddah",
+				"ko": "제다"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 21.483,
+				"lon": 39.183
+			},
+			"type": "market",
+			"ruler": "ottoman",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 4,
+			"produces": [],
+			"demands": [
+				"pepper",
+				"cotton",
+				"chintz",
+				"indigo",
+				"porcelain"
+			],
+			"trades": [
+				"coffee",
+				"pepper",
+				"cotton",
+				"chintz",
+				"indigo",
+				"porcelain"
+			],
+			"source": "좌표: Al-Balad, Jeddah(옛 시가지 좌표) / 1602 상태: Habesh Eyalet(제다·하베시 에얄레트 1557~, 16세기 말부터 제다가 행정 중심), Sharifate of Mecca(오스만 종주 1517~) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 커피 중계(재수출 1.00, Coffee: 모카 → 제다·카이로), 후추·면직물·면포·인디고·도자기 수요는 게임용 각색",
+			"note": "메카의 외항. 순례객과 홍해 상인이 모임",
+			"reexport": [
+				"coffee"
+			],
+			"market": {
+				"coffee": {
+					"factor": 1.0,
+					"target": 60
+				},
+				"pepper": {
+					"factor": 1.35,
+					"target": 60
+				},
+				"cotton": {
+					"factor": 1.3,
+					"target": 60
+				},
+				"chintz": {
+					"factor": 1.3,
+					"target": 40
+				},
+				"indigo": {
+					"factor": 1.2,
+					"target": 40
+				},
+				"porcelain": {
+					"factor": 1.3,
+					"target": 40
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "mocha",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Mocha",
+				"ko": "알무하"
+			},
+			"name_1602": {
+				"en": "Mocha (al-Makha)",
+				"ko": "모카 (알마카)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 13.32,
+				"lon": 43.25
+			},
+			"type": "market",
+			"ruler": "ottoman",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 3,
+			"produces": [
+				"coffee"
+			],
+			"demands": [
+				"cotton",
+				"chintz",
+				"indigo",
+				"silver"
+			],
+			"trades": [
+				"coffee",
+				"cotton",
+				"chintz",
+				"indigo",
+				"silver"
+			],
+			"source": "좌표: Mokha(시 좌표) / 1602 상태: Yemen Eyalet(오스만 예멘 1517~1636, 모카는 1630년대까지 오스만) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 커피 수출(Coffee: 16세기부터 모카 선적), 면직물·면포·인디고·은 수요는 게임용 각색",
+			"note": "예멘의 커피 항구",
+			"reexport": [],
+			"market": {
+				"coffee": {
+					"factor": 0.62,
+					"target": 90
+				},
+				"cotton": {
+					"factor": 1.3,
+					"target": 50
+				},
+				"chintz": {
+					"factor": 1.25,
+					"target": 40
+				},
+				"indigo": {
+					"factor": 1.2,
+					"target": 30
+				},
+				"silver": {
+					"factor": 1.25,
+					"target": 40
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "aden",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Aden",
+				"ko": "아덴"
+			},
+			"name_1602": {
+				"en": "Aden",
+				"ko": "아덴"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 12.778,
+				"lon": 45.033
+			},
+			"type": "market",
+			"ruler": "ottoman",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 3,
+			"produces": [],
+			"demands": [
+				"pepper",
+				"cotton",
+				"rice",
+				"chintz"
+			],
+			"trades": [
+				"coffee",
+				"pepper",
+				"cotton",
+				"rice",
+				"chintz"
+			],
+			"source": "좌표: Crater (Aden)(옛 항구 지구 좌표) / 1602 상태: Yemen Eyalet(오스만 예멘 1517~1636, 아덴은 1627년 상실) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 커피 중계(재수출 1.00), 후추·면직물·쌀·면포 수요는 게임용 각색",
+			"note": "홍해 입구의 천연 항구",
+			"reexport": [
+				"coffee"
+			],
+			"market": {
+				"coffee": {
+					"factor": 1.0,
+					"target": 40
+				},
+				"pepper": {
+					"factor": 1.3,
+					"target": 50
+				},
+				"cotton": {
+					"factor": 1.25,
+					"target": 50
+				},
+				"rice": {
+					"factor": 1.3,
+					"target": 60
+				},
+				"chintz": {
+					"factor": 1.2,
+					"target": 30
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "muscat",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Muscat",
+				"ko": "무스카트"
+			},
+			"name_1602": {
+				"en": "Muscat (Portuguese)",
+				"ko": "무스카트 (포르투갈령)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 23.6166,
+				"lon": 58.5976
+			},
+			"type": "market",
+			"ruler": "portugal",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 3,
+			"produces": [],
+			"demands": [
+				"rice",
+				"cotton",
+				"pepper",
+				"chintz",
+				"turmeric"
+			],
+			"trades": [
+				"rice",
+				"cotton",
+				"pepper",
+				"chintz",
+				"pearls",
+				"turmeric"
+			],
+			"source": "좌표: Al Jalali Fort(옛 무스카트항 요새 좌표) / 1602 상태: Al Jalali Fort(포르투갈 통제 1586~1649, 정보상자; 1649년 12월 오만군이 무스카트를 점령, 요새 항복은 1650년 1월 — 일반 지식) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 진주 중계(재수출 1.00), 쌀·면직물·후추·면포·강황 수요는 게임용 각색",
+			"note": "오만만의 포르투갈 요새항. 1649년 말 오만이 되찾음",
+			"reexport": [
+				"pearls"
+			],
+			"market": {
+				"rice": {
+					"factor": 1.25,
+					"target": 60
+				},
+				"cotton": {
+					"factor": 1.25,
+					"target": 50
+				},
+				"pepper": {
+					"factor": 1.25,
+					"target": 40
+				},
+				"chintz": {
+					"factor": 1.2,
+					"target": 30
+				},
+				"pearls": {
+					"factor": 1.0,
+					"target": 20
+				},
+				"turmeric": {
+					"factor": 1.25,
+					"target": 40
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "hormuz",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Hormuz Island",
+				"ko": "호르무즈섬"
+			},
+			"name_1602": {
+				"en": "Ormus",
+				"ko": "오르무스"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 27.1007,
+				"lon": 56.4521
+			},
+			"type": "market",
+			"ruler": "hormuz",
+			"controller": "portugal",
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 5,
+			"produces": [
+				"carpet",
+				"saffron"
+			],
+			"demands": [
+				"pepper",
+				"clove",
+				"cotton",
+				"indigo"
+			],
+			"trades": [
+				"carpet",
+				"saffron",
+				"pearls",
+				"pepper",
+				"clove",
+				"cotton",
+				"indigo"
+			],
+			"source": "좌표: Fort Nossa Senhora da Conceição(호르무즈섬 포르투갈 요새 좌표) / 1602 상태: Kingdom of Hormuz(포르투갈 속국 1515~1622, 1598~1610 왕 페루즈 샤) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 카펫·사프란 선적(페르시아 내륙 산지, 호르무즈 선적은 게임용 각색), 진주 중계(재수출 1.00), 향신료·면직물·인디고 수요는 게임용 각색",
+			"note": "페르시아만 입구의 중계항. 왕은 포르투갈의 속국 군주",
+			"reexport": [
+				"pearls"
+			],
+			"market": {
+				"carpet": {
+					"factor": 0.65,
+					"target": 30
+				},
+				"saffron": {
+					"factor": 0.65,
+					"target": 30
+				},
+				"pearls": {
+					"factor": 1.0,
+					"target": 30
+				},
+				"pepper": {
+					"factor": 1.35,
+					"target": 60
+				},
+				"clove": {
+					"factor": 1.35,
+					"target": 30
+				},
+				"cotton": {
+					"factor": 1.25,
+					"target": 60
+				},
+				"indigo": {
+					"factor": 1.25,
+					"target": 30
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.05
+		},
+		{
+			"port_id": "bandar_abbas",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Bandar Abbas",
+				"ko": "반다르아바스"
+			},
+			"name_1602": {
+				"en": "Comorão (Gombroon)",
+				"ko": "코모랑 (곰브룬)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 27.196,
+				"lon": 56.288
+			},
+			"type": "market",
+			"ruler": "portugal",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 1,
+			"produces": [
+				"carpet",
+				"saffron"
+			],
+			"demands": [
+				"silver",
+				"cotton"
+			],
+			"trades": [
+				"carpet",
+				"saffron",
+				"silver",
+				"cotton"
+			],
+			"source": "좌표: Bandar Abbas(시 좌표) / 1602 상태: Bandar Abbas(1514 포르투갈 정복, 코모랑; 1614 아바스 1세가 빼앗음, 1622 반다르아바스로 개명) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 카펫·사프란 선적, 은·면직물 수요는 게임용 각색",
+			"note": "호르무즈 맞은편 본토의 포르투갈 소유 작은 항구. 1614년 사파비가 빼앗고 1622년 반다르아바스로 이름이 바뀜",
+			"reexport": [],
+			"market": {
+				"carpet": {
+					"factor": 0.68,
+					"target": 20
+				},
+				"saffron": {
+					"factor": 0.68,
+					"target": 20
+				},
+				"silver": {
+					"factor": 1.25,
+					"target": 30
+				},
+				"cotton": {
+					"factor": 1.2,
+					"target": 30
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "manama",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Manama",
+				"ko": "마나마"
+			},
+			"name_1602": {
+				"en": "Bahrain",
+				"ko": "바레인"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 26.234,
+				"lon": 50.521
+			},
+			"type": "market",
+			"ruler": "safavid",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 2,
+			"produces": [
+				"pearls"
+			],
+			"demands": [
+				"rice",
+				"cotton",
+				"chintz",
+				"coffee",
+				"turmeric"
+			],
+			"trades": [
+				"pearls",
+				"rice",
+				"cotton",
+				"chintz",
+				"coffee",
+				"turmeric"
+			],
+			"source": "좌표: Qal'at al-Bahrain(옛 항구 요새 좌표) / 1602 상태: Bahrain(\"The Portuguese were expelled from the islands in 1602\", 아바스 1세의 사파비 이란; 1602년 안의 달은 문서에 없음) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 진주 수출(페르시아만 진주), 쌀·면직물·면포·커피·강황 수요는 게임용 각색",
+			"note": "페르시아만의 진주 섬. 1602년 사파비 이란이 포르투갈을 몰아냄",
+			"reexport": [],
+			"market": {
+				"pearls": {
+					"factor": 0.62,
+					"target": 40
+				},
+				"rice": {
+					"factor": 1.3,
+					"target": 40
+				},
+				"cotton": {
+					"factor": 1.25,
+					"target": 30
+				},
+				"chintz": {
+					"factor": 1.25,
+					"target": 30
+				},
+				"coffee": {
+					"factor": 1.25,
+					"target": 30
+				},
+				"turmeric": {
+					"factor": 1.3,
+					"target": 30
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "surat",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Surat",
+				"ko": "수라트"
+			},
+			"name_1602": {
+				"en": "Surat (Mughal)",
+				"ko": "수라트 (무굴)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 21.196,
+				"lon": 72.818
+			},
+			"type": "market",
+			"ruler": "mughal",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 5,
+			"produces": [
+				"cotton",
+				"indigo"
+			],
+			"demands": [
+				"silver",
+				"saffron",
+				"carpet",
+				"pearls",
+				"gems"
+			],
+			"trades": [
+				"cotton",
+				"indigo",
+				"silver",
+				"saffron",
+				"carpet",
+				"pearls",
+				"gems"
+			],
+			"source": "좌표: Surat Castle(성 좌표, 배는 하구 스왈리 정박지에 댐) / 1602 상태: Surat(1573 무굴 편입, 메모: 무굴기 면직물 수출 기록) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 면직물 수출(Surat), 인디고 수출(구자라트, 선적항은 게임용 각색), 은·보석·사프란·카펫·진주 수요는 게임용 각색",
+			"note": "무굴 제국의 서해안 무역항. 타프티강 하구 쪽에 배를 댐",
+			"reexport": [],
+			"market": {
+				"cotton": {
+					"factor": 0.62,
+					"target": 120
+				},
+				"indigo": {
+					"factor": 0.62,
+					"target": 60
+				},
+				"silver": {
+					"factor": 1.35,
+					"target": 80
+				},
+				"saffron": {
+					"factor": 1.3,
+					"target": 20
+				},
+				"carpet": {
+					"factor": 1.35,
+					"target": 20
+				},
+				"pearls": {
+					"factor": 1.3,
+					"target": 20
+				},
+				"gems": {
+					"factor": 1.3,
+					"target": 20
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.05
+		},
+		{
+			"port_id": "mumbai",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Mumbai",
+				"ko": "뭄바이"
+			},
+			"name_1602": {
+				"en": "Bombaim (Portuguese)",
+				"ko": "봄바임 (포르투갈령)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 18.932,
+				"lon": 72.838
+			},
+			"type": "market",
+			"ruler": "portugal",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 2,
+			"produces": [
+				"cotton"
+			],
+			"demands": [
+				"silver",
+				"copper",
+				"rice"
+			],
+			"trades": [
+				"cotton",
+				"silver",
+				"copper",
+				"rice"
+			],
+			"source": "좌표: Bombay Castle(성 좌표) / 1602 상태: History of Bombay under Portuguese rule (1534–1661)(바세인 조약 1534, 1661년 잉글랜드에 양도) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 면직물 수출, 은·구리·쌀 수요는 게임용 각색",
+			"note": "포르투갈의 작은 섬 거점. 현재 이름 뭄바이로 표시",
+			"reexport": [],
+			"market": {
+				"cotton": {
+					"factor": 0.68,
+					"target": 40
+				},
+				"silver": {
+					"factor": 1.25,
+					"target": 30
+				},
+				"copper": {
+					"factor": 1.25,
+					"target": 30
+				},
+				"rice": {
+					"factor": 1.25,
+					"target": 40
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "goa",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Goa",
+				"ko": "고아"
+			},
+			"name_1602": {
+				"en": "Goa (Portuguese)",
+				"ko": "고아 (포르투갈령)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 15.503,
+				"lon": 73.912
+			},
+			"type": "market",
+			"ruler": "portugal",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 5,
+			"produces": [
+				"gems"
+			],
+			"demands": [
+				"carpet",
+				"silk",
+				"porcelain",
+				"copper"
+			],
+			"trades": [
+				"gems",
+				"pepper",
+				"cinnamon",
+				"carpet",
+				"silk",
+				"porcelain",
+				"copper"
+			],
+			"source": "좌표: Old Goa(옛 고아 시가지 좌표, 만도비강 상류) / 1602 상태: Portuguese India(1510 비자푸르에서 정복, 1530 부왕령 수도) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 보석 수출(데칸 보석의 고아 선적은 게임용 각색), 후추·계피 중계(재수출 1.00), 카펫·비단·도자기·구리 수요는 게임용 각색",
+			"note": "포르투갈 인도령의 수도. 만도비강 상류에 배를 댐",
+			"reexport": [
+				"pepper",
+				"cinnamon"
+			],
+			"market": {
+				"gems": {
+					"factor": 0.65,
+					"target": 20
+				},
+				"pepper": {
+					"factor": 1.0,
+					"target": 60
+				},
+				"cinnamon": {
+					"factor": 1.0,
+					"target": 40
+				},
+				"carpet": {
+					"factor": 1.4,
+					"target": 20
+				},
+				"silk": {
+					"factor": 1.35,
+					"target": 40
+				},
+				"porcelain": {
+					"factor": 1.35,
+					"target": 40
+				},
+				"copper": {
+					"factor": 1.25,
+					"target": 40
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.05
+		},
+		{
+			"port_id": "kochi",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Kochi",
+				"ko": "코치"
+			},
+			"name_1602": {
+				"en": "Cochin",
+				"ko": "코친"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 9.966,
+				"lon": 76.242
+			},
+			"type": "market",
+			"ruler": "cochin",
+			"controller": "portugal",
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 4,
+			"produces": [
+				"pepper"
+			],
+			"demands": [
+				"cinnamon",
+				"cotton",
+				"copper",
+				"silver",
+				"rice"
+			],
+			"trades": [
+				"pepper",
+				"cinnamon",
+				"cotton",
+				"copper",
+				"silver",
+				"rice"
+			],
+			"source": "좌표: Fort Kochi(옛 요새 지구 좌표) / 1602 상태: Kingdom of Cochin(포르투갈 보호국 1503~1663, 마누엘 요새) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출(Black pepper: 말라바르 해안 산지), 계피·면직물·구리·은·쌀 수요는 게임용 각색",
+			"note": "말라바르 후추 항구. 코친 왕과 포르투갈 요새",
+			"reexport": [],
+			"market": {
+				"pepper": {
+					"factor": 0.62,
+					"target": 140
+				},
+				"cinnamon": {
+					"factor": 1.2,
+					"target": 30
+				},
+				"cotton": {
+					"factor": 1.2,
+					"target": 40
+				},
+				"copper": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"silver": {
+					"factor": 1.3,
+					"target": 40
+				},
+				"rice": {
+					"factor": 1.25,
+					"target": 50
+				}
+			},
+			"half_life_days": 12,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "colombo",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Colombo",
+				"ko": "콜롬보"
+			},
+			"name_1602": {
+				"en": "Colombo (Portuguese)",
+				"ko": "콜롬보 (포르투갈령)"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 6.926,
+				"lon": 79.842
+			},
+			"type": "market",
+			"ruler": "portugal",
+			"controller": null,
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 4,
+			"produces": [
+				"cinnamon",
+				"gems"
+			],
+			"demands": [
+				"rice",
+				"cotton",
+				"chintz"
+			],
+			"trades": [
+				"cinnamon",
+				"gems",
+				"rice",
+				"cotton",
+				"chintz"
+			],
+			"source": "좌표: Fort (Colombo)(요새 지구 좌표) / 1602 상태: Portuguese Ceylon(포르투갈 지배 1597~1658, 수도 콜롬보) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 계피 수출(Cinnamon: 실론 산지), 보석 수출, 쌀·면직물·면포 수요는 게임용 각색",
+			"note": "실론의 포르투갈 요새항. 계피의 산지",
+			"reexport": [],
+			"market": {
+				"cinnamon": {
+					"factor": 0.62,
+					"target": 80
+				},
+				"gems": {
+					"factor": 0.68,
+					"target": 20
+				},
+				"rice": {
+					"factor": 1.25,
+					"target": 50
+				},
+				"cotton": {
+					"factor": 1.25,
+					"target": 40
+				},
+				"chintz": {
+					"factor": 1.2,
+					"target": 30
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "chennai",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Chennai",
+				"ko": "첸나이"
+			},
+			"name_1602": {
+				"en": "São Tomé de Meliapor",
+				"ko": "상투메 드 멜리아포르"
+			},
+			"nearby_city": null,
+			"anchorage": {
+				"lat": 13.034,
+				"lon": 80.278
+			},
+			"type": "market",
+			"ruler": "vijayanagara",
+			"controller": "portugal",
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "deep",
+			"size": 3,
+			"produces": [
+				"chintz",
+				"turmeric",
+				"cotton"
+			],
+			"demands": [
+				"pepper",
+				"clove",
+				"nutmeg",
+				"silver"
+			],
+			"trades": [
+				"chintz",
+				"turmeric",
+				"cotton",
+				"pepper",
+				"clove",
+				"nutmeg",
+				"silver"
+			],
+			"source": "좌표: St. Thomas Cathedral Basilica, Chennai(산토메 성당 좌표) / 1602 상태: Mylapore(포르투갈이 1523년부터 거류, 1749년까지; 현지 통치권은 비자야나가라 쪽 — 일반 지식, 문서 미대조) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 염색 면포 선적(산지 골콘다, 선적항은 게임용 각색), 강황·면직물 수출, 후추·향신료·은 수요는 게임용 각색",
+			"note": "코로만델 해안의 포르투갈 거류지. 땅의 통치권은 현지 왕국. 현재 이름 첸나이로 표시",
+			"reexport": [],
+			"market": {
+				"chintz": {
+					"factor": 0.62,
+					"target": 70
+				},
+				"turmeric": {
+					"factor": 0.62,
+					"target": 60
+				},
+				"cotton": {
+					"factor": 0.68,
+					"target": 60
+				},
+				"pepper": {
+					"factor": 1.25,
+					"target": 40
+				},
+				"clove": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"nutmeg": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"silver": {
+					"factor": 1.3,
+					"target": 40
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
+		},
+		{
+			"port_id": "kolkata",
+			"region": "indian_ocean",
+			"name": {
+				"en": "Kolkata",
+				"ko": "콜카타"
+			},
+			"name_1602": {
+				"en": "Hugli (Bandel)",
+				"ko": "후글리 (반델)"
+			},
+			"nearby_city": {
+				"en": "Hugli-Chuchura",
+				"ko": "후글리-추추라"
+			},
+			"anchorage": {
+				"lat": 22.9,
+				"lon": 88.39
+			},
+			"type": "market",
+			"ruler": "mughal",
+			"controller": "portugal",
+			"access": {
+				"ming": "allow",
+				"joseon": "allow",
+				"japan": "allow"
+			},
+			"depth": "shallow",
+			"size": 4,
+			"produces": [
+				"rice",
+				"raw_silk",
+				"turmeric"
+			],
+			"demands": [
+				"tin",
+				"pepper",
+				"silver",
+				"pearls"
+			],
+			"trades": [
+				"rice",
+				"raw_silk",
+				"turmeric",
+				"tin",
+				"pepper",
+				"silver",
+				"pearls"
+			],
+			"source": "좌표: Hugli-Chuchura(후글리 시 좌표, 후글리강 강변; 반델 성당 22.923, 88.380은 북쪽) / 1602 상태: Bandel(포르투갈 정착 1599, 정보상자; 무굴 벵골 지배는 일반 지식) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 쌀·생사·강황 수출, 주석·후추·은·진주 수요는 게임용 각색",
+			"note": "벵골의 포르투갈 거류지 후글리. 강을 약 150km 거슬러 올라감. 현재 이름 콜카타로 표시",
+			"reexport": [],
+			"market": {
+				"rice": {
+					"factor": 0.62,
+					"target": 150
+				},
+				"raw_silk": {
+					"factor": 0.68,
+					"target": 40
+				},
+				"turmeric": {
+					"factor": 0.68,
+					"target": 40
+				},
+				"tin": {
+					"factor": 1.3,
+					"target": 30
+				},
+				"pepper": {
+					"factor": 1.3,
+					"target": 40
+				},
+				"silver": {
+					"factor": 1.3,
+					"target": 40
+				},
+				"pearls": {
+					"factor": 1.3,
+					"target": 20
+				}
+			},
+			"half_life_days": 10,
+			"daily_var": 0.06
 		}
 	]
 }

@@ -225,6 +225,110 @@
 		"bangkok_bangkrachao_e": [
 			13.668,
 			100.575
+		],
+		"suez_out": [
+			29.7667,
+			32.5
+		],
+		"jeddah_out": [
+			21.5,
+			39.0333
+		],
+		"mocha_out": [
+			13.3667,
+			43.1667
+		],
+		"aden_out": [
+			12.7667,
+			45.1
+		],
+		"muscat_out": [
+			23.6333,
+			58.7
+		],
+		"hormuz_out": [
+			27.1,
+			56.3667
+		],
+		"bandar_abbas_out": [
+			27.1,
+			56.3
+		],
+		"manama_out": [
+			26.3,
+			50.4333
+		],
+		"mumbai_out": [
+			18.7667,
+			72.7667
+		],
+		"kochi_out": [
+			9.9,
+			76.1667
+		],
+		"colombo_out": [
+			6.9,
+			79.7667
+		],
+		"chennai_out": [
+			13.0333,
+			80.3667
+		],
+		"surat_out": [
+			21.11,
+			72.55
+		],
+		"goa_out": [
+			15.49,
+			73.68
+		],
+		"hooghly_chandannagar": [
+			22.87,
+			88.37
+		],
+		"hooghly_kolkata": [
+			22.57,
+			88.35
+		],
+		"hooghly_budge": [
+			22.48,
+			88.17
+		],
+		"hooghly_falta": [
+			22.3,
+			88.12
+		],
+		"hooghly_diamond": [
+			22.19,
+			88.19
+		],
+		"hooghly_kulpi": [
+			22.07,
+			88.15
+		],
+		"hooghly_sagar": [
+			21.8,
+			88.05
+		],
+		"hooghly_out": [
+			21.5,
+			88.03
+		],
+		"goa_panjim": [
+			15.5,
+			73.83
+		],
+		"goa_aguada": [
+			15.495,
+			73.79
+		],
+		"surat_tapti": [
+			21.16,
+			72.74
+		],
+		"surat_mouth": [
+			21.1,
+			72.66
 		]
 	},
 	"ports": {
@@ -363,6 +467,99 @@
 			"reviewed_by": "Claude (M4 review)",
 			"date": "2026-12-16",
 			"note": "approach 9.9 km from the anchorage, off the Thu Bon mouth; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"suez": {
+			"approach": "suez_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 22.8 km from the anchorage, in the Gulf of Suez; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"jeddah": {
+			"approach": "jeddah_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 15.6 km from the anchorage, outside the Jeddah reefs; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"mocha": {
+			"approach": "mocha_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 10.4 km from the anchorage, off Mocha in the southern Red Sea; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"aden": {
+			"approach": "aden_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 7.4 km from the anchorage, off Crater in the Gulf of Aden; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"muscat": {
+			"approach": "muscat_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 10.6 km from the anchorage, off Old Muscat in the Gulf of Oman; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"hormuz": {
+			"approach": "hormuz_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 8.5 km from the anchorage, west of Hormuz Island in the Strait of Hormuz; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"bandar_abbas": {
+			"approach": "bandar_abbas_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 10.7 km from the anchorage, off Gombroon in the Strait of Hormuz; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"manama": {
+			"approach": "manama_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 11.4 km from the anchorage, off the north coast of Bahrain; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"mumbai": {
+			"approach": "mumbai_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 19.9 km from the anchorage, south of Bombay island; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"kochi": {
+			"approach": "kochi_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 11.0 km from the anchorage, off the Kochi bar; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"colombo": {
+			"approach": "colombo_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 8.8 km from the anchorage, off Colombo; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"chennai": {
+			"approach": "chennai_out",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 9.6 km from the anchorage, off the Coromandel roadstead at Mylapore; proposed by tools/approach_point.py (bake-mask sea, entry leaves the 1:10m coastline once), not a nautical chart"
+		},
+		"surat": {
+			"approach": "surat_tapti",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "river port: Surat lies about 20 km up the Tapti; the river runs west to its mouth near Hazira and out to the Gulf of Khambhat; Swally roads (Suvali, Wikipedia 21.162, 72.641, north of the mouth) was the deep-water anchorage, not modelled as a separate stop; nodes from place names (general knowledge), not a nautical chart",
+			"river": "Tapti: Surat -> lower Tapti -> mouth -> sea, reviewed river edges surat_tapti-surat_mouth-surat_out (ne_10m_land does not carve the river)"
+		},
+		"goa": {
+			"approach": "goa_panjim",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "river port: Old Goa lies up the Mandovi; the river runs past Panjim to the Aguada bar and out west; nodes from place names (general knowledge), not a nautical chart",
+			"river": "Mandovi: Old Goa -> Panjim -> Aguada bar -> sea, reviewed river edges goa_panjim-goa_aguada-goa_out (ne_10m_land does not carve the river)"
+		},
+		"kolkata": {
+			"approach": "hooghly_chandannagar",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "river port: Hugli (Bandel) lies about 150 km up the Hooghly; nodes follow the river past Chandannagar, Calcutta, Budge Budge, Falta, Diamond Harbour, Kulpi and Sagar to the Bay of Bengal; positions from place names (general knowledge), not a nautical chart",
+			"river": "Hooghly: Bandel -> Chandannagar -> Calcutta -> Budge Budge -> Falta -> Diamond Harbour -> Kulpi -> Sagar -> bay, reviewed river edges hooghly_chandannagar ... hooghly_out (ne_10m_land does not carve the river)"
 		}
 	},
 	"edges": [
@@ -606,6 +803,94 @@
 			"a": "bangkok_paknam",
 			"b": "bangkok_out",
 			"note": "Chao Phraya mouth at Paknam out over the bar to the Bight of Bangkok (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "hooghly_chandannagar",
+			"b": "hooghly_kolkata",
+			"note": "Hooghly chandannagar to kolkata (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "hooghly_kolkata",
+			"b": "hooghly_budge",
+			"note": "Hooghly kolkata to budge (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "hooghly_budge",
+			"b": "hooghly_falta",
+			"note": "Hooghly budge to falta (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "hooghly_falta",
+			"b": "hooghly_diamond",
+			"note": "Hooghly falta to diamond (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "hooghly_diamond",
+			"b": "hooghly_kulpi",
+			"note": "Hooghly diamond to kulpi (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "hooghly_kulpi",
+			"b": "hooghly_sagar",
+			"note": "Hooghly kulpi to sagar (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "hooghly_sagar",
+			"b": "hooghly_out",
+			"note": "Hooghly sagar to out (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "goa_panjim",
+			"b": "goa_aguada",
+			"note": "Mandovi from Panjim to the Aguada bar (M4: node positions from place names, general knowledge, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "goa_aguada",
+			"b": "goa_out",
+			"note": "Mandovi bar at Aguada out to sea (M4: node positions from place names, general knowledge, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "surat_tapti",
+			"b": "surat_mouth",
+			"note": "lower Tapti to its mouth (M4: node positions from place names, general knowledge, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
+		},
+		{
+			"a": "surat_mouth",
+			"b": "surat_out",
+			"note": "Tapti mouth out to the Gulf of Khambhat (M4: node positions from place names, general knowledge, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
 			"reviewed_by": "Claude (M4 review)",
 			"date": "2026-12-16",
 			"river": true

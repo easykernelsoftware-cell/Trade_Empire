@@ -59,13 +59,20 @@ func _check_sdf() -> void:
 		t.check(not _land(img, 30.0, 140.0), "SDF %s: Pacific is sea" % key)
 		t.check(_land(img, 34.4, 129.3), "SDF %s: Tsushima is land" % key)
 		t.check(not _land(img, 34.0, 128.6), "SDF %s: Korea Strait is sea" % key)
-	# Port review list: every anchorage should sit on the coast (within 3 px of the 4K coastline).
+	# Port review list: every anchorage should sit on the coast (within 4 px of the 4K coastline). A river port
+	# with a reviewed river reason in waypoints.json (Hugli 150 km up the Hooghly) may lie inland, up to 12 px.
 	var img4 := Image.load_from_file(ProjectSettings.globalize_path(GlobeView.SDF_PATHS["4k"]))
+	var wp: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/waypoints.json"))
+	var wports: Dictionary = wp.get("ports", {}) if typeof(wp) == TYPE_DICTIONARY else {}
 	for p in GameData.ports:
 		var a: Dictionary = p["anchorage"]
 		var dpx := _dist_px(img4, float(a["lat"]), float(a["lon"]))
-		print("    port %-10s coast distance %+.1f px (4K, + = land)" % [p["port_id"], dpx])
-		t.check(absf(dpx) <= 4.0, "port %s anchorage within 4 px of the coast" % p["port_id"])
+		var river := str(wports.get(p["port_id"], {}).get("river", "")).strip_edges() != ""
+		print("    port %-10s coast distance %+.1f px (4K, + = land)%s" % [p["port_id"], dpx, " river" if river else ""])
+		if river:
+			t.check(dpx >= -4.0 and dpx <= 12.0, "river port %s anchorage on land within 12 px of the coast" % p["port_id"])
+		else:
+			t.check(absf(dpx) <= 4.0, "port %s anchorage within 4 px of the coast" % p["port_id"])
 
 
 func _pixel(img: Image, lat: float, lon: float) -> Color:
