@@ -11,6 +11,7 @@ const CHECKS := [
 	"res://tools/checks/check_clock.gd",
 	"res://tools/checks/check_foreground.gd",
 	"res://tools/checks/check_auto_routes.gd",
+	"res://tools/checks/check_naval_battle.gd",
 	"res://tools/checks/check_voyage.gd",
 	"res://tools/checks/check_port_ui.gd",
 	"res://tools/checks/check_econ.gd",

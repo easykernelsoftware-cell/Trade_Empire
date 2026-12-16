@@ -15,6 +15,7 @@ var settings_panel: SettingsPanel
 var fleet_overlay: FleetOverlay
 var port_panel: PortPanel
 var auto_route_panel: AutoRoutePanel
+var battle_screen: BattleScreen
 var summary: ReturnSummary
 var tutorial_bar: TutorialBar
 var _toast: Label
@@ -57,6 +58,7 @@ func _ready() -> void:
 	ui.add_child(tutorial_bar)
 	_connect()
 	_restore_view()
+	_update_battle()
 	GameState.tutorial_check.call_deferred()   # a restored save may already be past the shown step
 	if SaveData.faction == "":
 		_show_faction_panel()
@@ -79,6 +81,7 @@ func _connect() -> void:
 	markers.port_tapped.connect(open_port)
 	GameState.changed.connect(hud.update_gold)
 	GameState.changed.connect(hud.update_routes)
+	GameState.changed.connect(_update_battle)
 	GameState.inbox_ready.connect(show_summary)
 	GameState.save_failed.connect(func() -> void: toast(tr("Could not save. Check free storage and try again.")))
 
@@ -156,6 +159,18 @@ func open_auto_routes() -> void:
 	auto_route_panel = AutoRoutePanel.new()
 	ui.add_child(auto_route_panel)
 	auto_route_panel.closed.connect(func() -> void: auto_route_panel = null)
+
+
+func _update_battle() -> void:
+	if GameState.world().engaged_fleet().is_empty():
+		if battle_screen != null:
+			battle_screen.hide()
+			battle_screen.queue_free()
+			battle_screen = null
+	elif battle_screen == null:
+		cam_ctl.cancel_gestures()
+		battle_screen = BattleScreen.new()
+		ui.add_child(battle_screen)
 
 
 ## Game notification (design.md §4.3): show one saved event at a time.

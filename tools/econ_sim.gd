@@ -112,6 +112,15 @@ func _report_automatic_routes(out_path: String) -> void:
 				goods.append("%s %.2f / %.0f" % [GameData.good_name(good), stock[good], GameData.market(port, good)["target"]])
 			_w("- %s 마지막 재고 / 목표재고 — %s" % [GameData.port_name(port), ", ".join(goods)])
 		_w("")
+	_w("## 실시간 해전 나포 수익 상한")
+	_w("")
+	_w("최소 항해 시간 10초, 모든 조우에서 나포 성공, 전투·정박 시간 0초를 가정한 최대 기대값이다.")
+	_w("레벨별 등록 가능 선박에는 선가의 40% 절감액, 미해금 선박에는 20% 매각액을 적용했다.")
+	var comparison := AutoRouteSim.average(AutoRouteSim.measure(AutoRouteSim.examples()[0])["laps"].slice(1))
+	for level in [1, 3, 5]:
+		var ceiling := NavalBattle.capture_ceiling_pm(level)
+		_w("- 레벨 %d 나포 상한 %.2fG/분, 비교 자동 무역 %.2fG/분" % [level, ceiling, comparison["pm"]])
+		ok = ok and ceiling < float(comparison["pm"])
 	var report := FileAccess.open(out_path, FileAccess.WRITE)
 	if report == null:
 		push_error("EconSim: cannot write " + out_path)

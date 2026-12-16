@@ -22,10 +22,14 @@ static func price_cents(ship_id: String) -> int:
 ## What buying `ship_id` at `port_id` would do, without changing anything: {"ok", "reason", "price" (cents), "fleet"
 ## (the fleet it joins, 0 = a new fleet)}. Reasons: not_for_sale, no_fleet_here, the AccessRules entry reasons (a port
 ## the new ship may not enter), fleet_full, no_gold.
-static func plan(w: World, faction_id: String, gold: int, port_id: String, ship_id: String, prefer: int = 0) -> Dictionary:
+static func plan(w: World, faction_id: String, gold: int, port_id: String, ship_id: String, prefer: int = 0,
+		stage_name: String = Release.STAGE) -> Dictionary:
 	var out := {"ok": false, "reason": "", "price": price_cents(ship_id), "fleet": 0}
 	if not ship_id in catalog():
 		out["reason"] = "not_for_sale"
+		return out
+	if stage_name != "slice" and SaveData.level < NavalBattle.registration_level(ship_id):
+		out["reason"] = "locked_ship"
 		return out
 	var here := docked_fleets(w, port_id)
 	if here.is_empty():

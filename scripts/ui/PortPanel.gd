@@ -12,6 +12,8 @@ const WIDTH := 820.0
 const MAX_GOODS := 7   # market rows that fit 1080 px with the sell preview (Snap: naha); more needs a scrolling list
 const REASONS := {
 	"route_running": "Stop the automatic route to control this fleet",
+	"locked_ship": "This ship is still locked",
+	"missing_prize": "This ship has already been handled",
 	"not_docked": "The fleet is not in port", "no_free_trade": "Transport contracts only here (coming soon)",
 	"not_traded": "Not traded here", "no_space": "Not enough hold space", "no_gold": "Not enough gold",
 	"no_stock": "Not enough stock", "not_held": "Not in the hold", "save_failed": "Could not save. Check free storage and try again.",
@@ -210,6 +212,7 @@ func _build_shipyard(f: Dictionary) -> void:
 	for s in f["ships"]:
 		names.append(GameData.ship_name(str(s)))
 	_vb.add_child(_label(tr("Gold %s   Fleet %d: %s") % [gold_text_exact(SaveData.gold), int(f["id"]), ", ".join(names)], 26))
+	_build_battle_services(f)
 	var gen := _gen
 	for sid in Shipyard.catalog():
 		var sh := GameData.ship(sid)
@@ -232,6 +235,38 @@ func _build_shipyard(f: Dictionary) -> void:
 				_rebuild()
 				_message.text = reason_text(str(r.get("reason", ""))))
 		_vb.add_child(b)
+
+
+func _build_battle_services(f: Dictionary) -> void:
+	var gen := _gen
+	if int(f.get("hull_bp", 10000)) < 10000:
+		var repair := _button(tr("Repair hull %s") % gold_text_exact(NavalBattle.repair_cents(f)), Color.WHITE, Vector2(0, 64))
+		_vb.add_child(repair)
+		repair.pressed.connect(func() -> void:
+			if gen == _gen:
+				_show_battle_service_result(GameState.repair_fleet(port_id)))
+	var prizes := GameState.world().prizes
+	if prizes.is_empty() or not Release.unlocked("capture", SaveData.level):
+		return
+	var prize: Dictionary = prizes[0]
+	var ship: String = prize["ship"]
+	var price := Shipyard.price_cents(ship)
+	_vb.add_child(_label(tr("Captured ship: %s") % GameData.ship_name(ship), 26))
+	var actions := HBoxContainer.new()
+	_vb.add_child(actions)
+	for register in [true, false]:
+		var cost := gold_text_exact(price * 3 / 5 if register else price / 5)
+		var button := _button(tr("Register %s" if register else "Sell ship %s") % cost, Color.WHITE, Vector2(0, 64))
+		actions.add_child(button)
+		button.disabled = register and SaveData.level < NavalBattle.registration_level(ship)
+		button.pressed.connect(func() -> void:
+			if gen == _gen:
+				_show_battle_service_result(GameState.resolve_prize(int(prize["id"]), register, port_id)))
+
+
+func _show_battle_service_result(result: Dictionary) -> void:
+	if not result["ok"]:
+		_message.text = reason_text(result["reason"])
 
 
 ## Transport contracts (design.md §8.3): offers from this port with Accept, then the fleet's accepted ones.
@@ -520,6 +555,10 @@ func _build_forecast(f: Dictionary, plan: Dictionary) -> void:
 
 ## Pirate risk (Combat.risk) and the choice of what the fleet does if it meets them.
 func _build_policy(f: Dictionary, plan: Dictionary) -> void:
+	if Release.unlocked("realtime_combat", SaveData.level):
+		var chance := int(round(100.0 * Combat.chance(float(plan["days"]))))
+		_vb.add_child(_label(tr("Pirates: %d%% chance") % chance + " · " + tr("Choose how to respond at sea"), 24))
+		return
 	var pol := GameState.encounter_policy
 	var r := Combat.risk(f, float(plan["days"]), float(plan["speed"]), pol)
 	var txt := tr("Pirates: %d%% chance") % int(round(100.0 * float(r["chance"])))

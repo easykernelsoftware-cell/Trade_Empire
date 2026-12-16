@@ -58,9 +58,13 @@ static func _event_text(e: Dictionary) -> String:
 				return TranslationServer.translate("Arrived off %s: the port is closed, waiting at sea") % port + fight
 			if bool(e.get("lost", false)):
 				return TranslationServer.translate("Driven off course: put in at %s") % port + fight + _contract_line(e)
+			if e.get("prize", "") != "":
+				fight += "\n" + TranslationServer.translate("Captured ship: %s") % GameData.ship_name(str(e["prize"]))
 			return TranslationServer.translate("Arrived at %s") % port + fight + _contract_line(e)
 		"docked":
 			return TranslationServer.translate("%s reopened: docked") % port + _contract_line(e)
+		"fleet_lost":
+			return TranslationServer.translate("The fleet was lost in battle")
 	return str(e)
 
 

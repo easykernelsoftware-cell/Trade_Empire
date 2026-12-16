@@ -41,13 +41,15 @@ func _process(_delta: float) -> void:
 
 ## Fleet position as a unit vector in globe space (for the camera "my position" button too).
 static func fleet_vec(f: Dictionary, game_seconds: float) -> Vector3:
-	if str(f.get("state", "")) != "sailing":
+	if not f.get("state", "") in ["sailing", "engaged"]:
 		return GameData.port_vec(str(f.get("port", "")))
 	var v: Dictionary = f["voyage"]
 	var pts := GameData.routes.points(str(v["from"]), str(v["to"]))
 	if pts.size() < 2:
 		return GameData.port_vec(str(v["to"]))
-	var frac := clampf((game_seconds - float(v["depart"])) / maxf(0.001, float(v["eta"]) - float(v["depart"])), 0.0, 1.0)
+	var at := minf(game_seconds, float(v["battle_at"])) if f["state"] == "engaged" else game_seconds
+	var elapsed := at - float(v["depart"]) - float(v.get("battle_delay", 0.0))
+	var frac := clampf(elapsed / maxf(0.001, float(v["seconds"])), 0.0, 1.0)
 	var vecs: Array = pts.map(func(p: Array) -> Vector3: return GlobeMath.to_vec(float(p[0]), float(p[1])))
 	var lens: Array = []
 	var total := 0.0

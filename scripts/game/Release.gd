@@ -22,7 +22,7 @@ const STAGES := {
 		"features": {
 			"start_sea": 1, "weak_pirates": 1, "shipyard": 1, "upgrades": 1, "auto_combat": 1,
 			"transport_contracts": 1, "typhoon": 1,
-			"realtime_combat": 1, "all_contracts": 1, "monsoon": 1, "epidemic": 1, "harvest": 1,
+			"realtime_combat": 1, "boarding": 1, "capture": 1, "all_contracts": 1, "monsoon": 1, "epidemic": 1, "harvest": 1,
 			"adjacent_seas": 6, "ai_merchants": 6, "auto_routes": 1, "ocean_crossing": 11, "trading_posts": 11,
 		},
 	},

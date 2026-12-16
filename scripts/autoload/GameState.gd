@@ -49,6 +49,7 @@ func restore_world() -> void:
 			_restore_pending = true
 			return
 		_restore_pending = false
+		battle_heading = NAN
 		changed.emit()
 		inbox_ready.emit()
 
@@ -80,6 +81,7 @@ func _process(delta: float) -> void:
 			save_failed.emit()
 		return
 	_tick_auto_routes()
+	_tick_battle(delta)
 
 
 func _tick_auto_routes() -> void:
@@ -134,7 +136,7 @@ func _event_due(w: World, delta: float) -> bool:
 		return true   # gold won at an arrival but not yet paid (e.g. a restored save): pay it in a save now
 	var t_end := w.game_seconds + delta
 	for f in w.fleets:
-		if str(f["state"]) == "sailing" and float(f["voyage"].get("eta", INF)) <= t_end:
+		if f["state"] == "sailing" and minf(float(f["voyage"].get("eta", INF)), float(f["voyage"].get("battle_at", INF))) <= t_end:
 			return true
 	for c in w.closures:
 		if float(c["end"]) > w.game_seconds and float(c["end"]) <= t_end:
@@ -279,10 +281,120 @@ func depart(to_id: String) -> Dictionary:
 		return plan
 	var res: Dictionary = {}
 	var ok := SaveData.commit(func() -> void:
-		res.merge(SaveData.world.depart(int(main_fleet()["id"]), to_id, SaveData.faction, SaveData.gold, encounter_policy))
+		res.merge(world().depart(int(main_fleet()["id"]), to_id, SaveData.faction, SaveData.gold, encounter_policy,
+			Release.unlocked("realtime_combat", SaveData.level)))
 		if res["ok"]:
 			SaveData.gold -= int(res["cost"]))
 	return _finish(res, ok)
+
+
+var battle_heading := NAN
+var _battle_pending := false
+
+
+func steer_battle(heading: float) -> void:
+	if SaveData.in_foreground() and is_finite(heading):
+		battle_heading = heading
+
+
+func _tick_battle(delta: float) -> void:
+	var f := world().engaged_fleet()
+	if f.is_empty():
+		battle_heading = NAN
+		return
+	var v: Dictionary = f["voyage"]
+	var b: Dictionary = v["battle"].duplicate()
+	var heading := battle_heading if is_finite(battle_heading) else float(b["angle"])
+	var result := NavalBattle.step(b, f, v, minf(delta, 0.1), heading)
+	if result == "":
+		v["battle"] = b
+		return
+	var saved := SaveData.commit(func() -> void:
+		v["battle"] = b
+		world().finish_battle(int(f["id"]), result, SaveData.faction)
+		SaveData.gold += world().take_gold_due())
+	if saved:
+		_battle_pending = false
+		battle_heading = NAN
+		changed.emit()
+		inbox_ready.emit()
+	elif not _battle_pending:
+		_battle_pending = true
+		save_failed.emit()
+
+
+func battle_action(action: String) -> Dictionary:
+	var f := world().engaged_fleet()
+	if f.is_empty() or not SaveData.in_foreground():
+		return {"ok": false, "reason": "wrong_phase"}
+	var v: Dictionary = f["voyage"]
+	var draft := v.duplicate(true)
+	var b: Dictionary = draft["battle"]
+	var result: String
+	if b["phase"] == "offer":
+		if not action in Combat.POLICIES:
+			return {"ok": false, "reason": "wrong_phase"}
+		result = NavalBattle.choose(draft, action)
+	else:
+		result = NavalBattle.skill(b, draft, action)
+	if result != "" and not result in ["paid", "fled", "captured", "won", "lost"]:
+		return {"ok": false, "reason": result}
+	var saved := SaveData.commit(func() -> void:
+		v["battle"] = b
+		if result != "":
+			world().finish_battle(int(f["id"]), result, SaveData.faction)
+			SaveData.gold += world().take_gold_due())
+	if saved and result != "":
+		battle_heading = NAN
+		inbox_ready.emit()
+	return _finish({"ok": true}, saved)
+
+
+func resolve_prize(id: int, register: bool, port: String, stage_name: String = Release.STAGE) -> Dictionary:
+	var w := world()
+	if not Release.unlocked("capture", SaveData.level, stage_name):
+		return {"ok": false, "reason": "locked_capture"}
+	if Shipyard.docked_fleets(w, port).is_empty():
+		return {"ok": false, "reason": "no_fleet_here"}
+	var prize := {}
+	for candidate in w.prizes:
+		if int(candidate["id"]) == id:
+			prize = candidate
+			break
+	if prize.is_empty():
+		return {"ok": false, "reason": "missing_prize"}
+	var ship: String = prize["ship"]
+	var price := Shipyard.price_cents(ship)
+	var charge := -(price / 5)
+	if register:
+		if SaveData.level < NavalBattle.registration_level(ship):
+			return {"ok": false, "reason": "locked_ship"}
+		charge = price * 3 / 5
+		if SaveData.gold < charge:
+			return {"ok": false, "reason": "no_gold"}
+		var plan := Shipyard.plan(w, SaveData.faction, price, port, ship, int(main_fleet().get("id", 0)), stage_name)
+		if not plan["ok"]:
+			return plan
+	var saved := SaveData.commit(func() -> void:
+		if register:
+			Shipyard.buy(w, SaveData.faction, price, port, ship, int(main_fleet().get("id", 0)))
+		SaveData.gold -= charge
+		w.prizes.erase(prize))
+	return _finish({"ok": true}, saved)
+
+
+func repair_fleet(port: String) -> Dictionary:
+	var f := main_fleet()
+	var damage := 10000 - int(f.get("hull_bp", 10000))
+	if damage == 0 or f.get("state") != "docked" or f.get("port") != port:
+		return {"ok": false, "reason": "no_fleet_here"}
+	var cost := NavalBattle.repair_cents(f)
+	if SaveData.gold < cost:
+		return {"ok": false, "reason": "no_gold"}
+	var saved := SaveData.commit(func() -> void:
+		f.erase("hull_bp")
+		SaveData.gold -= cost)
+	return _finish({"ok": true}, saved)
 
 
 ## The player confirmed the first `count` inbox entries (the ones the summary showed): remove exactly those, saved.

@@ -11,7 +11,7 @@ extends RefCounted
 ##   flee:  escape chance = clamp(0.5 + (fleet speed - pirate speed) / pirate speed * fleeSlope, 0.1, 0.9);
 ##          caught -> a fight with the fleet's fire at caughtFire
 ##   toll:  pirates take tollBp of every cargo lot, nothing else
-## Draws are FNV-1a hashes of (seed, label): the same on every device, online and offline.
+## Draws are FNV-1a hashes of (seed, label): the same on every device.
 
 const POLICIES := ["fight", "flee", "toll"]
 const RESULTS := ["none", "won", "lost", "fled", "paid"]
@@ -44,7 +44,7 @@ static func fleet_hull(f: Dictionary) -> float:
 	var h := 0.0
 	for i in f["ships"].size():
 		h += Upgrades.ship_hull(f, i)
-	return h
+	return h * float(f.get("hull_bp", 10000)) / 10000.0
 
 
 ## The pirate met on a voyage with `seed` (weak pirates of the slice).
