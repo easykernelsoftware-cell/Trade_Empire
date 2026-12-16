@@ -17,6 +17,9 @@ Steps : 1. rasterize the land mask;
         5. string pulling: the path is cut down to the fewest points whose great-circle segments stay off land
            (every pixel the arc passes through), never shortcutting a reviewed edge.
         Every route is then re-checked segment by segment; any land crossing outside a reviewed edge stops the bake.
+        6. reviewed edges against the raw 1:10m coastline vectors (coast_vectors.py): a sea edge must cross none; only
+           an edge marked "river" may run over land. A river port's approach must reach a mask-sea node along
+           reviewed edges. Both results are written to routes.json for BuildCheck.
 
 Run:  python -I tools/bake_routes.py [--src tools/data_src] [--out data/baked]
 Needs numpy, scipy, Pillow.
@@ -135,6 +138,94 @@ def land_at(mask, lat, lon):
     x = np.floor((np.asarray(lon) + 180.0) * MASK_PPD).astype(int) % w
     y = np.clip(np.floor((90.0 - np.asarray(lat)) * MASK_PPD).astype(int), 0, h - 1)
     return mask[y, x]
+
+
+def coast_info(mask, lat, lon, max_km=80.0):
+    """design.md §6.2 coordinate check: is the anchorage on land in the mask, and how far (km) is the nearest pixel of
+    the other kind (the coastline). max_km + 1 when none lies within max_km (a river port far from the sea)."""
+    h, w = mask.shape
+    on_land = bool(land_at(mask, lat, lon))
+    r = int(max_km / 111.0 * MASK_PPD / max(0.2, math.cos(math.radians(lat)))) + 2
+    y0 = int(np.floor((90.0 - lat) * MASK_PPD))
+    x0 = int(np.floor((lon + 180.0) * MASK_PPD))
+    ys = np.arange(max(0, y0 - r), min(h, y0 + r + 1))
+    xs = np.arange(x0 - r, x0 + r + 1)
+    win = mask[np.ix_(ys, xs % w)]
+    yy, xx = np.nonzero(win != on_land)
+    if len(yy) == 0:
+        return {"on_land": on_land, "coast_km": round(max_km + 1.0, 1)}
+    plat = 90.0 - (ys[yy] + 0.5) / MASK_PPD
+    plon = (xs[xx] + 0.5) / MASK_PPD - 180.0
+    dlat = np.radians(plat - lat)
+    dlon = np.radians(plon - lon)
+    a = np.sin(dlat / 2) ** 2 + math.cos(math.radians(lat)) * np.cos(np.radians(plat)) * np.sin(dlon / 2) ** 2
+    km = 2 * 6371.0 * np.arcsin(np.sqrt(np.clip(a, 0, 1)))
+    return {"on_land": on_land, "coast_km": round(float(min(km.min(), max_km + 1.0)), 3)}
+
+
+def river_exit(mask, wp, start):
+    """Nodes from start along reviewed edges up to the first node at sea in the mask ([] when none is reachable)."""
+    nodes = wp["nodes"]
+    adj = {}
+    for e in wp["edges"]:
+        adj.setdefault(e["a"], []).append(e["b"])
+        adj.setdefault(e["b"], []).append(e["a"])
+    prev = {start: None}
+    queue = [start]
+    while queue:
+        n = queue.pop(0)
+        if not land_at(mask, float(nodes[n][0]), float(nodes[n][1])):
+            path = [n]
+            while prev[path[-1]] is not None:
+                path.append(prev[path[-1]])
+            return path[::-1]
+        for m in adj.get(n, []):
+            if m not in prev:
+                prev[m] = n
+                queue.append(m)
+    return []
+
+
+def _coast(src, wp, ports):
+    spec = importlib.util.spec_from_file_location("coast_vectors", os.path.join(HERE, "coast_vectors.py"))
+    cv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cv)
+    pts = [wp["nodes"][n] for e in wp["edges"] for n in (e["a"], e["b"])]
+    pts += [[p["anchorage"]["lat"], p["anchorage"]["lon"]] for p in ports] + list(wp["nodes"].values())
+    return cv.Coast(src, min(float(q[0]) for q in pts) - 1.0, max(float(q[0]) for q in pts) + 1.0, min(float(q[1]) for q in pts) - 1.0)
+
+
+def port_checks(mask, ports, wp, coast):
+    """Per port: the anchorage's coast_info, whether its approach node lies at sea, and the reviewed-edge path from
+    the approach to the first mask-sea node (written to routes.json, read by BuildCheck check_routes.gd, so the game
+    never loads the mask)."""
+    out = {}
+    for p in ports:
+        lat, lon = round(float(p["anchorage"]["lat"]), 4), round(float(p["anchorage"]["lon"]), 4)   # as stored in routes.json
+        start = wp["ports"][p["port_id"]]["approach"]
+        ap_ = wp["nodes"][start]
+        info = coast_info(mask, lat, lon)
+        info["approach_sea"] = not bool(land_at(mask, float(ap_[0]), float(ap_[1])))
+        info["exit_path"] = river_exit(mask, wp, start)
+        apr = [round(float(ap_[0]), 4), round(float(ap_[1]), 4)]
+        info["entry_leaves_once"] = coast.leaves_once([lat, lon], apr)
+        info["anchorage"] = [lat, lon]          # the coordinates judged, so BuildCheck can see a stale result
+        info["approach_pt"] = apr
+        out[p["port_id"]] = info
+    return out
+
+
+def edge_checks(wp, coast):
+    """Per reviewed edge "a>b": river flag, km over land on the raw 1:10m coastline vectors along the great-circle
+    arc, vector_clear (no coastline crossing, neither end on land) and the end points judged."""
+    nodes = wp["nodes"]
+    out = {}
+    for e in wp["edges"]:
+        a = [round(float(v), 4) for v in nodes[e["a"]]]   # the coordinates routes.json stores
+        b = [round(float(v), 4) for v in nodes[e["b"]]]
+        out["%s>%s" % (e["a"], e["b"])] = {"river": bool(e.get("river", False)), "vector_clear": coast.clear(a, b),
+                                           "land_km": round(coast.land_km(a, b), 2), "a_pt": a, "b_pt": b}
+    return out
 
 
 def segment_clear(mask, a, b):
@@ -377,17 +468,34 @@ def main():
     wp = load_json(os.path.join(ROOT, "data", "waypoints.json"))
     routes = bake(mask, ports, wp)
     bad = verify(mask, routes, ports, wp)
+    coast = _coast(args.src, wp, ports)
+    edges = edge_checks(wp, coast)
+    bad += ["reviewed sea edge %s crosses the 1:10m coastline (%.2f km over land): add fairway points (channel_path.py)"
+            % (k, v["land_km"]) for k, v in sorted(edges.items()) if not v["river"] and not v["vector_clear"]]
+    pchk = port_checks(mask, ports, wp, coast)
+    for pid, info in sorted(pchk.items()):
+        river = str(wp["ports"][pid].get("river", "")).strip() != ""
+        if not river and not info["entry_leaves_once"]:
+            bad.append("port %s: anchorage -> approach runs back over land (1:10m vectors): move the approach, add harbour edges" % pid)
+        if not info["exit_path"]:
+            bad.append("port %s: the approach reaches no mask-sea node along reviewed edges" % pid)
     if bad:
         print("\n".join("LAND " + b for b in bad))
         sys.exit("%d segments cross land: add waypoints / reviewed edges" % len(bad))
     out = {"version": ROUTES_VERSION, "mask": "land_mask_hi.png", "mask_sha256_16": mask_sha, "mask_ppd": MASK_PPD,
-           "grid_ppd": GRID_PPD, "baked": datetime.date.today().isoformat(), "routes": routes}
+           "grid_ppd": GRID_PPD, "baked": datetime.date.today().isoformat(), "routes": routes,
+           "ports": pchk, "edges": edges}
     os.makedirs(args.out, exist_ok=True)
     path = os.path.join(args.out, "routes.json")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")
     print("wrote %s: %d routes" % (path, len(routes)))
+    for pid, info in sorted(out["ports"].items()):
+        print("  port %-12s on_land=%-5s coast_km=%5.1f approach_sea=%-5s leaves_once=%-5s exit=%s" % (pid, info["on_land"], info["coast_km"],
+              info["approach_sea"], info["entry_leaves_once"], "-".join(info["exit_path"])))
+    for k, v in sorted(edges.items()):
+        print("  edge %-34s river=%-5s vector_clear=%-5s land_km=%.2f" % (k, v["river"], v["vector_clear"], v["land_km"]))
     for key in sorted(routes):
         print("  %-22s %7.1f nm  %d pts" % (key, routes[key]["nm"], len(routes[key]["points"])))
 

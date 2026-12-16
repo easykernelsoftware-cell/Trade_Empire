@@ -94,6 +94,132 @@ func _check_segments(t: Node, db: RouteDb) -> void:
 	t.check(bad_len == 0, "route lengths = sum of segments, never shorter than the great circle")
 	t.check(bad_rev == 0, "reviewed segments are exactly the registered edges / port entries")
 	t.check(land == 0, "no route segment crosses land outside reviewed edges")
+	_check_ports(t, db, wp)
+
+
+## design.md §6.2 / §11.4 M4: every active port has the bake's coast check (anchorage within COAST_KM of the coastline
+## and approach node at sea; a river port says why it lies inland and its approach reaches a sea node along reviewed
+## edges), a sourced 1602 record, and M4 review records on its approach node and on every reviewed edge (the M2 draft
+## reviewer is gone). Reviewed sea edges cross no raw 1:10m coastline vector (the bake's edge_checks); only an edge
+## marked river may run over land.
+const COAST_KM := 12.0
+const M2_DRAFT := "Claude (M2 draft)"
+
+
+func _check_ports(t: Node, db: RouteDb, wp: Dictionary) -> void:
+	var info: Dictionary = db.meta.get("ports", {})
+	var edge_set := {}
+	for e in wp["edges"]:
+		edge_set["%s>%s" % [e["a"], e["b"]]] = true
+		edge_set["%s>%s" % [e["b"], e["a"]]] = true
+	var bad: Array = []
+	var rec: Array = []
+	for p in GameData.ports:
+		if str(p.get("type")) == "inactive":
+			continue
+		var pid := str(p["port_id"])
+		var e: Dictionary = wp["ports"].get(pid, {})
+		var river := str(e.get("river", "")).strip_edges() != ""
+		var c: Dictionary = info.get(pid, {})
+		var approach := str(e.get("approach", ""))
+		var near := float(c.get("coast_km", 999.0)) <= COAST_KM
+		# the approach reaches a mask-sea node along registered reviewed edges (a path of one node: the approach is at sea)
+		var path: Array = c.get("exit_path", [])
+		var exit_ok := path.size() >= 1 and str(path[0]) == approach and _node_sea(wp, str(path[-1]))
+		for i in range(path.size() - 1):
+			exit_ok = exit_ok and edge_set.has("%s>%s" % [path[i], path[i + 1]])
+		exit_ok = exit_ok and (path.size() > 1 or (_node_sea(wp, approach) and bool(c.get("approach_sea", false))))
+		# the bake judged these exact coordinates (a stale routes.json after moving a pin or node fails here)
+		var a: Dictionary = p["anchorage"]
+		var fresh := _same_pt(c.get("anchorage", []), [a["lat"], a["lon"]]) and _same_pt(c.get("approach_pt", []), wp["nodes"].get(approach, []))
+		# entry: off the land once and at sea after that, or a river port's entry along its uncarved river
+		var entry_ok := river or bool(c.get("entry_leaves_once", false))
+		if c.is_empty() or not (river or near) or not exit_ok or not fresh or not entry_ok:
+			bad.append("%s %s" % [pid, c])
+		if not _record_ok(p, e):
+			rec.append(pid)
+	t.check(bad.is_empty(), "every port passes the coast check on its current coordinates: anchorage within %d km of the coast and an entry that leaves land once (or a river port with its reason), approach reaching the sea along reviewed edges %s" % [int(COAST_KM), bad])
+	t.check(rec.is_empty(), "every port has 1602 names (en, ko), ruler, a source naming the coordinate and 1602 documents and the 1602-12-31 basis, and a dated M4 review record (no M2 draft) %s" % [rec])
+	var bad_edge: Array = []
+	var not_clear: Array = []
+	var ec: Dictionary = db.meta.get("edges", {})
+	for e in wp["edges"]:
+		var k := "%s>%s" % [e["a"], e["b"]]
+		if str(e.get("reviewed_by", "")).strip_edges() in ["", M2_DRAFT] or not _is_date(str(e.get("date", ""))) or str(e.get("note", "")).strip_edges() == "":
+			bad_edge.append(k)
+		var r: Dictionary = ec.get(k, {})
+		var fresh := _same_pt(r.get("a_pt", []), wp["nodes"].get(str(e["a"]), [])) and _same_pt(r.get("b_pt", []), wp["nodes"].get(str(e["b"]), []))
+		if r.is_empty() or not fresh or bool(r.get("river", false)) != bool(e.get("river", false)) or not (bool(r.get("river", false)) or bool(r.get("vector_clear", false))):
+			not_clear.append("%s %s" % [k, r])
+	t.check(bad_edge.is_empty(), "every reviewed edge has a dated M4 review record and its reason %s" % [bad_edge])
+	t.check(not_clear.is_empty() and ec.size() == wp["edges"].size(),
+		"every reviewed sea edge crosses no 1:10m coastline vector, only river edges run over land (%d edges) %s" % [ec.size(), not_clear])
+	var good: Dictionary = GameData.port("busan").duplicate(true)
+	var ge: Dictionary = wp["ports"]["busan"]
+	var bad_cases := []
+	for k in ["empty_names", "bad_date", "bare_source", "no_basis", "impossible_date", "blank_reviewer", "blank_note", "word_sources", "blank_name"]:
+		var q := good.duplicate(true)
+		var qe := ge.duplicate(true)
+		match k:
+			"empty_names": q["name_1602"] = {}
+			"bad_date": qe["date"] = "16 Dec"
+			"bare_source": q["source"] = "1602"
+			"no_basis": q["source"] = "좌표: Busan / 1602 상태: 일반 지식"
+			"impossible_date": qe["date"] = "2026-99-99"
+			"blank_reviewer": qe["reviewed_by"] = "   "
+			"blank_note": qe["note"] = " "
+			"word_sources": q["source"] = "좌표: abc / 1602 상태: abc / 기준 1602-12-31"
+			"blank_name": q["name_1602"] = {"en": " ", "ko": "부산포"}
+		if _record_ok(q, qe):
+			bad_cases.append(k)
+	t.check(_record_ok(good, ge) and bad_cases.is_empty(), "the 1602 record check rejects empty or blank names, impossible or free-form dates, a blank reviewer or note, a bare, word-only or document-less source %s" % [bad_cases])
+
+
+func _node_sea(wp: Dictionary, node: String) -> bool:
+	var ap: Variant = wp["nodes"].get(node)
+	if typeof(ap) != TYPE_ARRAY:
+		return false
+	return not _land_px((float(ap[1]) + 180.0) * ppd, (90.0 - float(ap[0])) * ppd)
+
+
+func _is_date(s: String) -> bool:
+	var re := RegEx.create_from_string("^(\\d{4})-(\\d{2})-(\\d{2})$")
+	var m := re.search(s)
+	if m == null:
+		return false
+	var y := int(m.get_string(1))
+	var mo := int(m.get_string(2))
+	var d := int(m.get_string(3))
+	var days := [31, 29 if (y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+	return mo >= 1 and mo <= 12 and d >= 1 and d <= days[mo - 1]
+
+
+func _same_pt(a: Variant, b: Variant) -> bool:
+	return typeof(a) == TYPE_ARRAY and typeof(b) == TYPE_ARRAY and a.size() == 2 and b.size() == 2 \
+		and absf(float(a[0]) - float(b[0])) < 1e-6 and absf(float(a[1]) - float(b[1])) < 1e-6
+
+
+## Source parts: "좌표: <document>", "1602 상태: <document with a Latin title>", and the 1602-12-31 basis.
+func _record_ok(p: Dictionary, e: Dictionary) -> bool:
+	var n: Variant = p.get("name_1602")
+	if typeof(n) != TYPE_DICTIONARY or str(n.get("en", "")).strip_edges() == "" or str(n.get("ko", "")).strip_edges() == "":
+		return false
+	if str(e.get("reviewed_by", "")).strip_edges() in ["", M2_DRAFT] or not _is_date(str(e.get("date", ""))) or str(e.get("note", "")).strip_edges() == "":
+		return false
+	if str(p.get("ruler", "")).strip_edges() == "" or not p.has("controller"):
+		return false
+	var coord := ""
+	var state := ""
+	var src := str(p.get("source", ""))
+	for part in src.split(" / "):
+		if part.begins_with("좌표: "):
+			coord = part.substr(4).strip_edges()
+		elif part.begins_with("1602 상태: "):
+			state = part.substr(9).strip_edges()
+	# a document title: a Latin article name or a title in 「」 (Japanese / Chinese / Korean sources). Whether the
+	# document really supports the entry is the human review of §11.4, not this check.
+	var doc := RegEx.create_from_string("[A-Z][A-Za-z]{2,}|「[^」]{2,}」")
+	return doc.search(coord) != null and doc.search(state) != null and src.contains("기준 1602-12-31")
 
 
 func _reversed(a: Array) -> Array:

@@ -3,9 +3,11 @@ extends RefCounted
 ## - two different routes each with a reason to be chosen, for every start faction (EconSim.two_routes)
 ## - a same-port buy-and-sell-back loses money for every premium combination, after rounding
 ## M3-0 balance (§5.4): tutorial first round trip 25-40 %, 6-10 round trips to each next ship, a second fleet pays off.
+## M4 slice balance (§11.4 M4): every faction 6-10 round trips to the junk too (the M3 Japan exception is gone), and the
+## top 3 distinct East Asian routes within 20 % (1 - third / first <= 0.20, three routes with a positive G/min).
 
-## Next-ship counts outside 6-10 that the user accepted for now (progress.md "남은 결정"), still bounded here.
-const NEXT_SHIP_KNOWN_MISS := {"japan": "junk: Hirado's small market limits Japan's second route (revisit in M4)"}
+const SLICE_SEA := "east_asia"
+const MAX_SPREAD := 0.20
 
 var t: Node
 
@@ -14,9 +16,14 @@ func run(tester: Node) -> void:
 	t = tester
 	for fd in GameData.factions:
 		var fid := str(fd["id"])
-		var rows := EconSim.route_table(fid, ["sloop"], EconSim.REPEATS)   # the same run as the report
+		var all := EconSim.route_table(fid, ["sloop"], EconSim.REPEATS, -1, true)   # the same run as the report
+		var rows := EconSim.first_profitable(all)
 		var v := EconSim.two_routes(rows)
 		t.check(v["ok"], "%s: two routes with their own reason. %s" % [fid, v["why"]])
+		var t3 := EconSim.top3(all, SLICE_SEA)   # §11.4 ranks repeat G/min, first-trip losses included
+		var names: Array = t3["routes"].map(func(r: Dictionary) -> String: return "%s>%s %.0f" % [r["a"], r["b"], r["rep_pm"]])
+		t.check(int(t3["n"]) == 3 and float(t3["spread"]) <= MAX_SPREAD,
+			"%s: top 3 East Asian routes within 20 %% (spread %.0f %%: %s)" % [fid, float(t3["spread"]) * 100.0, ", ".join(names)])
 		_check_next_ships(fid, rows)
 	_check_first_trips()
 	_check_tutorial_validation()
@@ -57,9 +64,8 @@ func _check_next_ships(fid: String, rows: Array) -> void:
 	var j := int(n["junk"]["trips"])
 	var alone := int(n["alone"]["trips"]) - c
 	t.check(c >= 6 and c <= 10, "%s: the caravel after %d round trips (6-10)" % [fid, c])
-	var hi := 12 if NEXT_SHIP_KNOWN_MISS.has(fid) else 10
-	t.check(j >= 6 and j <= hi, "%s: the junk after %d more round trips with the caravel as a second fleet on %s (6-%d%s)"
-		% [fid, j, " > ".join(n["route2"]), hi, "; known miss: " + NEXT_SHIP_KNOWN_MISS[fid] if NEXT_SHIP_KNOWN_MISS.has(fid) else ""])
+	t.check(j >= 6 and j <= 10, "%s: the junk after %d more round trips with the caravel as a second fleet on %s (6-10)"
+		% [fid, j, " > ".join(n["route2"])])
 	t.check(j > 0 and (int(n["alone"]["trips"]) < 0 or j < alone), "%s: buying the caravel pays off (%d trips to the junk vs %d with the sloop alone)" % [fid, j, alone])
 
 
@@ -92,7 +98,7 @@ func _check_first_trips() -> void:
 ## GameData rejects tutorial cargo that the tutorial could not run (typo keys, goods a port does not trade,
 ## more than the target stock or the sloop's hold).
 func _check_tutorial_validation() -> void:
-	var bad := [{"ot": {"ginger": 20}}, {"out": {"silver": 5}}, {"out": {"ginger": 0}}, {"out": {"ginger": 2.5}},
+	var bad := [{"ot": {"ginger": 20}}, {"out": {"copper": 5}}, {"out": {"ginger": 0}}, {"out": {"ginger": 2.5}},
 		{"out": {"ginger": 41}}, {"back": {"tea": 71}}, {"out": {"ginger": 30, "porcelain": 11}}, {"out": []}]
 	for tc in bad:
 		var before := GameData.errors.size()

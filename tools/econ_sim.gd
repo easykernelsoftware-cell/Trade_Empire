@@ -9,6 +9,7 @@ const SHIP_CAPITAL_G := 5000   # ship comparison: enough gold to fill a junk, so
 
 var _lines: PackedStringArray = []
 var _quick := false   # quick=1: sloop tables, verdicts and next ship only (for tuning data)
+var _rows := 8   # rows=N: routes listed per table
 
 
 func _ready() -> void:
@@ -25,6 +26,7 @@ func _ready() -> void:
 		return
 	var repeats := int(args.get("repeats", str(EconSim.REPEATS)))
 	_quick = str(args.get("quick", "0")) == "1"
+	_rows = maxi(1, int(args.get("rows", "8")))
 	var t0 := Time.get_ticks_msec()
 	var ok := _report(repeats)
 	_w("")
@@ -100,13 +102,16 @@ func _faction_section(fid: String, repeats: int) -> Dictionary:
 	var by_ship := {}
 	for sid in (["sloop"] if _quick else ["sloop", "caravel", "junk"]):
 		var capital := -1 if sid == "sloop" else SHIP_CAPITAL_G * EconSim.CENT
-		var rows := EconSim.route_table(fid, [sid], repeats, capital)
+		var all := EconSim.route_table(fid, [sid], repeats, capital, true)
+		var rows := EconSim.first_profitable(all)
 		by_ship[sid] = rows
+		if sid == "sloop":
+			by_ship["sloop_all"] = all   # the §11.4 top-3 spread ranks repeat G/min, first-trip losses included
 		_w("")
 		_w("### %s%s" % [sid, "" if sid == "sloop" else " (capital %dG)" % SHIP_CAPITAL_G])
 		_w("| route | first G | first pm | first per 1000G | repeat G | repeat pm | repeat per 1000G | round trip s |")
 		_w("|---|---:|---:|---:|---:|---:|---:|---:|")
-		for r in rows.slice(0, 8):
+		for r in rows.slice(0, _rows):
 			_w("| %s > %s | %.0f | %.1f | %.0f | %.0f | %.1f | %.0f | %.0f |" % [r["a"], r["b"], r["first_profit"] / 100.0, r["first_pm"],
 				r["first_per_1000"], r["rep_profit"] / 100.0, r["rep_pm"], r["rep_per_1000"], r["rep_sec"]])
 		if rows.is_empty():
@@ -118,7 +123,7 @@ func _verdict_two_routes(fid: String, by_ship: Dictionary) -> bool:
 	var v := EconSim.two_routes(by_ship["sloop"])
 	_w("")
 	_w("**Two routes with their own reason (§11.4):** %s. %s" % ["PASS" if v["ok"] else "FAIL", v["why"]])
-	var region := EconSim.region_spread(by_ship["sloop"])
+	var region := EconSim.region_spread(by_ship["sloop_all"] if by_ship.has("sloop_all") else by_ship["sloop"])
 	_w("Same-region top-3 spread of repeat G/min (§5.4 target <= 20 %%): %s" % region)
 	return bool(v["ok"])
 

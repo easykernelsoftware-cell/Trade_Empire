@@ -26,20 +26,20 @@ func _world(fid: String, port: String) -> World:
 
 func _check_forecast() -> void:
 	var w := _world("japan", "nagasaki")
-	var plan := w.plan_departure(1, "sakai", "japan", 9999999)
-	var e := Forecast.estimate(w, w.fleet(1), "sakai", "japan", plan)
+	var plan := w.plan_departure(1, "kagoshima", "japan", 9999999)
+	var e := Forecast.estimate(w, w.fleet(1), "kagoshima", "japan", plan)
 	t.check(int(e["units"]) == 0 and int(e["net_lo"]) == -int(plan["cost"]) and int(e["net_hi"]) == -int(plan["cost"]),
 		"empty hold: net = minus the voyage cost")
-	Trade.buy(w, 1, "copper", 10, "japan", 9999999)
-	Trade.buy(w, 1, "silver", 5, "japan", 9999999)
+	Trade.buy(w, 1, "silver", 10, "japan", 9999999)
+	Trade.buy(w, 1, "copper", 5, "japan", 9999999)
 	var f := w.fleet(1)
-	plan = w.plan_departure(1, "sakai", "japan", 9999999)
-	e = Forecast.estimate(w, f, "sakai", "japan", plan)
+	plan = w.plan_departure(1, "kagoshima", "japan", 9999999)
+	e = Forecast.estimate(w, f, "kagoshima", "japan", plan)
 	var paid := 0
 	for lot in f["cargo"]:
 		paid += int(lot["cost"])
 	t.check(int(e["units"]) == 15 and int(e["cargo_cost"]) == paid and int(e["unsold"]) == 5,
-		"copper 10 + silver 5 to Sakai: 15 units, cost %s, silver (not bought there) unsold" % PortPanel.gold_text_exact(paid))
+		"silver 10 + copper 5 to Kagoshima: 15 units, cost %s, copper (not bought there) unsold" % PortPanel.gold_text_exact(paid))
 	t.check(int(e["value_lo"]) > 0 and int(e["value_lo"]) <= int(e["value_hi"])
 		and int(e["net_lo"]) == int(e["value_lo"]) - paid - int(plan["cost"]), "value range low <= high; net = value - cargo - voyage cost")
 	t.check(int(e["arrive_day"]) == int(floor((w.game_seconds + float(plan["seconds"])) / World.day_seconds())), "arrival day from the plan")

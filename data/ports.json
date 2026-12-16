@@ -41,7 +41,7 @@
 				"silver",
 				"copper"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"source": "좌표: Port of Busan(위키 좌표 35.104, 129.079) 서쪽 3.5km 북항 해안, 부산포 일대. Busanjinseong(35.136, 129.061)은 내륙 성이라 핀으로 쓰지 않음 / 1602 상태: Busan#History(1423 부산포·왜관, 1607 두모포 왜관 재개) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인",
 			"note": "1602년 스냅샷: 일본 본토와 교역 제한, 쓰시마와는 제한 운송 의뢰만 (design.md §6.2, §7.3)",
 			"reexport": [],
 			"market": {
@@ -78,8 +78,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 34.2,
-				"lon": 129.29
+				"lat": 34.204,
+				"lon": 129.286
 			},
 			"type": "market",
 			"ruler": "tsushima_so",
@@ -104,7 +104,7 @@
 				"silver",
 				"copper"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"source": "좌표: Kaneishi Castle / 1602 상태: Tsushima-Fuchū Domain(소 요시토시 1588~1615, 가네이시성, 조선 교역 담당) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인",
 			"note": "조선 세력은 사절 교역을 바탕으로 각색한 제한 운송 의뢰만 가능(각색)",
 			"reexport": [
 				"silver"
@@ -143,8 +143,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 32.745,
-				"lon": 129.87
+				"lat": 32.744,
+				"lon": 129.873
 			},
 			"type": "market",
 			"ruler": "japan",
@@ -174,7 +174,7 @@
 				"silk",
 				"porcelain"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"source": "좌표: Dejima(나가사키항 안쪽, 1636년 조성 섬이라 항구 기준점으로만 씀) / 1602 상태: Nagasaki#History(1571 개항, 1587 히데요시 직할) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인",
 			"reexport": [],
 			"market": {
 				"silver": {
@@ -203,7 +203,8 @@
 				}
 			},
 			"half_life_days": 12,
-			"daily_var": 0.06
+			"daily_var": 0.06,
+			"note": "1602년: 도쿠가와 직할항, 포르투갈 마카오선 입항"
 		},
 		{
 			"port_id": "hirado",
@@ -218,8 +219,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 33.37,
-				"lon": 129.555
+				"lat": 33.369,
+				"lon": 129.558
 			},
 			"type": "market",
 			"ruler": "matsura",
@@ -241,7 +242,7 @@
 				"silver",
 				"lacquerware"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조) / M2: 시장을 작게(동 제외, 목표재고 20~25) 조정해 나가사키-히라도 독주를 줄임(docs/econ-report-m2.md)",
+			"source": "좌표: Hirado Castle(히라도항 바로 위) / 1602 상태: Hirado, Nagasaki(마쓰라 씨, 1609 네덜란드 상관 이전) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M2: 시장을 작게(동 제외, 목표재고 20~25) 조정해 나가사키-히라도 독주를 줄임(docs/econ-report-m2.md)",
 			"note": "중국 생사는 명 민간 상인의 재수출(reexport, 항구계수 1.00)",
 			"reexport": [
 				"raw_silk"
@@ -274,13 +275,16 @@
 				"en": "Hakata",
 				"ko": "하카타"
 			},
-			"nearby_city": "Hakata",
+			"nearby_city": {
+				"en": "Hakata",
+				"ko": "하카타"
+			},
 			"anchorage": {
-				"lat": 33.6,
-				"lon": 130.4
+				"lat": 33.591,
+				"lon": 130.415
 			},
 			"type": "market",
-			"ruler": "japan",
+			"ruler": "kuroda",
 			"controller": null,
 			"access": {
 				"ming": "deny",
@@ -300,10 +304,13 @@
 				"copper",
 				"raw_silk",
 				"porcelain",
-				"rice"
+				"rice",
+				"silver"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
-			"reexport": [],
+			"source": "좌표: Hakata-ku / 1602 상태: Fukuoka Domain(구로다 나가마사 1600~1623, 1601 후쿠오카성 축성 시작) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 은은 중계(재수출 1.00). 하카타 상인이 16세기 전반 이와미 은을 선적(문화청 '이와미 은광' 선적 기록), 1533년은 회취법 도입 시점(국회도서관 레퍼런스 협동 데이터베이스). 1602년 하카타 자체 생산의 근거는 없음",
+			"reexport": [
+				"silver"
+			],
 			"market": {
 				"copper": {
 					"factor": 0.7,
@@ -311,19 +318,24 @@
 				},
 				"raw_silk": {
 					"factor": 1.3,
-					"target": 30
+					"target": 40
 				},
 				"porcelain": {
 					"factor": 1.3,
-					"target": 30
+					"target": 40
 				},
 				"rice": {
 					"factor": 1.0,
 					"target": 50
+				},
+				"silver": {
+					"factor": 1.0,
+					"target": 60
 				}
 			},
 			"half_life_days": 10,
-			"daily_var": 0.06
+			"daily_var": 0.06,
+			"note": "1602년 하카타(상인 마을)와 구로다 씨의 새 성하 후쿠오카. 현재 이름 후쿠오카로 표시"
 		},
 		{
 			"port_id": "sakai",
@@ -338,8 +350,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 34.58,
-				"lon": 135.46
+				"lat": 34.573,
+				"lon": 135.483
 			},
 			"type": "market",
 			"ruler": "japan",
@@ -352,7 +364,8 @@
 			"depth": "shallow",
 			"size": 4,
 			"produces": [
-				"lacquerware"
+				"lacquerware",
+				"silver"
 			],
 			"demands": [
 				"raw_silk",
@@ -365,9 +378,10 @@
 				"raw_silk",
 				"silk",
 				"porcelain",
-				"copper"
+				"copper",
+				"silver"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"source": "좌표: Sakai / 1602 상태: Sakai(1582년 이후 자치 폐지, 도요토미 뒤 도쿠가와 지배, 1615 소실) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장(게임용 각색): 은 수출(0.70)은 기나이 은 시장을 사카이에 둔 것. 1601년 후시미 긴자(은좌)를 사카이 환전상 유아사 사쿠베에(다이코쿠 조제)가 맡았고, 이쿠노·이와미 은은 오사카를 거쳐 긴자로 모였음(일본어 위키백과 「銀座 (歴史)」 伏見銀座·大坂銀座 절, 「生野銀山」 근세 절). 사카이 항구 자체의 은 수출 기록은 확인 못 함",
 			"reexport": [],
 			"market": {
 				"lacquerware": {
@@ -389,10 +403,15 @@
 				"copper": {
 					"factor": 1.2,
 					"target": 80
+				},
+				"silver": {
+					"factor": 0.7,
+					"target": 80
 				}
 			},
 			"half_life_days": 14,
-			"daily_var": 0.06
+			"daily_var": 0.06,
+			"note": "1602년: 도쿠가와 지배 아래 상업항(자치 도시 시대는 1582년 이후 끝남)"
 		},
 		{
 			"port_id": "kagoshima",
@@ -407,8 +426,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 31.59,
-				"lon": 130.56
+				"lat": 31.597,
+				"lon": 130.557
 			},
 			"type": "market",
 			"ruler": "shimazu",
@@ -419,37 +438,45 @@
 				"japan": "allow"
 			},
 			"depth": "shallow",
-			"size": 2,
+			"size": 3,
 			"produces": [
 				"rice"
 			],
 			"demands": [
-				"raw_silk",
-				"porcelain"
+				"silver"
 			],
 			"trades": [
 				"rice",
 				"raw_silk",
-				"porcelain"
+				"porcelain",
+				"silver"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
-			"reexport": [],
+			"source": "좌표: Kagoshima / 1602 상태: Satsuma Domain(시마즈 씨, List of daimyos에서 시마즈 이에히사 1602~1638) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장(게임용 각색): 사쓰마의 중국 정크 무역은 보노쓰·야마카와 등 여러 항구의 것(가고시마 시사). 사쓰마 지역 무역을 가고시마 한 항구로 합쳐 중국 생사·도자기 재수출(1.00)과 은 수요를 둠",
+			"reexport": [
+				"porcelain",
+				"raw_silk"
+			],
 			"market": {
 				"rice": {
 					"factor": 0.66,
 					"target": 60
 				},
 				"raw_silk": {
-					"factor": 1.3,
-					"target": 25
+					"factor": 1.0,
+					"target": 55
 				},
 				"porcelain": {
-					"factor": 1.3,
-					"target": 25
+					"factor": 1.0,
+					"target": 55
+				},
+				"silver": {
+					"factor": 1.2,
+					"target": 55
 				}
 			},
 			"half_life_days": 10,
-			"daily_var": 0.07
+			"daily_var": 0.07,
+			"note": "1602년 시마즈 씨 사쓰마. 게임용 각색: 보노쓰 등 사쓰마 여러 항구의 중국 정크 무역을 가고시마에 합쳐 생사·도자기를 재수출하고 은을 사 감"
 		},
 		{
 			"port_id": "naha",
@@ -464,8 +491,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 26.215,
-				"lon": 127.67
+				"lat": 26.212,
+				"lon": 127.679
 			},
 			"type": "market",
 			"ruler": "ryukyu",
@@ -495,7 +522,7 @@
 				"raw_silk",
 				"copper"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조) / M2: 류큐 중계무역 반영(생사 재수출 1.00, 일본 동 수요). 시장 값은 경제 시뮬레이터로 조정(docs/econ-report-m2.md)",
+			"source": "좌표: Naha / 1602 상태: Ryukyu Kingdom(1609-04-05 사쓰마 침공 전 독립 왕국, 나하는 슈리 옆 주요 항구) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M2: 류큐 중계무역 반영(생사 재수출 1.00, 일본 동 수요). 시장 값은 경제 시뮬레이터로 조정(docs/econ-report-m2.md)",
 			"note": "중계 무역항. 재수출 위주",
 			"reexport": [
 				"raw_silk"
@@ -546,8 +573,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 23.11,
-				"lon": 113.25
+				"lat": 23.13,
+				"lon": 113.26
 			},
 			"type": "market",
 			"ruler": "ming",
@@ -574,7 +601,7 @@
 				"tea",
 				"silver"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"source": "좌표: Guangzhou / 1602 상태: Ming dynasty(1368~1644 중국 통치, 1602년 광저우는 명 영토), Guangzhou#Imperial China(1554 포르투갈 교역 협약). 광주부 치소·광둥 성도 지위는 미대조 / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인",
 			"reexport": [],
 			"market": {
 				"porcelain": {
@@ -614,8 +641,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 22.19,
-				"lon": 113.54
+				"lat": 22.186,
+				"lon": 113.531
 			},
 			"type": "market",
 			"ruler": "ming",
@@ -638,7 +665,7 @@
 				"silver",
 				"ginger"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"source": "좌표: A-Ma Temple(안항 입구) / 1602 상태: Portuguese Macau(명 주권 아래 포르투갈 거류지, 1573년부터 지대 납부, 1583 원로원) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인",
 			"note": "명 영토, 포르투갈 거류지",
 			"reexport": [
 				"silver"
@@ -672,13 +699,16 @@
 				"ko": "샤먼"
 			},
 			"name_1602": {
-				"en": "Zhongzuosuo (Amoy)",
-				"ko": "중좌소 (아모이)"
+				"en": "Yuegang, Zhangzhou",
+				"ko": "장저우 월항"
 			},
-			"nearby_city": "Yuegang (Haicheng)",
+			"nearby_city": {
+				"en": "Haicheng, Longhai",
+				"ko": "룽하이 하이청"
+			},
 			"anchorage": {
-				"lat": 24.45,
-				"lon": 118.08
+				"lat": 24.415,
+				"lon": 117.851
 			},
 			"type": "market",
 			"ruler": "ming",
@@ -691,20 +721,22 @@
 			"depth": "shallow",
 			"size": 3,
 			"produces": [
-				"tea"
+				"tea",
+				"porcelain"
 			],
 			"demands": [
-				"porcelain",
-				"ginger"
+				"ginger",
+				"silver"
 			],
 			"trades": [
 				"tea",
 				"porcelain",
 				"ginger",
-				"silk"
+				"silk",
+				"silver"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
-			"note": "1567년 이후 명 민간 해상무역 합법항은 장저우 월항(해징). 정박지 검수 필요",
+			"source": "좌표: Haicheng, Fujian(하이청진 24°24′54″N 117°51′03″E, 월항의 옛 이름) / 1602 상태: Haijin(1567 해금 완화, 월항이 푸젠 해상무역항, 1599년 이후 번성). 샤먼(중좌소)은 수비소라 기항지는 월항으로 둠 / M4 시장: 월항은 도자기(장저우요)·비단을 내보내고 은을 들여옴(푸젠성 민족종교청 월항 자료). 차 수출과 생강 수요는 튜토리얼 화물용 게임용 각색 / 기준 1602-12-31, 영어·중국어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인",
+			"note": "1567년 해금 완화 뒤 명 민간 해상무역의 합법항은 장저우 월항(하이청). 표시는 현재 도시 샤먼, 핀은 월항",
 			"reexport": [],
 			"market": {
 				"tea": {
@@ -712,8 +744,8 @@
 					"target": 70
 				},
 				"porcelain": {
-					"factor": 1.2,
-					"target": 40
+					"factor": 0.7,
+					"target": 60
 				},
 				"ginger": {
 					"factor": 1.2,
@@ -722,6 +754,10 @@
 				"silk": {
 					"factor": 1.0,
 					"target": 30
+				},
+				"silver": {
+					"factor": 1.3,
+					"target": 40
 				}
 			},
 			"half_life_days": 10,
@@ -740,8 +776,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 29.87,
-				"lon": 121.55
+				"lat": 29.869,
+				"lon": 121.554
 			},
 			"type": "market",
 			"ruler": "ming",
@@ -767,7 +803,7 @@
 				"silver",
 				"ginseng"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"source": "좌표: Ningbo(천일광장) / 1602 상태: Ningbo#Ming dynasty(1523 영파의 난, 당~명 말 일본 직교역항). 영파의 난 뒤 일본 조공 단절은 일반 지식(미대조) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 인삼 목표재고 35(명·조선 상위 3노선 편차 조정)",
 			"reexport": [],
 			"market": {
 				"silk": {
@@ -788,7 +824,7 @@
 				},
 				"ginseng": {
 					"factor": 1.35,
-					"target": 40
+					"target": 35
 				}
 			},
 			"half_life_days": 12,
@@ -807,8 +843,8 @@
 			},
 			"nearby_city": null,
 			"anchorage": {
-				"lat": 31.23,
-				"lon": 121.49
+				"lat": 31.225,
+				"lon": 121.485
 			},
 			"type": "market",
 			"ruler": "ming",
@@ -825,15 +861,17 @@
 			],
 			"demands": [
 				"silver",
-				"rice"
+				"rice",
+				"ginseng"
 			],
 			"trades": [
 				"silk",
 				"tea",
 				"silver",
-				"rice"
+				"rice",
+				"ginseng"
 			],
-			"source": "M1 초안: 좌표·1602년 필드는 일반 지리 지식으로 채움. 검수 필요(M4, 사료와 NGA World Port Index 대조)",
+			"source": "좌표: Old City (Shanghai) / 1602 상태: History of Shanghai(1290년대 상해현 설치, 1553 왜구에 대비해 현성 축성) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 강남 인삼 수요(일반 지식, 게임용 각색) / M4 시장: 인삼 목표재고 35(명·조선 상위 3노선 편차 조정)",
 			"reexport": [],
 			"market": {
 				"silk": {
@@ -851,6 +889,10 @@
 				"rice": {
 					"factor": 1.2,
 					"target": 50
+				},
+				"ginseng": {
+					"factor": 1.3,
+					"target": 35
 				}
 			},
 			"half_life_days": 12,

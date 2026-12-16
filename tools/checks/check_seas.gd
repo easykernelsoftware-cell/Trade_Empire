@@ -160,6 +160,15 @@ func _check_port_of_call() -> void:
 		var has := GameData.port(pid).get("nearby_city") != null
 		ok = ok and (GameData.nearby_city(pid) != "") == has and (GameData.port_label(pid) != GameData.port_name(pid)) == has
 	t.check(ok, "every port with a different 1602 port of call shows it on the card and in contract lines")
+	var keep := TranslationServer.get_locale()
+	var labels := []
+	for loc in ["en", "ko"]:
+		TranslationServer.set_locale(loc)
+		labels.append(GameData.port_label("hakata"))
+		labels.append(GameData.port_label("xiamen"))
+	TranslationServer.set_locale(keep)
+	t.check(labels[0].contains("Hakata") and labels[1].contains("Yuegang") and labels[2].contains("하카타") and labels[3].contains("월항"),
+		"contract lines name Hakata for Fukuoka and Yuegang for Xiamen in both languages %s" % [labels])
 
 
 ## The M3 save on the current data: it loads, the voyage under way settles once (contract fee, fleet in port), the

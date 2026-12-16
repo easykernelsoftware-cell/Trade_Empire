@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"note": "Manual route data (design.md §3.1). nodes: [lat, lon] in open water; ports: the node each anchorage leaves through; edges: reviewed node links that skip the land check (river mouths, straits). M2 draft: positions picked from the land mask, to be reviewed against charts in M4.",
+	"note": "Manual route data (design.md §3.1, §6.2). nodes: [lat, lon] in open water; ports: the node each anchorage leaves through (river: why the anchorage lies inland); edges: reviewed node links that skip the mask check (river mouths, straits); a sea edge must still cross no raw 1:10m coastline vector, only an edge marked river may run over land (rivers are not carved in ne_10m_land). ports: an anchorage -> approach entry leaves land once and stays at sea, except for a river port (river: its reason), whose entry follows the uncarved river; a port whose approach is on land in the mask reaches a mask-sea node along reviewed edges. M4 review: node positions from place names checked against the Natural Earth 1:10m mask, not against nautical charts.",
 	"nodes": {
 		"busan_out": [
 			34.95,
@@ -85,131 +85,380 @@
 		"shanghai_out": [
 			31.22,
 			121.92
+		],
+		"yuegang_river": [
+			24.428,
+			117.855
+		],
+		"xiamen_harbour": [
+			24.37,
+			118.12
+		],
+		"kanmon_w": [
+			34.0,
+			130.8
+		],
+		"kanmon_1": [
+			33.9062,
+			130.9187
+		],
+		"kanmon_2": [
+			33.9662,
+			130.9762
+		],
+		"kanmon_e": [
+			33.9662,
+			131.0538
+		],
+		"iyo_nada": [
+			33.6687,
+			132.0737
+		],
+		"kurushima_w": [
+			33.9763,
+			132.7163
+		],
+		"kurushima": [
+			34.1612,
+			132.9437
+		],
+		"hiuchi_nada": [
+			34.0887,
+			133.0662
+		],
+		"bisan_seto": [
+			34.3362,
+			133.6863
+		],
+		"harima_w": [
+			34.4312,
+			134.1538
+		],
+		"harima_nada": [
+			34.3837,
+			134.4688
+		],
+		"akashi": [
+			34.6187,
+			135.0187
+		],
+		"akashi_e": [
+			34.6,
+			135.1
+		],
+		"kagoshima_mouth": [
+			30.9913,
+			130.6463
+		],
+		"jiulong_mouth": [
+			24.4092,
+			118.0792
+		],
+		"hakata_harbour": [
+			33.6112,
+			130.3913
+		],
+		"hakata_bay": [
+			33.6837,
+			130.2512
+		],
+		"hirado_harbour": [
+			33.3688,
+			129.5663
+		],
+		"hirado_strait": [
+			33.5188,
+			129.5813
 		]
 	},
 	"ports": {
 		"busan": {
 			"approach": "busan_out",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach 17 km S of the anchorage, off Yeongdo in the Korea Strait; positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart"
 		},
 		"izuhara": {
 			"approach": "izuhara_out",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach off Izuhara harbour mouth; positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart"
 		},
 		"nagasaki": {
 			"approach": "nagasaki_out",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "Nagasaki Bay mouth west of the harbour; positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart"
 		},
 		"hirado": {
-			"approach": "hirado_out",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"approach": "hirado_harbour",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach just off Hirado harbour; out through the Hirado Strait along reviewed edges. M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart"
 		},
 		"hakata": {
-			"approach": "hakata_out",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"approach": "hakata_harbour",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach just off the Hakata waterfront; out through Hakata Bay along reviewed edges (the bake mask closes the bay mouth). M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart"
 		},
 		"sakai": {
 			"approach": "sakai_out",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "Osaka Bay off Sakai; positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart"
 		},
 		"kagoshima": {
 			"approach": "kagoshima_bay",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "Kagoshima Bay off the town (inner bay node); positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart"
 		},
 		"naha": {
 			"approach": "naha_out",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "off Naha harbour reef gap; positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart"
 		},
 		"guangzhou": {
 			"approach": "guangzhou_river",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "Pearl River channel below Guangzhou (river port); positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart",
+			"river": "Pearl River: Guangzhou -> Humen -> Lingdingyang, reviewed edges guangzhou_river-pearl_humen-pearl_out"
 		},
 		"macau": {
 			"approach": "macau_out",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "off the Inner Harbour entrance; positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart"
 		},
 		"xiamen": {
-			"approach": "xiamen_out",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"approach": "yuegang_river",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "approach in the Jiulong River off Yuegang (Haicheng); the estuary edges to Xiamen harbour are reviewed sea edges (clear on the 1:10m vectors). M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart"
 		},
 		"ningbo": {
 			"approach": "ningbo_zhenhai",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "Yong River at Zhenhai (river port); positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart",
+			"river": "Yong River: Ningbo -> Zhenhai, reviewed edge ningbo_zhenhai-ningbo_out"
 		},
 		"shanghai": {
 			"approach": "shanghai_wusong",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"note": "Huangpu at Wusong (river port); positions from place names (general knowledge) checked against the Natural Earth 1:10m mask, not a nautical chart",
+			"river": "Huangpu: Shanghai -> Wusong, reviewed edge shanghai_wusong-shanghai_out"
 		}
 	},
 	"edges": [
 		{
 			"a": "sakai_out",
 			"b": "osaka_kitan",
-			"note": "Osaka Bay to the Kitan Strait",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"note": "Osaka Bay to the Kitan Strait (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
 		},
 		{
 			"a": "osaka_kitan",
 			"b": "kii_channel",
-			"note": "Kitan Strait into the Kii Channel",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"note": "Kitan Strait into the Kii Channel (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
 		},
 		{
 			"a": "kagoshima_bay",
 			"b": "kagoshima_narrows",
-			"note": "Kagoshima Bay",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"note": "Kagoshima Bay (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
 		},
 		{
 			"a": "kagoshima_narrows",
+			"b": "kagoshima_mouth",
+			"note": "Kagoshima Bay mouth along the Satsuma Peninsula shore (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "kagoshima_mouth",
 			"b": "kagoshima_out",
-			"note": "Kagoshima Bay mouth",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"note": "Off the Kagoshima Bay mouth into the open sea (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
 		},
 		{
 			"a": "guangzhou_river",
 			"b": "pearl_humen",
-			"note": "Pearl River below Guangzhou",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"note": "Pearl River below Guangzhou (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
 		},
 		{
 			"a": "pearl_humen",
 			"b": "pearl_out",
-			"note": "Humen to Lingdingyang",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"note": "Humen to Lingdingyang (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
 		},
 		{
 			"a": "ningbo_zhenhai",
 			"b": "ningbo_out",
-			"note": "Yong River mouth at Zhenhai",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"note": "Yong River mouth at Zhenhai (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart) | river edge: ne_10m_land does not carve this river, so the edge runs over land in the source vectors",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16",
+			"river": true
 		},
 		{
 			"a": "shanghai_wusong",
 			"b": "shanghai_out",
-			"note": "Huangpu mouth at Wusong into the Yangtze estuary",
-			"reviewed_by": "Claude (M2 draft)",
-			"date": "2026-12-15"
+			"note": "Huangpu mouth at Wusong into the Yangtze estuary (M4: node positions from place names, checked on the 1:10m mask; not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "yuegang_river",
+			"b": "jiulong_mouth",
+			"note": "Jiulong River estuary from Yuegang (Haicheng) down to the mouth by Haicang (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "jiulong_mouth",
+			"b": "xiamen_harbour",
+			"note": "Jiulong mouth to Xiamen harbour (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "hakata_out",
+			"b": "kanmon_w",
+			"note": "Genkai-nada along the north Kyushu coast to the Hibiki-nada; Seto Inland Sea route Kyushu - Sakai (M4: place names, not a nautical chart; the 1:10m mask closes these waters)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "akashi_e",
+			"b": "sakai_out",
+			"note": "Osaka Bay from the Akashi Strait to Sakai; Seto Inland Sea route Kyushu - Sakai (M4: place names, not a nautical chart; the 1:10m mask closes these waters)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "kanmon_w",
+			"b": "kanmon_1",
+			"note": "Hibiki-nada to the west mouth of the Kanmon Strait; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "kanmon_1",
+			"b": "kanmon_2",
+			"note": "Kanmon Strait past Shimonoseki / Moji; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "kanmon_2",
+			"b": "kanmon_e",
+			"note": "Kanmon Strait east mouth (Hayatomo) into the Suo-nada; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "kanmon_e",
+			"b": "iyo_nada",
+			"note": "Suo-nada to the Iyo-nada; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "iyo_nada",
+			"b": "kurushima_w",
+			"note": "Iyo-nada along the Geiyo islands; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "kurushima_w",
+			"b": "kurushima",
+			"note": "Approach to the Kurushima Strait; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "kurushima",
+			"b": "hiuchi_nada",
+			"note": "Kurushima Strait into the Hiuchi-nada; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "hiuchi_nada",
+			"b": "bisan_seto",
+			"note": "Hiuchi-nada to the Bisan Seto; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "bisan_seto",
+			"b": "harima_w",
+			"note": "Bisan Seto through the islands; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "harima_w",
+			"b": "harima_nada",
+			"note": "Into the Harima-nada; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "harima_nada",
+			"b": "akashi",
+			"note": "Harima-nada to the Akashi Strait; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "akashi",
+			"b": "akashi_e",
+			"note": "Akashi Strait into Osaka Bay; Seto Inland Sea route Kyushu - Sakai, the main 1602 sea road (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart; the bake mask closes these passages)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "hakata_harbour",
+			"b": "hakata_bay",
+			"note": "Hakata harbour across Hakata Bay (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "hakata_bay",
+			"b": "hakata_out",
+			"note": "Hakata Bay mouth between Shikanoshima and the Itoshima peninsula (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "hirado_harbour",
+			"b": "hirado_strait",
+			"note": "Hirado harbour north through the Hirado Strait (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
+		},
+		{
+			"a": "hirado_strait",
+			"b": "hirado_out",
+			"note": "North end of the Hirado Strait into the Genkai-nada (M4 fix: positions from tools/channel_path.py on the raw Natural Earth 1:10m coastline, checked along the great-circle arc (no coastline crossing), not a nautical chart)",
+			"reviewed_by": "Claude (M4 review)",
+			"date": "2026-12-16"
 		}
 	]
 }

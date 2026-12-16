@@ -489,20 +489,27 @@ static func price_gaps(premium_bp: int) -> Dictionary:
 # ---- route tables and verdicts ----
 
 ## Every route of the faction with the given ships, profitable on repeat, sorted by repeat G/min (best first).
-## Row: measure_route() plus "a", "b", "region" ("" when the ports lie in different regions).
-static func route_table(faction_id: String, ship_ids: Array, repeats: int, start_gold_cents: int = -1) -> Array:
+## Row: measure_route() plus "a", "b", "region" ("" when the ports lie in different regions) and "first_ok" (the first
+## round trip made a profit). Routes whose first trip loses are left out unless keep_first_loss (the §11.4 top-3 ranks
+## repeat G/min only); first_profitable() filters such a table back.
+static func route_table(faction_id: String, ship_ids: Array, repeats: int, start_gold_cents: int = -1, keep_first_loss: bool = false) -> Array:
 	var rows := []
 	for pair in route_pairs(faction_id):
 		var sim := EconSim.new(faction_id, ship_ids)
 		var r := sim.measure_route(pair[0], pair[1], repeats, start_gold_cents)
-		if not r["ok"] or int(r["first_profit"]) <= 0 or float(r["rep_pm"]) <= 0.0:
+		if not r["ok"] or float(r["rep_pm"]) <= 0.0 or (int(r["first_profit"]) <= 0 and not keep_first_loss):
 			continue
+		r["first_ok"] = int(r["first_profit"]) > 0
 		r["a"] = pair[0]
 		r["b"] = pair[1]
 		r["region"] = Voyage.route_region(pair[0], pair[1])
 		rows.append(r)
 	rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["rep_pm"]) > float(y["rep_pm"]))
 	return rows
+
+
+static func first_profitable(rows: Array) -> Array:
+	return rows.filter(func(r: Dictionary) -> bool: return bool(r["first_ok"]))
 
 
 static func _same_route(x: Dictionary, y: Dictionary) -> bool:
@@ -541,7 +548,26 @@ static func _better_at(r1: Dictionary, r2: Dictionary) -> String:
 	return ""
 
 
-## §5.4 diversity: per region, the spread of the top 3 distinct routes' repeat G/min (1 - third / first).
+## §5.4 / §11.4 M4 diversity: the top 3 distinct routes (a route and its reverse count once) inside `region` with a
+## positive repeat G/min, from rows sorted best first. {"n": routes found (0..3), "spread": 1 - third / first (1.0
+## when fewer than 3), "routes": [row, ...]}.
+static func top3(rows: Array, region: String) -> Dictionary:
+	var top := []
+	for r in rows:
+		if r["region"] != region or float(r["rep_pm"]) <= 0.0:
+			continue
+		var dup := false
+		for x in top:
+			dup = dup or _same_route(x, r)
+		if not dup:
+			top.append(r)
+		if top.size() == 3:
+			break
+	var spread := 1.0 - float(top[2]["rep_pm"]) / float(top[0]["rep_pm"]) if top.size() == 3 else 1.0
+	return {"n": top.size(), "spread": spread, "routes": top}
+
+
+## Report line: every region's top-3 spread.
 static func region_spread(rows: Array) -> String:
 	var parts := []
 	var regions := {}
@@ -549,20 +575,11 @@ static func region_spread(rows: Array) -> String:
 		if r["region"] != "":
 			regions[r["region"]] = true
 	for reg in regions:
-		var top := []
-		for r in rows:
-			if r["region"] != reg:
-				continue
-			var dup := false
-			for x in top:
-				dup = dup or _same_route(x, r)
-			if not dup:
-				top.append(r)
-			if top.size() == 3:
-				break
+		var t3 := top3(rows, reg)
+		var top: Array = t3["routes"]
 		if top.size() < 3:
 			parts.append("%s: only %d routes" % [reg, top.size()])
 		else:
-			parts.append("%s %.0f %% (%.1f / %.1f / %.1f)" % [reg, (1.0 - top[2]["rep_pm"] / top[0]["rep_pm"]) * 100.0,
+			parts.append("%s %.0f %% (%.1f / %.1f / %.1f)" % [reg, float(t3["spread"]) * 100.0,
 				top[0]["rep_pm"], top[1]["rep_pm"], top[2]["rep_pm"]])
 	return ", ".join(parts) if not parts.is_empty() else "no single-region routes"
