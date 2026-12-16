@@ -15,6 +15,7 @@ var faction_panel: FactionPanel
 var settings_panel: SettingsPanel
 var fleet_overlay: FleetOverlay
 var port_panel: PortPanel
+var trade_panel: TradePanel
 var auto_route_panel: AutoRoutePanel
 var summary: ReturnSummary
 var tutorial_bar: TutorialBar
@@ -84,7 +85,9 @@ func _connect() -> void:
 	hud.menu_pressed.connect(func(id: String) -> void:
 		if id == "fleet":   # two fleets (design.md §11.1): switch to the other one and show it
 			GameState.cycle_fleet()
-			locate())
+			locate()
+		elif id == "trade":
+			toggle_trade_panel())
 	markers.port_tapped.connect(open_port)
 	GameState.changed.connect(hud.update_gold)
 	GameState.changed.connect(hud.update_routes)
@@ -152,6 +155,8 @@ func locate(time: float = 0.6) -> void:
 
 ## Port screen: the market where the fleet is docked, or the departure plan to another port.
 func open_port(id: String) -> void:
+	if trade_panel != null and trade_panel.pick_port(id):
+		return
 	if SaveData.faction == "" or auto_route_panel != null:
 		return
 	if port_panel == null:
@@ -163,6 +168,26 @@ func open_port(id: String) -> void:
 	markers.highlight_id = id
 	markers.queue_redraw()
 	GameState.tutorial_check(id)
+
+
+func toggle_trade_panel() -> void:
+	if not GameState.active():
+		return
+	if trade_panel != null:
+		trade_panel.hide()
+		trade_panel.queue_free()
+		trade_panel = null
+		if hud.selected_menu == "trade":
+			hud.set_selected_menu("")
+		return
+	trade_panel = TradePanel.new()
+	trade_panel.name = "TradePanel"
+	ui.add_child(trade_panel)
+	trade_panel.closed.connect(func() -> void:
+		trade_panel = null
+		if hud.selected_menu == "trade":
+			hud.set_selected_menu(""))
+	trade_panel.port_pick_requested.connect(markers.close_chooser)
 
 
 func open_auto_routes() -> void:

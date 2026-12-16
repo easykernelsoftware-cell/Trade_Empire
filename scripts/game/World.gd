@@ -192,7 +192,7 @@ func _settle_arrival(f: Dictionary, at: float, faction_id: String) -> void:
 	ledger.append(sid)
 	while ledger.size() > LEDGER_MAX:
 		ledger.pop_front()
-	if Release.BASIC_GAME and int(f["id"]) != int(fleets[0]["id"]):
+	if v.get("trade_loop", false) or (Release.BASIC_GAME and int(f["id"]) != int(fleets[0]["id"])):
 		return
 	inbox.append({"kind": "arrival", "fleet": int(f["id"]), "voyage": int(v["id"]), "port": dest, "to": str(v["to"]),
 		"t": at, "waiting": f["state"] == "waiting", "contract_paid": paid})
@@ -408,6 +408,8 @@ static func validate(d: Variant) -> String:
 		var why := _bad_fleet(f, float(d["next_id"]))
 		if why != "":
 			return why
+		if f.has("trade_loop") and TradeLoop.invalid_assignment(f["trade_loop"], ports):
+			return "bad two-port trade"
 		if ids.has(int(f["id"])):
 			return "duplicate fleet id"
 		ids[int(f["id"])] = true
@@ -428,6 +430,8 @@ static func validate(d: Variant) -> String:
 	for e in d["inbox"]:
 		if typeof(e) != TYPE_DICTIONARY or typeof(e.get("kind")) != TYPE_STRING or not _is_num(e.get("t")):
 			return "bad inbox entry"
+		if e["kind"] == "trade_finished" and (not _is_num(e.get("profit")) or not _is_num(e.get("laps"))):
+			return "bad trade summary"
 	return ""
 
 

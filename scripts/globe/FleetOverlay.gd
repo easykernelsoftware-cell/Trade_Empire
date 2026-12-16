@@ -21,6 +21,7 @@ func setup(cam: Camera3D, globe_node: Node3D, ctl: GlobeCamera) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cam_ctl.view_changed.connect(queue_redraw)
+	GameState.changed.connect(queue_redraw)
 
 
 var _drawn_key := ""
@@ -98,8 +99,9 @@ func _draw_fleet(f: Dictionary, color: Color) -> void:
 		draw_circle(pos, 14.0, Color.WHITE)
 		draw_circle(pos, 10.0, color)
 		var wait := _route_wait(f)
-		if wait != "":
-			var text := AutoRoutePanel.reason(wait)
+		var run := TradeLoop.run_state(f)
+		if not run.is_empty() or wait != "":
+			var text := TradePanel.run_summary(run) if not run.is_empty() else AutoRoutePanel.reason(wait)
 			var font := ThemeDB.fallback_font
 			var text_at: Vector2 = pos + Vector2(20, 8)
 			draw_string_outline(font, text_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, Hud.C_TEXT)

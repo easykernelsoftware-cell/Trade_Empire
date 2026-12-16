@@ -48,7 +48,8 @@ func _rebuild() -> void:
 		return
 	var f := GameState.main_fleet()
 	var unlocked := GameState.world().port_unlocked(port_id)
-	var key := [SaveData.world_epoch, port_id, unlocked, f.get("state"), f.get("port")]
+	var trading := TradeLoop.running(f)
+	var key := [SaveData.world_epoch, port_id, unlocked, f.get("state"), f.get("port"), trading]
 	if key == _layout_key:
 		if unlocked:
 			_refresh_cards()
@@ -75,7 +76,12 @@ func _rebuild() -> void:
 		_build_locked_port()
 	elif f.get("state") == "sailing":
 		_eta_label = _label(_eta_text(f), 30)
+		if trading:
+			_vb.add_child(_label(tr("Trade in progress"), 28))
 		_vb.add_child(_eta_label)
+	elif trading:
+		_vb.add_child(_label(tr("Trade in progress"), 28))
+		_build_cards(port["trades"], false)
 	else:
 		var here: bool = f.get("port") == port_id and f.get("state") == "docked"
 		if here:

@@ -11,6 +11,7 @@ signal closed
 const WIDTH := 820.0
 const MAX_GOODS := 7   # market rows that fit 1080 px with the sell preview (Snap: naha); more needs a scrolling list
 const REASONS := {
+	"trade_running": "Trade in progress",
 	"route_running": "Stop the automatic route to control this fleet",
 	"locked_ship": "This ship is still locked",
 	"missing_prize": "This ship has already been handled",

@@ -26,6 +26,7 @@ const C_PLUS := Color("#4CC35A")
 const C_TEXT := Color("#4A3B2A")
 const MENUS := [["fleet", "Fleet", "icon_ship"], ["cargo", "Cargo", "icon_crate"],
 	["market", "Market", "icon_scales"], ["ledger", "Ledger", "icon_ledger"]]
+const BASIC_MENUS := [["fleet", "Fleet", "icon_ship"], ["cargo", "Cargo", "icon_crate"], ["trade", "Trade", ""]]
 const GOODS_SLOTS := 7
 const GOOD_ART := "res://assets/art/goods/%s.png"
 
@@ -182,21 +183,26 @@ func _build_menu() -> void:
 	vb.name = "Menu"
 	vb.add_theme_constant_override("separation", 20)
 	add_child(vb)
-	for m in MENUS:
+	var menus := BASIC_MENUS if Release.BASIC_GAME else MENUS
+	for m in menus:
 		var b := _icon_button(MENU_SIZE, m[2], tr(m[1]), 30)
 		b.tooltip_text = tr(m[1])
 		b.pressed.connect(_on_menu.bind(m[0]))
 		vb.add_child(b)
 		menu_buttons[m[0]] = b
-	var h := MENUS.size() * MENU_SIZE + (MENUS.size() - 1) * 20
+	var h := menus.size() * MENU_SIZE + (menus.size() - 1) * 20
 	place(vb, Vector2(0.0, 0.5), Vector2(SAFE, -h * 0.5), Vector2(MENU_SIZE, h))
 
 
 func _on_menu(id: String) -> void:
-	selected_menu = "" if selected_menu == id else id
+	set_selected_menu("" if selected_menu == id else id)
+	menu_pressed.emit(id)
+
+
+func set_selected_menu(id: String) -> void:
+	selected_menu = id
 	for k in menu_buttons:
 		style_button(menu_buttons[k], C_SELECTED if k == selected_menu else C_CREAM, C_TEXT, int(MENU_SIZE * 0.3))
-	menu_pressed.emit(id)
 
 
 func _build_zoom() -> void:

@@ -358,7 +358,7 @@ func _check_layout(m: Node) -> void:
 	var gold: Control = hud.get_node("GoldBar")
 	t.check(absf(gold.get_global_rect().get_center().x - vp.size.x * 0.5) < 2.0, "gold bar centered")
 	var menu: Control = hud.get_node("Menu")
-	t.check(menu.get_child_count() == 4 and is_equal_approx(menu.get_global_rect().position.x, Hud.SAFE), "4 menu buttons at the left margin")
+	t.check(menu.get_child_count() == (3 if Release.BASIC_GAME else 4) and is_equal_approx(menu.get_global_rect().position.x, Hud.SAFE), "menu buttons at the left margin")
 	var zoom: Control = hud.get_node("Zoom")
 	t.check(is_equal_approx(zoom.get_global_rect().end.x, vp.size.x - Hud.SAFE), "zoom buttons at the right margin")
 	for b in menu.get_children() + zoom.get_children():

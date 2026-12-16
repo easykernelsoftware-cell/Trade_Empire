@@ -8,6 +8,8 @@ extends Node
 
 ## B-4: unlock=port_id[,port_id...] buys unlocks; goods_page=N selects a 1-based page; price_good=good_id toggles bubbles.
 
+## B-5: trade=a,b,outbound[,inbound], trade_run=1 starts it, trade_finish=1 requests stop.
+
 func _ready() -> void:
 	var args := {}
 	for a in OS.get_cmdline_user_args():
@@ -63,6 +65,15 @@ func _ready() -> void:
 		if args.has("tab"):
 			main.port_panel._tab = str(args["tab"])
 			main.port_panel._rebuild()
+	if args.has("trade"):
+		var items := str(args["trade"]).split(",")
+		var spec := {"a": items[0], "b": items[1], "outbound": items[2], "inbound": items[3] if items.size() > 3 else ""}
+		GameState.save_trade_draft(spec)
+		if args.has("trade_run"):
+			GameState.start_trade(spec)
+		if args.has("trade_finish"):
+			GameState.set_trade_finishing(true)
+		main.hud.menu_buttons["trade"].pressed.emit()
 	if args.has("summary"):
 		main.show_summary()
 	if args.has("autoroute"):

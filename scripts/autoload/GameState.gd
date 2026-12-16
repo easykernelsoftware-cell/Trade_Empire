@@ -68,9 +68,7 @@ func _process(delta: float) -> void:
 	var w := world()
 	if not _event_due(w, delta):
 		w.advance(delta, SaveData.faction)
-	elif SaveData.commit(func() -> void:
-			world().advance(delta, SaveData.faction)
-			_apply_world_income()):
+	elif SaveData.commit(_advance_and_trade.bind(delta)):
 		_pending_fail = false
 		changed.emit()
 		inbox_ready.emit()
@@ -80,6 +78,18 @@ func _process(delta: float) -> void:
 			save_failed.emit()
 		return
 	_tick_auto_routes()
+
+
+func _advance_and_trade(delta: float) -> void:
+	world().advance(delta, SaveData.faction)
+	_apply_world_income()
+	_step_trade_if_ready()
+
+
+func _step_trade_if_ready() -> void:
+	var fleet := main_fleet()
+	if Release.BASIC_GAME and TradeLoop.ready(fleet, SaveData.gold):
+		SaveData.gold = TradeLoop.step(world(), fleet, SaveData.faction, SaveData.gold)
 
 
 func _tick_auto_routes() -> void:
@@ -131,6 +141,8 @@ func stop_auto_route(id: int) -> Dictionary:
 
 
 func _event_due(w: World, delta: float) -> bool:
+	if active() and Release.BASIC_GAME and TradeLoop.ready(main_fleet(), SaveData.gold):
+		return true
 	if w.gold_due > 0:
 		return true   # pending arrival income (e.g. a restored save): pay it in a save now
 	var t_end := w.game_seconds + delta
@@ -206,6 +218,8 @@ func upgrade(ship_index: int, kind: String) -> Dictionary:
 
 
 func buy(good_id: String, qty: int) -> Dictionary:
+	if TradeLoop.running(main_fleet()):
+		return {"ok": false, "reason": "trade_running"}
 	if AutoRoutes.running(main_fleet()):
 		return {"ok": false, "reason": "route_running"}
 	var preview := Trade.buy(world(), int(main_fleet().get("id", 0)), good_id, qty, SaveData.faction, SaveData.gold, false)
@@ -220,6 +234,8 @@ func buy(good_id: String, qty: int) -> Dictionary:
 
 
 func sell(good_id: String, qty: int) -> Dictionary:
+	if TradeLoop.running(main_fleet()):
+		return {"ok": false, "reason": "trade_running"}
 	if AutoRoutes.running(main_fleet()):
 		return {"ok": false, "reason": "route_running"}
 	var preview := Trade.sell(world(), int(main_fleet().get("id", 0)), good_id, qty, SaveData.faction, false)
@@ -276,6 +292,69 @@ func tutorial_set(step: int) -> void:
 		save_failed.emit()
 
 
+func save_trade_draft(spec: Dictionary) -> Dictionary:
+	var fleet := main_fleet()
+	var reason := _trade_setup_error(fleet, spec)
+	if reason != "":
+		return {"ok": false, "reason": reason}
+	var saved := SaveData.commit(func() -> void:
+		fleet["trade_loop"] = {"spec": spec.duplicate(), "run": {}})
+	return _finish({"ok": true}, saved)
+
+
+func _trade_setup_error(fleet: Dictionary, spec: Dictionary) -> String:
+	if not Release.BASIC_GAME or fleet.is_empty():
+		return "missing_fleet"
+	if TradeLoop.running(fleet):
+		return "trade_running"
+	return "" if TradeLoop.draft_valid(spec, world().unlocked_ports) else "trade_pick_ports"
+
+
+func trade_start_error(spec: Dictionary) -> String:
+	var fleet := main_fleet()
+	var reason := _trade_setup_error(fleet, spec)
+	if reason != "":
+		return reason
+	reason = TradeLoop.spec_error(spec)
+	if reason != "":
+		return reason
+	if fleet["state"] != "docked":
+		return "not_docked"
+	var home := TradeLoop.start_port(fleet["port"], spec)
+	if fleet["port"] != home and not world().plan_departure(int(fleet["id"]), home, SaveData.faction, SaveData.gold)["ok"]:
+		return "no_route"
+	return ""
+
+
+func start_trade(spec: Dictionary) -> Dictionary:
+	var reason := trade_start_error(spec)
+	if reason != "":
+		return {"ok": false, "reason": reason}
+	var fleet := main_fleet()
+	var home := TradeLoop.start_port(fleet["port"], spec)
+	var saved := SaveData.commit(func() -> void:
+		fleet["cargo"] = TradeLoop.kept_cargo(fleet, spec)
+		fleet["trade_loop"] = {"spec": spec.duplicate(), "run": TradeLoop.new_run(home)}
+		_step_trade_if_ready())
+	return _finish({"ok": true}, saved)
+
+
+func set_trade_finishing(finishing: bool) -> Dictionary:
+	var fleet := main_fleet()
+	if not TradeLoop.running(fleet):
+		return {"ok": false, "reason": "locked_route"}
+	var run := TradeLoop.run_state(fleet)
+	if run["finishing"] == finishing:
+		return {"ok": true}
+	var saved := SaveData.commit(func() -> void:
+		run["finishing"] = finishing
+		_step_trade_if_ready())
+	var result := _finish({"ok": true}, saved)
+	if saved:
+		inbox_ready.emit()
+	return result
+
+
 func unlock_port(port_id: String) -> Dictionary:
 	var cost := World.port_unlock_cost(port_id)
 	if not active() or cost == 0:
@@ -291,6 +370,8 @@ func unlock_port(port_id: String) -> Dictionary:
 
 
 func depart(to_id: String) -> Dictionary:
+	if TradeLoop.running(main_fleet()):
+		return {"ok": false, "reason": "trade_running"}
 	if AutoRoutes.running(main_fleet()):
 		return {"ok": false, "reason": "route_running"}
 	var plan := world().plan_departure(int(main_fleet().get("id", 0)), to_id, SaveData.faction, SaveData.gold)

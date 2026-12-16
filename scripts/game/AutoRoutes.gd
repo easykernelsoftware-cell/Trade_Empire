@@ -161,7 +161,7 @@ static func visit(w: World, id: int, faction: String, gold: int) -> int:
 	if purchase["reason"] != "":
 		_wait(w, run, purchase["reason"])
 		return gold
-	var sailed := _buy_and_depart(w, fleet, faction, gold, dest, purchase["orders"])
+	var sailed := buy_and_depart(w, fleet, faction, gold, dest, purchase["orders"])
 	if not sailed["ok"]:
 		_wait(w, run, sailed["reason"])
 		return gold
@@ -174,21 +174,23 @@ static func visit(w: World, id: int, faction: String, gold: int) -> int:
 	return int(sailed["gold"])
 
 
-static func _buy_and_depart(w: World, fleet: Dictionary, faction: String, gold: int, dest: String, orders: Dictionary) -> Dictionary:
+static func buy_and_depart(w: World, fleet: Dictionary, faction: String, gold: int, dest: String, orders: Dictionary) -> Dictionary:
 	var port: String = fleet["port"]
 	var id := int(fleet["id"])
-	var stocks: Dictionary = w.market.stocks[port].duplicate()
+	var stocks: Dictionary = w.market.stocks.get(port, {}).duplicate()
 	var cargo: Array = fleet["cargo"].duplicate(true)
 	for good in orders:
 		var trade := Trade.buy(w, id, good, int(orders[good]), faction, gold)
 		if not trade["ok"]:
-			w.market.stocks[port] = stocks
+			if not w.market.fixed_prices:
+				w.market.stocks[port] = stocks
 			fleet["cargo"] = cargo
 			return trade
 		gold -= int(trade["total"])
 	var departure := w.depart(id, dest, faction, gold)
 	if not departure["ok"]:
-		w.market.stocks[port] = stocks
+		if not w.market.fixed_prices:
+			w.market.stocks[port] = stocks
 		fleet["cargo"] = cargo
 		return departure
 	departure["gold"] = gold - int(departure["cost"])
