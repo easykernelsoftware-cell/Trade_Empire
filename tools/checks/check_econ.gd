@@ -40,6 +40,7 @@ func run(tester: Node) -> void:
 		"the simulator is deterministic (same run, same gold)")
 	_check_measures()
 	_check_good_margins()
+	_check_v1_spreads()
 
 
 ## The measurements on a hand-checkable case: profit = gold change, working capital = deepest drop below the start.
@@ -147,3 +148,32 @@ func _check_good_margins() -> void:
 	var part := EconSim.region_table("ming", "southeast_asia", 1)
 	t.check(full.map(func(r: Dictionary) -> String: return "%s>%s" % [r["a"], r["b"]]) == part.map(func(r: Dictionary) -> String: return "%s>%s" % [r["a"], r["b"]]),
 		"region_table ranks the routes of one sea as route_table does (%d routes)" % part.size())
+
+
+func _check_v1_spreads() -> void:
+	for fd in GameData.factions:
+		var fid := str(fd["id"])
+		for sea in AccessRules.SEA_ORDER:
+			# candidates are counted before region_table drops unprofitable routes (an all-loss sea is the §11.4 exception, not a failure)
+			AccessRules.all_seas_open = true
+			var cands := EconSim.route_pairs(fid).filter(func(pr: Array) -> bool:
+				return str(GameData.port(pr[0])["region"]) == sea and str(GameData.port(pr[1])["region"]) == sea).size()
+			AccessRules.all_seas_open = false
+			t.check(cands > 0, "v1.0 %s %s: route candidates enumerated (%d)" % [fid, sea, cands])
+			var table := EconSim.region_table(fid, sea, EconSim.REPEATS)
+			var t3 := EconSim.top3(table, sea)
+			var names: Array = t3["routes"].map(func(r: Dictionary) -> String: return "%s>%s %.0f" % [r["a"], r["b"], r["rep_pm"]])
+			if int(t3["n"]) < 3:
+				print("    v1.0 %s %s: only %d positive routes (reported, not failed)" % [fid, sea, int(t3["n"])])
+				continue
+			t.check(float(t3["spread"]) <= MAX_SPREAD, "v1.0 %s %s: top 3 routes within 20 %% (spread %.0f %%: %s; shared port %s)"
+				% [fid, sea, float(t3["spread"]) * 100.0, ", ".join(names), _shared_port(t3["routes"])])
+	t.check(not AccessRules.all_seas_open, "v1.0 spreads put the sea lock back")
+
+
+## The port all of the top routes call at, or "-" (reported: a hub-only top 3 is a remaining design decision).
+func _shared_port(routes: Array) -> String:
+	for p in [routes[0]["a"], routes[0]["b"]]:
+		if routes.all(func(r: Dictionary) -> bool: return r["a"] == p or r["b"] == p):
+			return str(p)
+	return "-"

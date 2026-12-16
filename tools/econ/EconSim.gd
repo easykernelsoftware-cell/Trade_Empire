@@ -638,9 +638,11 @@ static func region_table(faction_id: String, region: String, repeats: int) -> Ar
 	for pair in route_pairs(faction_id):
 		if str(GameData.port(pair[0])["region"]) != region or str(GameData.port(pair[1])["region"]) != region:
 			continue
-		var r := EconSim.new(faction_id, ["sloop"]).measure_route(pair[0], pair[1], repeats)
+		var sim := EconSim.new(faction_id, ["sloop"])
+		var r := sim.measure_route(pair[0], pair[1], repeats)
 		if not r["ok"] or float(r["rep_pm"]) <= 0.0:
 			continue
+		r["bought"] = sim.planned.duplicate()
 		r["first_ok"] = int(r["first_profit"]) > 0
 		r["a"] = pair[0]
 		r["b"] = pair[1]

@@ -14,6 +14,7 @@ var _quick := false   # quick=1: sloop tables, verdicts and next ship only (for 
 var _rows := 8   # rows=N: routes listed per table
 var _scope := "slice"   # scope=slice | v1
 var _v1_only := false   # v1only=1: the v1.0 section alone (balance tuning), no verdict
+var _detail: PackedStringArray = []   # v1only=1: per-sea route detail lines (first faction)
 
 
 func _ready() -> void:
@@ -299,10 +300,22 @@ func _v1_section(repeats: int) -> void:
 	for fd in GameData.factions:
 		var fid := str(fd["id"])
 		for sea in AccessRules.SEA_ORDER:
-			var t3 := EconSim.top3(EconSim.region_table(fid, sea, repeats), sea)
-			var names: Array = t3["routes"].map(func(r: Dictionary) -> String: return "%s>%s %.0f" % [r["a"], r["b"], r["rep_pm"]])
+			var t3: Dictionary
+			var names: Array
+			var rows := EconSim.region_table(fid, sea, repeats)
+			t3 = EconSim.top3(rows, sea)
+			names = t3["routes"].map(func(r: Dictionary) -> String: return "%s>%s %.0f" % [r["a"], r["b"], r["rep_pm"]])
 			_w("| %s | %s | %s | %s |" % [fid, sea, "%.0f %%%s" % [float(t3["spread"]) * 100.0, "" if float(t3["spread"]) <= 0.20 else " (over)"]
 				if int(t3["n"]) == 3 else "only %d routes" % int(t3["n"]), ", ".join(names)])
+			if _v1_only and fid == str(GameData.factions[0]["id"]):   # tuning detail: the sea's best routes and what they bought
+				for r in rows.slice(0, _rows):
+					_detail.append("%s %s>%s rep %.0f pm (%.0fG / %.0f s), first %.0fG, bought %s" % [sea, r["a"], r["b"], r["rep_pm"],
+						r["rep_profit"] / 100.0, r["rep_sec"], r["first_profit"] / 100.0, r["bought"]])
+	if not _detail.is_empty():
+		_w("")
+		_w("Route detail (first faction, tuning run):")
+		for line in _detail:
+			_w("- " + line)
 	_w("")
 	_w("One-unit margin per good at target stocks, best free-trade pair of any start faction (target >= 15 %):")
 	_w("| good | margin | faction | buy > sell |")

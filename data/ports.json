@@ -928,6 +928,8 @@
 				"tin"
 			],
 			"demands": [
+				"pepper",
+				"clove",
 				"cotton",
 				"chintz",
 				"silver"
@@ -941,11 +943,9 @@
 				"chintz",
 				"silver"
 			],
-			"source": "좌표: Malacca City(시 좌표) / 1602 상태: Malacca City(포르투갈 1511~1641, History 연혁 상자) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 주석 수출(Malacca Sultanate, 술탄국기 선례), 향신료·도자기 중계(재수출 1.00)와 인도 면포·은 수요는 게임용 각색",
-			"note": "1511년부터 포르투갈령. 해협의 중계항",
+			"source": "좌표: Malacca City(시 좌표) / 1602 상태: Malacca City(포르투갈 1511~1641, History 연혁 상자) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 주석 수출(Malacca Sultanate, 술탄국기 선례), 후추·정향 수요(해협 중계 시장을 수요로 둔 게임용 각색, M4-7 밸런스), 도자기 중계(재수출 1.00), 인도 면포·은 수요는 게임용 각색",
+			"note": "1511년부터 포르투갈령. 해협의 중계항. 후추와 정향이 모임",
 			"reexport": [
-				"pepper",
-				"clove",
 				"porcelain"
 			],
 			"market": {
@@ -954,12 +954,12 @@
 					"target": 80
 				},
 				"pepper": {
-					"factor": 1.0,
-					"target": 80
+					"factor": 1.35,
+					"target": 160
 				},
 				"clove": {
-					"factor": 1.0,
-					"target": 40
+					"factor": 1.25,
+					"target": 55
 				},
 				"porcelain": {
 					"factor": 1.0,
@@ -1013,21 +1013,23 @@
 			"demands": [
 				"cotton",
 				"silver",
-				"porcelain"
+				"porcelain",
+				"tin"
 			],
 			"trades": [
 				"pepper",
 				"cotton",
 				"silver",
-				"porcelain"
+				"porcelain",
+				"tin"
 			],
-			"source": "좌표: Banda Aceh(시 좌표) / 1602 상태: Aceh Sultanate(수도 Bandar Aceh Darussalam — 문서의 다른 이름 Kutaraja는 쓰지 않음, 1589~1604 술탄 알라우딘 리아야트 샤) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출, 면직물·은·도자기 수요는 게임용 각색",
+			"source": "좌표: Banda Aceh(시 좌표) / 1602 상태: Aceh Sultanate(수도 Bandar Aceh Darussalam — 문서의 다른 이름 Kutaraja는 쓰지 않음, 1589~1604 술탄 알라우딘 리아야트 샤) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출, 면직물·은·도자기·주석 수요는 게임용 각색",
 			"note": "아체 술탄국의 수도. 포르투갈 믈라카의 경쟁 항구",
 			"reexport": [],
 			"market": {
 				"pepper": {
 					"factor": 0.65,
-					"target": 100
+					"target": 140
 				},
 				"cotton": {
 					"factor": 1.35,
@@ -1040,6 +1042,10 @@
 				"porcelain": {
 					"factor": 1.25,
 					"target": 40
+				},
+				"tin": {
+					"factor": 1.25,
+					"target": 30
 				}
 			},
 			"half_life_days": 10,
@@ -1089,7 +1095,7 @@
 			"market": {
 				"pepper": {
 					"factor": 0.68,
-					"target": 60
+					"target": 90
 				},
 				"chintz": {
 					"factor": 1.25,
@@ -1136,22 +1142,24 @@
 				"silk",
 				"porcelain",
 				"cotton",
-				"silver"
+				"silver",
+				"tin"
 			],
 			"trades": [
 				"pepper",
 				"silk",
 				"porcelain",
 				"cotton",
-				"silver"
+				"silver",
+				"tin"
 			],
-			"source": "좌표: Old Banten(성곽 항구 유적) / 1602 상태: Banten Sultanate(섭정기, 1602년 내전 시작 — 요약만 확인) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출(Black pepper: 자와에서도 널리 재배), 비단·도자기·면직물·은 수요는 게임용 각색",
+			"source": "좌표: Old Banten(성곽 항구 유적) / 1602 상태: Banten Sultanate(섭정기, 1602년 내전 시작 — 요약만 확인) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 후추 수출(Black pepper: 자와에서도 널리 재배), 비단·도자기·면직물·은·주석 수요는 게임용 각색",
 			"note": "자와 서부의 후추 항구. 중국 정크와 유럽 상인이 드나듦",
 			"reexport": [],
 			"market": {
 				"pepper": {
 					"factor": 0.62,
-					"target": 140
+					"target": 120
 				},
 				"silk": {
 					"factor": 1.3,
@@ -1168,6 +1176,10 @@
 				"silver": {
 					"factor": 1.3,
 					"target": 60
+				},
+				"tin": {
+					"factor": 1.2,
+					"target": 30
 				}
 			},
 			"half_life_days": 12,
@@ -1917,8 +1929,7 @@
 			"demands": [
 				"pepper",
 				"clove",
-				"cotton",
-				"indigo"
+				"cotton"
 			],
 			"trades": [
 				"carpet",
@@ -1926,22 +1937,21 @@
 				"pearls",
 				"pepper",
 				"clove",
-				"cotton",
-				"indigo"
+				"cotton"
 			],
-			"source": "좌표: Fort Nossa Senhora da Conceição(호르무즈섬 포르투갈 요새 좌표) / 1602 상태: Kingdom of Hormuz(포르투갈 속국 1515~1622, 1598~1610 왕 페루즈 샤) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 카펫·사프란 선적(페르시아 내륙 산지, 호르무즈 선적은 게임용 각색), 진주 중계(재수출 1.00), 향신료·면직물·인디고 수요는 게임용 각색",
+			"source": "좌표: Fort Nossa Senhora da Conceição(호르무즈섬 포르투갈 요새 좌표) / 1602 상태: Kingdom of Hormuz(포르투갈 속국 1515~1622, 1598~1610 왕 페루즈 샤) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 카펫·사프란 선적(페르시아 내륙 산지, 호르무즈 선적은 게임용 각색), 진주 중계(재수출 1.00), 향신료·면직물 수요는 게임용 각색",
 			"note": "페르시아만 입구의 중계항. 왕은 포르투갈의 속국 군주",
 			"reexport": [
 				"pearls"
 			],
 			"market": {
 				"carpet": {
-					"factor": 0.65,
-					"target": 30
+					"factor": 0.7,
+					"target": 20
 				},
 				"saffron": {
-					"factor": 0.65,
-					"target": 30
+					"factor": 0.7,
+					"target": 20
 				},
 				"pearls": {
 					"factor": 1.0,
@@ -1958,10 +1968,6 @@
 				"cotton": {
 					"factor": 1.25,
 					"target": 60
-				},
-				"indigo": {
-					"factor": 1.25,
-					"target": 30
 				}
 			},
 			"half_life_days": 12,
@@ -1999,24 +2005,26 @@
 			],
 			"demands": [
 				"silver",
-				"cotton"
+				"cotton",
+				"indigo"
 			],
 			"trades": [
 				"carpet",
 				"saffron",
 				"silver",
-				"cotton"
+				"cotton",
+				"indigo"
 			],
-			"source": "좌표: Bandar Abbas(시 좌표) / 1602 상태: Bandar Abbas(1514 포르투갈 정복, 코모랑; 1614 아바스 1세가 빼앗음, 1622 반다르아바스로 개명) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 카펫·사프란 선적, 은·면직물 수요는 게임용 각색",
+			"source": "좌표: Bandar Abbas(시 좌표) / 1602 상태: Bandar Abbas(1514 포르투갈 정복, 코모랑; 1614 아바스 1세가 빼앗음, 1622 반다르아바스로 개명) / 기준 1602-12-31, 영어 위키백과(2차 자료, 1차 사료 미대조), 2026-12-16 확인 / M4 시장: 카펫·사프란 선적, 은·면직물·인디고 수요(페르시아 본토의 인디고 수요, §6.1 페르시아만)는 게임용 각색",
 			"note": "호르무즈 맞은편 본토의 포르투갈 소유 작은 항구. 1614년 사파비가 빼앗고 1622년 반다르아바스로 이름이 바뀜",
 			"reexport": [],
 			"market": {
 				"carpet": {
-					"factor": 0.68,
+					"factor": 0.7,
 					"target": 20
 				},
 				"saffron": {
-					"factor": 0.68,
+					"factor": 0.7,
 					"target": 20
 				},
 				"silver": {
@@ -2026,6 +2034,10 @@
 				"cotton": {
 					"factor": 1.2,
 					"target": 30
+				},
+				"indigo": {
+					"factor": 1.2,
+					"target": 20
 				}
 			},
 			"half_life_days": 10,
@@ -2081,15 +2093,15 @@
 			"market": {
 				"pearls": {
 					"factor": 0.62,
-					"target": 40
+					"target": 80
 				},
 				"rice": {
 					"factor": 1.3,
 					"target": 40
 				},
 				"cotton": {
-					"factor": 1.25,
-					"target": 30
+					"factor": 1.3,
+					"target": 40
 				},
 				"chintz": {
 					"factor": 1.25,
@@ -2170,11 +2182,11 @@
 					"target": 80
 				},
 				"saffron": {
-					"factor": 1.3,
+					"factor": 1.25,
 					"target": 20
 				},
 				"carpet": {
-					"factor": 1.35,
+					"factor": 1.25,
 					"target": 20
 				},
 				"pearls": {
@@ -2464,7 +2476,7 @@
 				},
 				"gems": {
 					"factor": 0.68,
-					"target": 20
+					"target": 30
 				},
 				"rice": {
 					"factor": 1.25,
