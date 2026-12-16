@@ -8,6 +8,7 @@ extends Control
 signal menu_pressed(id: String)
 signal settings_pressed
 signal shop_pressed
+signal routes_pressed
 signal zoom_in_pressed
 signal zoom_out_pressed
 signal locate_pressed
@@ -27,6 +28,7 @@ const MENUS := [["fleet", "Fleet", "icon_ship"], ["cargo", "Cargo", "icon_crate"
 const GOODS_SLOTS := 7
 
 var gold_label: Label
+var routes_button: Button
 var menu_buttons: Dictionary = {}
 var selected_menu := ""
 var goods_slots: Array = []
@@ -78,11 +80,27 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE   # empty HUD space passes touches to the globe
 	_build_gold_bar()
+	_build_routes_button()
 	_build_settings()
 	_build_menu()
 	_build_zoom()
 	_build_goods_bar()
 	update_gold()
+	update_routes()
+
+
+func _build_routes_button() -> void:
+	routes_button = Button.new()
+	routes_button.text = tr("Auto routes")
+	routes_button.add_theme_font_size_override("font_size", 30)
+	style_button(routes_button, C_CREAM, C_TEXT)
+	routes_button.pressed.connect(func() -> void: routes_pressed.emit())
+	add_child(routes_button)
+	place(routes_button, Vector2(0.5, 0.0), Vector2(220, 24), Vector2(220, 88))
+
+
+func update_routes() -> void:
+	routes_button.visible = GameState.auto_routes_open()
 
 
 func _icon_button(size: float, icon: String, fallback: String, font_size: int, color: Color = C_CREAM) -> Button:

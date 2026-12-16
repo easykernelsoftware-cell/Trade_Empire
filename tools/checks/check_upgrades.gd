@@ -124,7 +124,7 @@ func _check_save() -> void:
 	GameState.upgrade(0, "hull")
 	GameState.upgrade(0, "hull")
 	var d: Dictionary = JSON.parse_string(JSON.stringify(SaveData.to_dict()))
-	t.check(int(d["version"]) == 3 and SaveData.is_valid_save(d), "a save with upgrades is version 3 and valid")
+	t.check(int(d["version"]) == SaveData.SAVE_VERSION and SaveData.is_valid_save(d), "a save with upgrades uses the current version and is valid")
 	SaveData.apply_dict(d)
 	var lv: Variant = SaveData.world.fleet(1)["upgrades"][0]["hull"]
 	t.check(typeof(lv) == TYPE_INT and int(lv) == 2, "levels survive save and load as integers")
@@ -145,11 +145,11 @@ func _check_save() -> void:
 	t.check(true, "bad upgrades values are refused (level 6, -1, 1.5, NaN, inf, 1e300, \"2\", key 1, unknown kind, more entries than ships)")
 	_check_cloud_migration(v2)
 	var future := d.duplicate(true)
-	future["version"] = 4
-	t.check(not SaveData.is_valid_save(future), "a version 4 save is refused")
+	future["version"] = SaveData.SAVE_VERSION + 1
+	t.check(not SaveData.is_valid_save(future), "a save from a newer build is refused")
 
 
-## A version 2 cloud save is migrated on restore: the cloud's hash stays the base, so the version 3 form is backed up.
+## A version 2 cloud save is migrated on restore: the cloud's hash stays the base until the migrated form is backed up.
 func _check_cloud_migration(v2: Dictionary) -> void:
 	var keep_hashes: Array = CloudSave._own_hashes.duplicate()
 	var cloud: Dictionary = JSON.parse_string(JSON.stringify(v2))

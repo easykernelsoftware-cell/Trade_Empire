@@ -51,6 +51,10 @@ func _ready() -> void:
 			main.port_panel._rebuild()
 	if args.has("summary"):
 		main.show_summary()
+	if args.has("autoroute"):
+		SaveData.world.first_round_trip = true
+		main.hud.update_routes()
+		main.open_auto_routes()
 	for i in 8:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

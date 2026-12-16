@@ -68,16 +68,65 @@ func _process(delta: float) -> void:
 	var w := world()
 	if not _event_due(w, delta):
 		w.advance(delta, SaveData.faction)
-		return
-	if SaveData.commit(func() -> void:
+	elif SaveData.commit(func() -> void:
 			world().advance(delta, SaveData.faction)
 			SaveData.gold += world().take_gold_due()):
 		_pending_fail = false
 		changed.emit()
 		inbox_ready.emit()
-	elif not _pending_fail:
-		_pending_fail = true   # retried every frame (time does not move on until the arrival is saved)
+	else:
+		if not _pending_fail:
+			_pending_fail = true   # time does not move on until the arrival is saved
+			save_failed.emit()
+		return
+	_tick_auto_routes()
+
+
+func _tick_auto_routes() -> void:
+	var ids := AutoRoutes.ready_fleets(world())
+	if ids.is_empty() or not auto_routes_open():
+		return
+	if SaveData.commit(func() -> void:
+			for id in ids:
+				SaveData.gold = AutoRoutes.visit(world(), id, SaveData.faction, SaveData.gold)):
+		changed.emit()
+		_auto_save_failed = false
+	elif not _auto_save_failed:
+		_auto_save_failed = true
 		save_failed.emit()
+
+
+var _auto_save_failed := false
+
+
+func auto_routes_open() -> bool:
+	return active() and world().first_round_trip and Release.unlocked("auto_routes", SaveData.level)
+
+
+func configure_auto_route(id: int, spec: Dictionary, start: bool) -> Dictionary:
+	if not auto_routes_open():
+		return {"ok": false, "reason": "locked_route"}
+	var fleet := world().fleet(id)
+	var error := AutoRoutes.spec_error(spec)
+	if error == "":
+		error = AutoRoutes.access_error(fleet, spec, SaveData.faction)
+	if error != "":
+		return {"ok": false, "reason": error}
+	if start and AutoRoutes.running(fleet):
+		return {"ok": false, "reason": "route_running"}
+	if start and (fleet["state"] != "docked" or fleet["port"] != spec["stops"][0]["port"]):
+		return {"ok": false, "reason": "route_start"}
+	var saved := SaveData.commit(func() -> void:
+		fleet["auto_route"] = {"spec": spec.duplicate(true), "run": AutoRoutes.new_run() if start else {}})
+	return _finish({"ok": true}, saved)
+
+
+func stop_auto_route(id: int) -> Dictionary:
+	var fleet := world().fleet(id)
+	if not fleet.has("auto_route") or not AutoRoutes.running(fleet):
+		return {"ok": true}
+	var saved := SaveData.commit(func() -> void: fleet["auto_route"]["run"] = {})
+	return _finish({"ok": true}, saved)
 
 
 func _event_due(w: World, delta: float) -> bool:
@@ -152,6 +201,8 @@ func upgrade(ship_index: int, kind: String) -> Dictionary:
 
 
 func buy(good_id: String, qty: int) -> Dictionary:
+	if AutoRoutes.running(main_fleet()):
+		return {"ok": false, "reason": "route_running"}
 	var preview := Trade.buy(world(), int(main_fleet().get("id", 0)), good_id, qty, SaveData.faction, SaveData.gold, false)
 	if not preview["ok"]:
 		return preview
@@ -164,6 +215,8 @@ func buy(good_id: String, qty: int) -> Dictionary:
 
 
 func sell(good_id: String, qty: int) -> Dictionary:
+	if AutoRoutes.running(main_fleet()):
+		return {"ok": false, "reason": "route_running"}
 	var preview := Trade.sell(world(), int(main_fleet().get("id", 0)), good_id, qty, SaveData.faction, false)
 	if not preview["ok"]:
 		return preview
@@ -177,6 +230,8 @@ func sell(good_id: String, qty: int) -> Dictionary:
 
 ## Accepts transport contract `id` with the selected fleet (design.md §8.3): one save.
 func accept_contract(id: int) -> Dictionary:
+	if AutoRoutes.running(main_fleet()):
+		return {"ok": false, "reason": "route_running"}
 	var fid := int(main_fleet().get("id", 0))
 	var preview := Contracts.plan_accept(world(), fid, id, SaveData.faction)
 	if not preview["ok"]:
@@ -217,6 +272,8 @@ var encounter_policy := "fight"
 
 
 func depart(to_id: String) -> Dictionary:
+	if AutoRoutes.running(main_fleet()):
+		return {"ok": false, "reason": "route_running"}
 	var plan := world().plan_departure(int(main_fleet().get("id", 0)), to_id, SaveData.faction, SaveData.gold)
 	if not plan["ok"]:
 		return plan

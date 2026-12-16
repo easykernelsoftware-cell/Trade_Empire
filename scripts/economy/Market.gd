@@ -10,7 +10,7 @@ extends RefCounted
 const BUY := 1
 const SELL := -1
 const MAX_ORDER := 10000   # units per call: far above any hold, keeps quotes cheap and totals far inside int64
-const MAX_STOCK := 100000.0   # stock is kept below this (restored saves included), so x +- 1 is always exact
+const MAX_STOCK := 100000.0   # stock is capped here, so x +- 1 is always exact
 
 var stocks: Dictionary = {}   # port_id -> {good_id -> float stock}
 
@@ -82,13 +82,18 @@ func _run(port_id: String, good_id: String, qty: int, side: int, day: int, premi
 	if side == SELL and x + float(qty) > MAX_STOCK:
 		out["reason"] = "market_full"
 		return out
+	var entry := GameData.market(port_id, good_id)
+	var base := float(GameData.good(good_id)["base"])
+	var port_factor := float(entry["factor"])
+	var target := float(entry["target"])
+	var daily := PriceCalc.daily_factor(port_id, good_id, day, float(GameData.port(port_id).get("daily_var", 0.0)))
 	var total := 0
 	for i in qty:
 		if side == BUY:
-			total += PriceCalc.buy_unit_cents(ref_price(port_id, good_id, x - 0.5, day), premium)
+			total += PriceCalc.buy_unit_cents(PriceCalc.ref_price(base, port_factor, x - 0.5, target, daily), premium)
 			x -= 1.0
 		else:
-			total += PriceCalc.sell_unit_cents(ref_price(port_id, good_id, x + 0.5, day), fresh)
+			total += PriceCalc.sell_unit_cents(PriceCalc.ref_price(base, port_factor, x + 0.5, target, daily), fresh)
 			x += 1.0
 	out["ok"] = true
 	out["total"] = total
@@ -116,4 +121,4 @@ func from_dict(d: Variant) -> void:
 		for g in stocks[p]:
 			var v: Variant = sp.get(g)
 			if (typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT) and is_finite(float(v)) and float(v) >= 0.0:
-				stocks[p][g] = minf(float(v), MAX_STOCK - 1.0)
+				stocks[p][g] = minf(float(v), MAX_STOCK)

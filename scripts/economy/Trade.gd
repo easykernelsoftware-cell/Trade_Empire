@@ -87,7 +87,9 @@ static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id:
 			w.market.stocks[port_id][good_id] = stock_before
 			f["cargo"] = cargo_before
 			return {"ok": false, "reason": r["reason"], "total": 0}
-		var cost_part := int(lot["cost"]) if n == int(lot["qty"]) else int(lot["cost"]) * n / int(lot["qty"])
+		var lot_cost := int(lot["cost"])
+		var lot_qty := int(lot["qty"])
+		var cost_part := (lot_cost / lot_qty) * n + ((lot_cost % lot_qty) * n) / lot_qty
 		lot["qty"] = int(lot["qty"]) - n
 		lot["cost"] = int(lot["cost"]) - cost_part
 		out["total"] += int(r["total"])

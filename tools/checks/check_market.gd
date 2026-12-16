@@ -124,7 +124,7 @@ func _check_limits(m: Market) -> void:
 	t.check(not m.trade("busan", "rice", 1, Market.SELL, 0, 1000)["ok"], "a full market refuses more")
 	var big := Market.new()
 	big.from_dict({"busan": {"rice": 9007199254740992.0}})
-	t.check(big.stock("busan", "rice") < Market.MAX_STOCK, "restored stock is capped")
+	t.check(big.stock("busan", "rice") == Market.MAX_STOCK, "restored stock is capped at the same limit as a live sale")
 	m.reset()
 	var restored := Market.new()
 	restored.from_dict({"busan": {"rice": 12.5, "bogus": 3}, "atlantis": {}, "naha": {"silk": "x"}})

@@ -24,10 +24,15 @@ func _ready() -> void:
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
 			args[kv[0]] = kv[1]
-	var out_path := str(args.get("out", "res://docs/econ-report-m4.md"))
+	var auto_only := str(args.get("auto_routes", "0")) == "1"
+	var default_output := "res://docs/econ-report-m5.md" if auto_only else "res://docs/econ-report-m4.md"
+	var out_path := str(args.get("out", default_output))
 	if _is_user_path(out_path):
 		print("EconSim: refusing to write the report into the user data folder (%s)" % out_path)
 		get_tree().quit(1)
+		return
+	if auto_only:
+		_report_automatic_routes(out_path)
 		return
 	var repeats := int(args.get("repeats", str(EconSim.REPEATS)))
 	_quick = str(args.get("quick", "0")) == "1"
@@ -69,6 +74,56 @@ func _ready() -> void:
 		print("EconSim: repeats=%d differs from EconSim.REPEATS (%d) used by BuildCheck: no verdict" % [repeats, EconSim.REPEATS])
 	print("EconSim: M2 criteria ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
+
+
+func _report_automatic_routes(out_path: String) -> void:
+	_w("# M5 자동 무역 항로 경제 보고서")
+	_w("")
+	_w("일본 슬루프 1척, 초기 자본 5,000G, 최소 마진 15%, 해적·AI 상인 없이 게임과 동일한 자동 항로 코드로 실행했다.")
+	_w("첫 순회와 이후 6회 평균을 비교한다. 재고 초기화 대조군은 매 기항 때 노선의 모든 시장을 목표재고로 맞췄다.")
+	_w("")
+	var ok := true
+	for spec in AutoRouteSim.examples():
+		var current := AutoRouteSim.measure(spec)
+		var baseline := AutoRouteSim.measure(spec, true)
+		var ports: Array = spec["stops"].map(func(stop: Dictionary) -> String: return GameData.port_name(stop["port"]))
+		var first := AutoRouteSim.average(current["laps"].slice(0, 1))
+		var repeat := AutoRouteSim.average(current["laps"].slice(1))
+		var fresh := AutoRouteSim.average(baseline["laps"].slice(1))
+		var pass_route: bool = current["laps"].size() == AutoRouteSim.LAP_COUNT and baseline["laps"].size() == AutoRouteSim.LAP_COUNT \
+			and repeat["pm"] < first["pm"] and repeat["pm"] < fresh["pm"]
+		ok = ok and pass_route
+		_w("## %s" % " → ".join(ports))
+		_w("")
+		_w("| 조건 | 순이익 G | G/분 | 순회 초 | 대기 초 |")
+		_w("|---|---:|---:|---:|---:|")
+		_auto_row("첫 순회", first)
+		_auto_row("이후 6회 평균", repeat)
+		_auto_row("재고 초기화, 이후 6회 평균", fresh)
+		_w("")
+		_w("판정 **%s** (%d / %d 순회 완료)" % ["통과" if pass_route else "실패", current["laps"].size(), baseline["laps"].size()])
+		_w("")
+		for stop in spec["stops"]:
+			var port: String = stop["port"]
+			var stock: Dictionary = current["stocks"][port]
+			var goods: Array = []
+			for order in stop["buys"] + stop["sells"]:
+				var good: String = order["good"]
+				goods.append("%s %.2f / %.0f" % [GameData.good_name(good), stock[good], GameData.market(port, good)["target"]])
+			_w("- %s 마지막 재고 / 목표재고 — %s" % [GameData.port_name(port), ", ".join(goods)])
+		_w("")
+	var report := FileAccess.open(out_path, FileAccess.WRITE)
+	if report == null:
+		push_error("EconSim: cannot write " + out_path)
+		get_tree().quit(1)
+		return
+	report.store_string("\n".join(_lines) + "\n")
+	report.close()
+	get_tree().quit(0 if ok else 1)
+
+
+func _auto_row(label: String, row: Dictionary) -> void:
+	_w("| %s | %.2f | %.2f | %.2f | %.2f |" % [label, row["profit"], row["pm"], row["seconds"], row["wait"]])
 
 
 ## user:// or anything inside the user data folder (where the player's save lives).

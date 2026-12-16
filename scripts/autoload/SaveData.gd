@@ -8,8 +8,7 @@ signal saved   # a save() reached the disk (CloudSave schedules its backup from 
 const PATH := "user://save.json"
 const TMP_PATH := PATH + ".tmp"
 const BAK_PATH := PATH + ".bak"
-const SAVE_VERSION := 3   # 2 (M2): + world (clock, markets, fleets, voyages, ledger). 3 (M3): + more fleets, ship
-	# upgrades (older builds must not load and drop them). Version 1 saves are migrated; version 2 loads as is.
+const SAVE_VERSION := 4   # v2: world, v3: ship upgrades, v4: owned fleets' automatic routes
 const START_SHIPS := ["sloop"]
 const AUTO_SAVE_SECONDS := 10.0
 
@@ -185,6 +184,8 @@ func apply_dict(d: Dictionary) -> void:
 	if faction != "":
 		if _int_of(d.get("version"), 1) >= 2 and World.validate(d.get("world")) == "":
 			world.from_dict(d["world"])
+			if _int_of(d.get("version"), 1) < 4 and tutorial == Tutorial.GOAL:
+				world.first_round_trip = true
 		else:   # version 1 (M1) save: the fleet starts at the start port with the start ship, markets at target
 			world.start(start_port, START_SHIPS)
 

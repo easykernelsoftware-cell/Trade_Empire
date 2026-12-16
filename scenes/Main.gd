@@ -14,6 +14,7 @@ var faction_panel: FactionPanel
 var settings_panel: SettingsPanel
 var fleet_overlay: FleetOverlay
 var port_panel: PortPanel
+var auto_route_panel: AutoRoutePanel
 var summary: ReturnSummary
 var tutorial_bar: TutorialBar
 var _toast: Label
@@ -70,12 +71,14 @@ func _connect() -> void:
 	hud.zoom_out_pressed.connect(func() -> void: cam_ctl.zoom_by(1.0 / Settings.f("camera", "zoomStep")))
 	hud.locate_pressed.connect(locate)
 	hud.settings_pressed.connect(_open_settings)
+	hud.routes_pressed.connect(open_auto_routes)
 	hud.menu_pressed.connect(func(id: String) -> void:
 		if id == "fleet":   # two fleets (design.md §11.1): switch to the other one and show it
 			GameState.cycle_fleet()
 			locate())
 	markers.port_tapped.connect(open_port)
 	GameState.changed.connect(hud.update_gold)
+	GameState.changed.connect(hud.update_routes)
 	GameState.inbox_ready.connect(show_summary)
 	GameState.save_failed.connect(func() -> void: toast(tr("Could not save. Check free storage and try again.")))
 
@@ -113,6 +116,7 @@ func choose_faction(id: String) -> void:
 		faction_panel.queue_free()
 		faction_panel = null
 	hud.update_gold()
+	hud.update_routes()
 	markers.highlight_id = SaveData.start_port
 	tutorial_bar.refresh()
 	locate(Settings.f("camera", "focusTime"))
@@ -129,7 +133,7 @@ func locate(time: float = 0.6) -> void:
 
 ## Port screen: the market where the fleet is docked, or the departure plan to another port.
 func open_port(id: String) -> void:
-	if SaveData.faction == "":
+	if SaveData.faction == "" or auto_route_panel != null:
 		return
 	if port_panel == null:
 		port_panel = PortPanel.new()
@@ -140,6 +144,18 @@ func open_port(id: String) -> void:
 	markers.highlight_id = id
 	markers.queue_redraw()
 	GameState.tutorial_check(id)
+
+
+func open_auto_routes() -> void:
+	if auto_route_panel != null or not GameState.auto_routes_open():
+		return
+	if port_panel != null:
+		port_panel.hide()
+		port_panel.queue_free()
+		port_panel = null
+	auto_route_panel = AutoRoutePanel.new()
+	ui.add_child(auto_route_panel)
+	auto_route_panel.closed.connect(func() -> void: auto_route_panel = null)
 
 
 ## Game notification (design.md §4.3): show one saved event at a time.

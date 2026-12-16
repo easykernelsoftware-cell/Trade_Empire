@@ -19,7 +19,7 @@ func run(tester: Node) -> void:
 		for feat in Release.SLICE_CLOSED:
 			if Release.unlocked(feat, lv):
 				leaks.append("%s@%d" % [feat, lv])
-	t.check(leaks.is_empty(), "no out-of-slice feature opens at any level (levels 6-10 add no seas, AI or auto routes) %s" % [leaks])
+	t.check(leaks.is_empty(), "no out-of-slice feature opens at any level (levels 6-10 add no seas or AI) %s" % [leaks])
 	t.check(Release.unlocked("transport_contracts", 1) and Release.unlocked("auto_combat", 1)
 		and Release.unlocked("upgrades", 1) and Release.unlocked("shipyard", 1), "slice features are open from level 1")
 	t.check(Release.STAGES["v1"]["features"].has("ai_merchants") and int(Release.STAGES["v1"]["features"]["ai_merchants"]) == 6,

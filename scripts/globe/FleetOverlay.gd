@@ -31,7 +31,8 @@ func _process(_delta: float) -> void:
 	var key := str(GameState.main_fleet().get("id", 0))
 	var moving := false
 	for f in GameState.world().fleets:
-		key += "|%s:%s:%s:%s" % [f["id"], f["state"], f["port"], f.get("voyage", {}).get("id", "")]
+		var wait := _route_wait(f)
+		key += "|%s:%s:%s:%s:%s" % [f["id"], f["state"], f["port"], f.get("voyage", {}).get("id", ""), wait]
 		moving = moving or str(f["state"]) == "sailing"
 	if key != _drawn_key or moving:
 		_drawn_key = key
@@ -99,3 +100,16 @@ func _draw_fleet(f: Dictionary, color: Color) -> void:
 	if pos != null:
 		draw_circle(pos, 14.0, Color.WHITE)
 		draw_circle(pos, 10.0, color)
+		var wait := _route_wait(f)
+		if wait != "":
+			var text := AutoRoutePanel.reason(wait)
+			var font := ThemeDB.fallback_font
+			var text_at: Vector2 = pos + Vector2(20, 8)
+			draw_string_outline(font, text_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, Hud.C_TEXT)
+			draw_string(font, text_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+
+
+static func _route_wait(f: Dictionary) -> String:
+	if AutoRoutes.running(f) and f["state"] == "waiting":
+		return "port_closed"
+	return f.get("auto_route", {}).get("run", {}).get("reason", "")

@@ -20,6 +20,8 @@ const MAX_FLEETS := 5
 const MAX_SHIPS_PER_FLEET := 5
 
 var game_seconds: float = 0.0
+var first_round_trip := false
+var first_trip_port := ""
 var _legacy_clock_unix := 0   # carried through v3 saves for cloud comparisons
 var market := Market.new()
 var fleets: Array = []   # {"id", "ships": [ship id], "port", "state": docked|sailing|waiting, "cargo": [lot], "voyage": {}|record}
@@ -136,6 +138,7 @@ func _process_event(ev: Dictionary, faction_id: String) -> void:
 					if is_closed(str(f["port"]), float(ev["t"])) or AccessRules.entry_block(faction_id, str(f["port"]), f["ships"]) != "":
 						continue   # still outside: no docking, no delivery
 				f["state"] = "docked"
+				_record_first_trip(f, faction_id)
 				var paid := _deliver(f)
 				inbox.append({"kind": "docked", "fleet": int(f["id"]), "port": str(f["port"]), "t": float(ev["t"]),
 					"contract_paid": paid})
@@ -167,6 +170,8 @@ func _settle_arrival(f: Dictionary, at: float, faction_id: String) -> void:
 	# no enterable port at all (cannot happen with shipped data): wait outside, never dock or deliver where refused
 	var refused := AccessRules.entry_block(faction_id, dest, f["ships"]) != ""
 	f["state"] = "waiting" if refused or is_closed(dest, at) else "docked"
+	if f["state"] == "docked":
+		_record_first_trip(f, faction_id)
 	v["state"] = "settled"
 	v["arrived_port"] = dest
 	v["settle_id"] = sid
@@ -176,8 +181,22 @@ func _settle_arrival(f: Dictionary, at: float, faction_id: String) -> void:
 		ledger.pop_front()
 	inbox.append({"kind": "arrival", "fleet": int(f["id"]), "voyage": int(v["id"]), "port": dest, "to": str(v["to"]),
 		"t": at, "lost": lost, "waiting": f["state"] == "waiting", "combat": str(enc.get("result", "none")),
-		"bounty": int(enc.get("bounty", 0)), "taken": taken, "contract_paid": paid})
+		"bounty": int(enc.get("bounty", 0)), "taken": taken, "contract_paid": paid,
+		"auto_route": bool(v.get("auto_route", false))})
 	Contracts.refresh(self, faction_id)
+
+
+func _record_first_trip(f: Dictionary, faction_id: String) -> void:
+	if first_round_trip or int(f["id"]) != 1 or f["voyage"].is_empty():
+		return
+	var home := str(GameData.faction(faction_id).get("start_port", ""))
+	var voyage: Dictionary = f["voyage"]
+	if home == "" or f["port"] != voyage["to"]:
+		return
+	if voyage["from"] == home and f["port"] != home:
+		first_trip_port = f["port"]
+	elif f["port"] == home and first_trip_port == voyage["from"]:
+		first_round_trip = true
 
 
 ## Contracts delivered by a fleet that just docked: cents added to gold_due.
@@ -299,7 +318,8 @@ func to_dict() -> Dictionary:
 	# Keep the v3 file shape and round-trip the retired timestamp.
 	return {"game_seconds": game_seconds, "clock_unix": _legacy_clock_unix, "market": market.to_dict(), "fleets": fleets.duplicate(true),
 		"closures": closures.duplicate(true), "ledger": ledger.duplicate(), "inbox": inbox.duplicate(true), "next_id": next_id,
-		"gold_due": gold_due, "contracts": contracts.duplicate(true)}
+		"gold_due": gold_due, "contracts": contracts.duplicate(true), "first_round_trip": first_round_trip,
+		"first_trip_port": first_trip_port}
 
 
 static func _num(v: Variant, default: float) -> float:
@@ -310,6 +330,8 @@ static func _num(v: Variant, default: float) -> float:
 func from_dict(d: Variant) -> void:
 	var dd: Dictionary = d if typeof(d) == TYPE_DICTIONARY else {}
 	game_seconds = maxf(0.0, _num(dd.get("game_seconds"), 0.0))
+	first_round_trip = bool(dd.get("first_round_trip", false))
+	first_trip_port = str(dd.get("first_trip_port", ""))
 	_legacy_clock_unix = maxi(0, int(_num(dd.get("clock_unix"), 0.0)))
 	market.from_dict(dd.get("market"))
 	fleets = _arr(dd.get("fleets")).duplicate(true)
@@ -358,6 +380,10 @@ static func validate(d: Variant) -> String:
 		return "bad next_id"   # a fraction would be cut on load and hand out an id already used
 	if typeof(d.get("market")) != TYPE_DICTIONARY:
 		return "bad market"
+	if not d.get("first_round_trip", false) is bool or not d.get("first_trip_port", "") is String:
+		return "bad first trip"
+	if d.get("first_trip_port", "") != "" and GameData.port(d["first_trip_port"]).is_empty():
+		return "bad first trip port"
 	for k in ["fleets", "closures", "ledger", "inbox"]:
 		if typeof(d.get(k)) != TYPE_ARRAY:
 			return "bad " + k
@@ -417,6 +443,8 @@ static func _bad_fleet(f: Variant, next_id_: float) -> String:
 	var ub := Upgrades.bad(f)
 	if ub != "":
 		return ub
+	if f.has("auto_route") and AutoRoutes.invalid_assignment(f["auto_route"]):
+		return "bad automatic route"
 	if GameData.port(str(f.get("port", ""))).is_empty() or not str(f.get("state", "")) in STATES:
 		return "fleet port or state invalid"
 	if typeof(f.get("cargo")) != TYPE_ARRAY or typeof(f.get("voyage")) != TYPE_DICTIONARY:

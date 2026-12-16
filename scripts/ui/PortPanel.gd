@@ -11,6 +11,7 @@ signal closed
 const WIDTH := 820.0
 const MAX_GOODS := 7   # market rows that fit 1080 px with the sell preview (Snap: naha); more needs a scrolling list
 const REASONS := {
+	"route_running": "Stop the automatic route to control this fleet",
 	"not_docked": "The fleet is not in port", "no_free_trade": "Transport contracts only here (coming soon)",
 	"not_traded": "Not traded here", "no_space": "Not enough hold space", "no_gold": "Not enough gold",
 	"no_stock": "Not enough stock", "not_held": "Not in the hold", "save_failed": "Could not save. Check free storage and try again.",
