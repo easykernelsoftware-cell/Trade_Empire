@@ -400,7 +400,7 @@ func _save_to(paths: Array) -> bool:
 	return true
 
 
-## The temporary B-1 market holds stock only in memory.
+## Basic-game saves omit the old market stock field.
 func _saved_world() -> Dictionary:
 	var state := world.to_dict()
 	state.erase("market")

@@ -14,6 +14,8 @@ static func _docked_market(w: World, fleet_id: int, faction_id: String, good_id:
 	var f := w.fleet(fleet_id)
 	if f.is_empty() or str(f["state"]) != "docked":
 		return {"reason": "not_docked"}
+	if Release.BASIC_GAME and not w.port_unlocked(str(f["port"])):
+		return {"reason": "port_locked"}
 	if not Release.BASIC_GAME and not AccessRules.can_trade(faction_id, str(f["port"])):
 		return {"reason": "no_free_trade"}
 	if not w.market.trades(str(f["port"]), good_id):
@@ -28,7 +30,7 @@ static func buy(w: World, fleet_id: int, good_id: String, qty: int, faction_id: 
 	var f: Dictionary = ctx["fleet"]
 	if qty > Voyage.capacity(f["ships"], f.get("upgrades", [])) - w.cargo_units(f):
 		return {"ok": false, "reason": "no_space", "total": 0}
-	var premium := PriceCalc.premium_bp(faction_id, good_id, false)
+	var premium := 0 if w.market.fixed_prices else PriceCalc.premium_bp(faction_id, good_id, false)
 	var q := w.market.quote(ctx["port"], good_id, qty, Market.BUY, w.day(), premium)
 	if not q["ok"]:
 		return q
@@ -71,7 +73,7 @@ static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id:
 	if qty <= 0 or qty > held(f, good_id):
 		return {"ok": false, "reason": "not_held" if qty > 0 else "bad_qty", "total": 0}
 	var port_id: String = ctx["port"]
-	var decay := float(GameData.good(good_id).get("decay", 0.0))
+	var decay := 0.0 if w.market.fixed_prices else float(GameData.good(good_id).get("decay", 0.0))
 	var stock_before := w.market.stock(port_id, good_id)
 	var cargo_before: Array = f["cargo"].duplicate(true)
 	var out := {"ok": true, "reason": "", "total": 0, "cost": 0, "profit": 0, "by_route": {}, "next_sell": 0}
@@ -84,7 +86,8 @@ static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id:
 		var n := mini(left, int(lot["qty"]))
 		var r := w.market.trade(port_id, good_id, n, Market.SELL, w.day(), 0, PriceCalc.freshness(decay, float(lot["sea_days"])))
 		if not r["ok"]:   # e.g. the market fills up part-way: undo every lot already sold, report why
-			w.market.stocks[port_id][good_id] = stock_before
+			if not w.market.fixed_prices:
+				w.market.stocks[port_id][good_id] = stock_before
 			f["cargo"] = cargo_before
 			return {"ok": false, "reason": r["reason"], "total": 0}
 		var lot_cost := int(lot["cost"])
@@ -103,6 +106,7 @@ static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id:
 	if apply:
 		f["cargo"] = f["cargo"].filter(func(l: Dictionary) -> bool: return int(l["qty"]) > 0)
 	else:
-		w.market.stocks[port_id][good_id] = stock_before
+		if not w.market.fixed_prices:
+			w.market.stocks[port_id][good_id] = stock_before
 		f["cargo"] = cargo_before
 	return out

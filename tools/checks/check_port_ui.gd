@@ -11,6 +11,7 @@ func run(tester: Node) -> void:
 	await _check_fits()
 	_check_max_qty()
 	_check_buttons()
+	_check_unlock_button()
 	_check_summary()
 	SaveData.fail_next_saves = 0
 	SaveData.apply_dict({})
@@ -74,6 +75,8 @@ func _check_fits() -> void:
 		if busiest == "" or pd["trades"].size() > GameData.port(busiest)["trades"].size():
 			busiest = str(pd["port_id"])
 	f["port"] = busiest
+	if not SaveData.world.port_unlocked(busiest):
+		SaveData.world.unlocked_ports.append(busiest)
 	SaveData.world.add_fleet(busiest, ["caravel"])   # two fleets (M3): the fleet buttons take their row too
 	var gid := str(GameData.port(busiest)["trades"][0])
 	f["cargo"] = [{"good": gid, "port": "nagasaki", "day": 0, "qty": 5, "cost": 500, "sea_days": 1.0}]
@@ -148,6 +151,32 @@ func _check_buttons() -> void:
 		pp.free()
 	sail = null
 	t.check(int(GameState.main_fleet()["voyage"]["id"]) == vid, "one departure for one press")
+
+
+func _check_unlock_button() -> void:
+	_start("japan")
+	SaveData.gold = World.port_unlock_cost("sakai") - 100
+	var pp := _panel("sakai")
+	var label := pp.tr("Unlock %s") % PortPanel.gold_text_exact(World.port_unlock_cost("sakai"))
+	var unlock := find_button(pp, label)
+	t.check(unlock != null and unlock.disabled, "locked port shows an unaffordable unlock button")
+	SaveData.gold += 100
+	pp._rebuild()
+	unlock = find_button(pp, label)
+	if unlock == null:
+		pp.free()
+		return
+	unlock.pressed.emit()
+	var dialog: ConfirmationDialog
+	for child in pp.get_children():
+		if child is ConfirmationDialog:
+			dialog = child
+	t.check(dialog != null and not SaveData.world.port_unlocked("sakai"), "unlock button opens confirmation without spending")
+	if dialog != null:
+		dialog.confirmed.emit()
+	t.check(SaveData.world.port_unlocked("sakai") and find_button(pp, pp.tr("Set sail")) != null,
+		"confirming unlock replaces the unlock button with departure")
+	pp.free()
 
 
 ## A new game day refreshes the prices on screen in place (rows and preview) without GameState.changed.

@@ -18,6 +18,7 @@ const REASONS := {
 	"not_traded": "Not traded here", "no_space": "Not enough hold space", "no_gold": "Not enough gold",
 	"no_stock": "Not enough stock", "not_held": "Not in the hold", "save_failed": "Could not save. Check free storage and try again.",
 	"denied": "This port refuses your ships", "permit_needed": "Needs a trade licence (coming soon)", "too_deep": "Your ship draws too much water",
+	"port_locked": "Port locked",
 	"sea_locked": "This sea opens later",
 	"inactive": "Closed to shipping", "no_route": "No sea route", "same_port": "Already here", "closed": "Port closed",
 	"bad_qty": "Choose a quantity", "market_full": "The market cannot take more",
@@ -67,7 +68,7 @@ func _process(_delta: float) -> void:
 	var f := GameState.main_fleet()
 	if _eta_label != null and not f.is_empty() and str(f["state"]) == "sailing":
 		_eta_label.text = _eta_text(f)
-	if GameState.world().day() != _shown_day:
+	if not Release.BASIC_GAME and GameState.world().day() != _shown_day:
 		_shown_day = GameState.world().day()
 		_refresh_prices()
 	if _dep_seconds >= 0.0 and int(floor((GameState.world().game_seconds + _dep_seconds) / World.day_seconds())) != _dep_arrive_day:
@@ -156,6 +157,10 @@ func _rebuild() -> void:
 			_build_fleet_buttons(f, sub)
 	_message = _label("", 24)
 	_message.add_theme_color_override("font_color", Color("#B0413E"))
+	if Release.BASIC_GAME and not GameState.world().port_unlocked(port_id):
+		_build_unlock()
+		_vb.add_child(_message)
+		return
 	var state := str(f.get("state", ""))
 	# a port in a closed sea (design.md §7.4): the card opens and says why, with no departure plan
 	var locked := not Release.BASIC_GAME and not AccessRules.sea_open(SaveData.faction, port_id)
@@ -183,6 +188,33 @@ func _rebuild() -> void:
 
 
 ## Market / Shipyard tabs in the title row, when the fleet lies in this port.
+func _build_unlock() -> void:
+	var cost := World.port_unlock_cost(port_id)
+	var price := gold_text_exact(cost)
+	var unlock := _button(tr("Unlock %s") % price, Hud.C_PLUS)
+	unlock.disabled = cost <= 0 or SaveData.gold < cost
+	_vb.add_child(unlock)
+	if cost > SaveData.gold:
+		_vb.add_child(_label(tr("%s short") % gold_text_exact(cost - SaveData.gold), 24))
+	var gen := _gen
+	var id := port_id
+	unlock.pressed.connect(func() -> void:
+		if gen != _gen:
+			return
+		var dialog := ConfirmationDialog.new()
+		dialog.dialog_text = tr("Spend %s to unlock this port?") % price
+		dialog.confirmed.connect(func() -> void:
+			if gen == _gen:
+				var result := GameState.unlock_port(id)
+				if not result["ok"]:
+					_message.text = reason_text(str(result["reason"])))
+		dialog.visibility_changed.connect(func() -> void:
+			if not dialog.visible:
+				dialog.queue_free())
+		add_child(dialog)
+		dialog.popup_centered())
+
+
 func _build_tabs(f: Dictionary, row: HBoxContainer) -> void:
 	if not (str(f["state"]) == "docked" and str(f["port"]) == port_id):
 		return
@@ -313,6 +345,9 @@ func _eta_text(f: Dictionary) -> String:
 
 func _row_text(f: Dictionary, gid: String) -> String:
 	var w := GameState.world()
+	if w.market.fixed_prices:
+		return "%s   %s   %s %d" % [GameData.good_name(gid), gold_text_exact(Market.fixed_price(port_id, gid)),
+			tr("Held"), Trade.held(f, gid)]
 	var buy1 := w.market.quote(port_id, gid, 1, Market.BUY, w.day(), PriceCalc.premium_bp(SaveData.faction, gid, false))
 	var sell1 := w.market.quote(port_id, gid, 1, Market.SELL, w.day(), PriceCalc.MIN_PREMIUM_BP)
 	return "%s   %s %s   %s %s   %s %d   %s %d" % [GameData.good_name(gid), tr("Buy"), gold_text(int(buy1["total"])) if buy1["ok"] else "-",
@@ -427,14 +462,17 @@ func _update_preview() -> void:
 	_shown_total = -1
 	if _slider == null or not _slider.editable:
 		if _preview != null:
-			_preview.text = reason_text("no_stock" if _side == Market.BUY else "not_held")
+			_preview.text = "" if Release.BASIC_GAME and _side == Market.BUY else reason_text("no_stock" if _side == Market.BUY else "not_held")
 		return
 	var r := _quote()
 	if not r["ok"]:
 		_preview.text = reason_text(str(r["reason"]))
 		return
 	_shown_total = int(r["total"])
-	_preview.text = tr("%d units: total %s, average %s, next unit %s") % [int(_slider.value), gold_text_exact(int(r["total"])),
+	if Release.BASIC_GAME:
+		_preview.text = tr("%d units: total %s") % [int(_slider.value), gold_text_exact(int(r["total"]))]
+	else:
+		_preview.text = tr("%d units: total %s, average %s, next unit %s") % [int(_slider.value), gold_text_exact(int(r["total"])),
 		gold_text_exact(int(round(float(r["avg"])))), gold_text_exact(_next_unit(r))]
 	if _side == Market.SELL:
 		_preview.text += "\n" + tr("Profit %s") % gold_text_exact(int(r["profit"]))

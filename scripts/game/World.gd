@@ -12,6 +12,7 @@ extends RefCounted
 ## snapshot settles each voyage of that snapshot's timeline exactly once. Events inside one advance() run in game-time
 ## order; at the same time a closure ending comes before an arrival, and fleets go by id.
 
+const PORT_UNLOCK_COSTS := [200, 400, 800, 1500, 2500]  # G, indexed by size minus one
 const LEDGER_MAX := 512   # ids are monotonic and settled voyages are marked, so old ids can drop out
 const STATES := ["docked", "sailing", "waiting"]
 ## Loading limits (design.md §9.3 final game: 5 fleets of 5 ships). Fixed, not the settings: a save stays loadable
@@ -23,7 +24,7 @@ var game_seconds: float = 0.0
 var first_round_trip := false
 var first_trip_port := ""
 var _legacy_clock_unix := 0   # carried through v3 saves for cloud comparisons
-var market := Market.new()
+var market := Market.new(Release.BASIC_GAME)
 var fleets: Array = []   # {"id", "ships": [ship id], "port", "state": docked|sailing|waiting, "cargo": [lot], "voyage": {}|record}
 var closures: Array = []   # {"port", "start", "end"} in game seconds (M5 events; M2: tests only)
 var ledger: Array = []   # processed settlement ids, oldest first
@@ -43,6 +44,15 @@ func _init() -> void:
 
 static func day_seconds() -> float:
 	return Settings.f("clock", "daySeconds")
+
+
+static func port_unlock_cost(port_id: String) -> int:
+	var size := int(GameData.port(port_id).get("size", 0))
+	return PORT_UNLOCK_COSTS[size - 1] * 100 if size >= 1 and size <= PORT_UNLOCK_COSTS.size() else 0
+
+
+func port_unlocked(port_id: String) -> bool:
+	return port_id in unlocked_ports
 
 
 func day() -> int:
@@ -110,7 +120,8 @@ func advance(seconds: float, faction_id: String = "") -> int:
 		_process_event(ev, faction_id)
 	game_seconds = t_end
 	var n := day() - before
-	StockRecovery.apply(market, n)
+	if not market.fixed_prices:
+		StockRecovery.apply(market, n)
 	return n
 
 
@@ -256,6 +267,9 @@ func plan_departure(fleet_id: int, to_id: String, faction_id: String, gold: int)
 	var nm := GameData.routes.distance_nm(from_id, to_id)
 	if nm <= 0.0:
 		out["reason"] = "no_route"
+		return out
+	if Release.BASIC_GAME and not port_unlocked(to_id):
+		out["reason"] = "port_locked"
 		return out
 	var block := "" if Release.BASIC_GAME else AccessRules.entry_block(faction_id, to_id, f["ships"])
 	if block != "":

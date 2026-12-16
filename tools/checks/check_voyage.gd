@@ -31,6 +31,7 @@ func _check_time_and_cost() -> void:
 	t.check(Voyage.fleet_speed(["sloop", "junk"], 0, "japan", "nagasaki", "hirado") == 5.0 * 1.15, "fleet speed = slowest ship")
 	t.check(Voyage.cost_cents(["sloop"], 2.5) == 3125, "voyage cost: (8 crew x 1.25 G + 2.5 G supplies) x 2.5 days")
 	_start("japan")
+	SaveData.world.unlocked_ports.append("sakai")
 	var plan := SaveData.world.plan_departure(1, "sakai", "japan", SaveData.gold)
 	var nm := GameData.routes.distance_nm("nagasaki", "sakai")
 	t.check(plan["ok"] and is_equal_approx(plan["nm"], nm) and is_equal_approx(plan["seconds"], Voyage.sail_seconds(nm, 6.5))
@@ -64,17 +65,14 @@ func _check_trade() -> void:
 	var s := GameState.sell("copper", 4)
 	t.check(int(s["total"]) > 0 and s["total"] == preview["total"] and int(f["cargo"][0]["qty"]) == 11 and int(s["cost"]) == cost_all * 4 / 15
 		and int(f["cargo"][0]["cost"]) == cost_all - int(s["cost"]), "partial sale: lot cost split by units, no cent lost")
-	t.check(s["profit"] < 0, "selling straight back loses money")
+	t.check(s["profit"] == 0, "selling straight back breaks even")
 	t.check(not GameState.buy("silver", 41)["ok"] and GameState.buy("silver", 41)["reason"] == "no_space", "hold limit")
 	var w := SaveData.world
 	f["cargo"] = [{"good": "silver", "port": "nagasaki", "day": 0, "qty": 5, "cost": 40000, "sea_days": 1.0},
 		{"good": "silver", "port": "nagasaki", "day": 1, "qty": 5, "cost": 40000, "sea_days": 0.0}]
-	w.market.stocks["nagasaki"]["silver"] = Market.MAX_STOCK - 7.0
-	var g1 := SaveData.gold
-	var full := GameState.sell("silver", 10)
-	t.check(not full["ok"] and full["reason"] == "market_full" and Trade.held(f, "silver") == 10 and SaveData.gold == g1
-		and w.market.stock("nagasaki", "silver") == Market.MAX_STOCK - 7.0, "a sale refused on the second lot undoes the first")
-	w.market.reset()
+	var sale := GameState.sell("silver", 10)
+	t.check(sale["ok"] and sale["total"] == 10 * Market.fixed_price("nagasaki", "silver")
+		and Trade.held(f, "silver") == 0 and w.market.stocks.is_empty(), "a sale values both lots at the same price with no stock cap")
 	f["cargo"] = []
 	SaveData.gold = 100
 	t.check(GameState.buy("copper", 5)["reason"] == "no_gold", "cannot buy without the gold")

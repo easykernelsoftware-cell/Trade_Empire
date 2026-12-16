@@ -276,6 +276,20 @@ func tutorial_set(step: int) -> void:
 		save_failed.emit()
 
 
+func unlock_port(port_id: String) -> Dictionary:
+	var cost := World.port_unlock_cost(port_id)
+	if not active() or cost == 0:
+		return {"ok": false, "reason": "inactive"}
+	if world().port_unlocked(port_id):
+		return {"ok": false, "reason": "already_unlocked"}
+	if SaveData.gold < cost:
+		return {"ok": false, "reason": "no_gold"}
+	var saved := SaveData.commit(func() -> void:
+		SaveData.gold -= cost
+		world().unlocked_ports.append(port_id))
+	return _finish({"ok": true, "total": cost}, saved)
+
+
 func depart(to_id: String) -> Dictionary:
 	if AutoRoutes.running(main_fleet()):
 		return {"ok": false, "reason": "route_running"}

@@ -8,6 +8,7 @@ func run(t: Node) -> void:
 	SaveData.start_faction("joseon", "busan")
 	var w := SaveData.world
 	t.check(w.unlocked_ports == ["busan", "izuhara"], "new game records both starting ports")
+	w.unlocked_ports.append("nagasaki")
 	t.check(w.plan_departure(1, "nagasaki", "joseon", 0)["ok"], "basic departure bypasses faction permits and fees")
 	t.check(not GameState.auto_routes_open() and not GameState.accept_contract(1)["ok"]
 		and not GameState.upgrade(0, "hold")["ok"] and not GameState.buy_ship("junk", "busan")["ok"],
