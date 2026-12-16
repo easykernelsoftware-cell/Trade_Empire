@@ -1,5 +1,5 @@
 shader_type spatial;
-// Globe surface (design.md §2.1, art-direction.md §2.1): land SDF coastline, shelf and foam bands, graticule.
+// Globe surface (design.md §2.1, art-direction.md §2.1): land SDF coastline with an outline, shelf band, graticule.
 // No lighting, shadows or post-processing. The texture is equirectangular, sampled from the object-space position,
 // so there is no UV seam and the poles stay clean.
 // Axis convention (shared with GlobeMath.gd): +Y = north pole, lon 0 / lat 0 = +Z, lon +90 = +X.
@@ -14,16 +14,16 @@ uniform float coarse_range = 32.0;     // must match tools/bake_land_sdf.py COAR
 
 uniform vec4 deep_sea : source_color = vec4(0.122, 0.651, 0.800, 1.0);    // #1FA6CC
 uniform vec4 shelf : source_color = vec4(0.384, 0.827, 0.871, 1.0);       // #62D3DE
-uniform vec4 foam : source_color = vec4(0.902, 0.980, 0.965, 1.0);        // #E6FAF6
+uniform vec4 coast_line : source_color = vec4(0.169, 0.616, 0.690, 1.0);  // #2B9DB0
 uniform vec4 land : source_color = vec4(0.984, 0.945, 0.863, 1.0);        // #FBF1DC
 uniform vec4 grid_land : source_color = vec4(0.914, 0.867, 0.776, 1.0);   // #E9DDC6
 uniform vec4 grid_sea : source_color = vec4(0.302, 0.729, 0.847, 1.0);    // #4DBAD8
 
 // Band widths in texture px of a 4K texture (scaled for 2K by tex_width).
-uniform float foam_px = 1.6;
 uniform float shelf_px = 9.0;          // shelf / deep-sea edge: a crisp line, antialiased over ~1 screen px
 uniform float grid_step_deg = 10.0;
 uniform float grid_width_px = 1.2;     // screen px
+uniform float coast_line_px = 2.0;     // screen px: outline drawn on the sea side of the coast, same width at every zoom
 
 varying vec3 obj_pos;
 
@@ -54,15 +54,19 @@ void fragment() {
 	float px_scale = tex_width / 4096.0;   // band widths are authored for 4K
 	float d_fine = (s.r - 0.5) * 2.0 * fine_range / px_scale;      // in 4K px, > 0 = land
 	float d_coarse = (s.g - 0.5) * 2.0 * coarse_range / px_scale;
-	float aa = max(fwidth(d_fine), 0.001);
+	float aa = max(fwidth(d_fine), 0.0001);
+	float aa_c = max(fwidth(d_coarse), 0.0001);
 
-	// Sea: deep -> shelf (crisp edge) -> foam ring right at the coast.
-	float aa_c = max(fwidth(d_coarse), 0.001);
+	// Distance to the coast in screen px (> 0 = land): the fine field where it is not clamped, else the coarse one
+	// (zoomed out, a few screen px span more than the fine range).
+	float fine_ok = fine_range / px_scale * 0.75;
+	float d_scr = abs(d_fine) < fine_ok ? d_fine / aa : d_coarse / aa_c;
+
+	// Sea: deep -> shelf (crisp edge); coast outline on top; land is one flat colour.
 	float shelf_t = 1.0 - smoothstep(shelf_px - aa_c, shelf_px + aa_c, -d_coarse);
 	vec3 sea = mix(deep_sea.rgb, shelf.rgb, shelf_t);
-	float foam_t = 1.0 - smoothstep(foam_px - aa, foam_px + aa, -d_fine);
-	sea = mix(sea, foam.rgb, foam_t);
-	float land_t = smoothstep(-aa, aa, d_fine);
+	float line_t = 1.0 - smoothstep(coast_line_px - 0.5, coast_line_px + 0.5, -d_scr);
+	float land_t = smoothstep(-0.5, 0.5, d_scr);
 
 	// Graticule: constant screen width.
 	vec2 deg = vec2(degrees(lon), degrees(lat)) / grid_step_deg;
@@ -73,7 +77,7 @@ void fragment() {
 	float lat_line = 1.0 - smoothstep(w.y * 0.5, w.y, f.y);
 	float grid = max(lon_line, lat_line) * 0.85;
 
-	vec3 sea_c = mix(sea, grid_sea.rgb, grid * (1.0 - foam_t));
+	vec3 sea_c = mix(mix(sea, grid_sea.rgb, grid), coast_line.rgb, line_t);
 	vec3 land_c = mix(land.rgb, grid_land.rgb, grid);
 	ALBEDO = mix(sea_c, land_c, land_t);
 }
