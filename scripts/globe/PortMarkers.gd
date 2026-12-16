@@ -8,6 +8,7 @@ extends Control
 ## All positions are in the viewport's logical coordinates (the same space as touch events).
 
 signal port_tapped(port_id: String)
+signal projection_changed
 
 const DOT_COLOR := Color("#1F5E63")
 const DOT_RIM := Color.WHITE
@@ -37,6 +38,7 @@ func setup(cam: Camera3D, globe_node: Node3D, ctl: GlobeCamera) -> void:
 		dot_texture = load("res://assets/art/map/port_dot.png")
 	cam_ctl.view_changed.connect(refresh)
 	cam_ctl.double_tapped.connect(func(_p: Vector2) -> void: close_chooser())
+	GameState.changed.connect(refresh)
 	get_viewport().size_changed.connect(refresh)   # a new aspect ratio moves every projected point
 	refresh()
 
@@ -53,10 +55,11 @@ func zoom_level() -> int:
 func refresh() -> void:
 	visible_ports = compute_visible()
 	queue_redraw()
+	projection_changed.emit()
 
 
 ## The visible list for the current view. Level 0 shows only the major ports (size >= 4).
-func compute_visible() -> Array:
+func compute_visible(all_sizes: bool = false) -> Array:
 	var out: Array = []
 	var r_over_d := 1.0 / cam_ctl.d
 	var band := Settings.f("markers", "fadeBand")
@@ -66,7 +69,7 @@ func compute_visible() -> Array:
 	var drawn_rect := screen_rect.grow(DOT_RADIUS[2] + 4.0)
 	for p in GameData.ports:
 		var size := int(p.get("size", 1))
-		if lvl == 0 and size < 4:
+		if not all_sizes and lvl == 0 and size < 4:
 			continue
 		var n: Vector3 = globe.quaternion * GameData.port_vec(str(p["port_id"]))
 		var vis := GlobeMath.visibility(n, c, r_over_d, band)
@@ -77,8 +80,21 @@ func compute_visible() -> Array:
 			continue
 		out.append({"id": str(p["port_id"]), "pos": screen, "alpha": 1.0 if vis >= 1.0 else 0.45,
 			"tappable": vis >= 1.0 and screen_rect.has_point(screen), "size": size,
-			"locked": not Release.BASIC_GAME and SaveData.faction != "" and not AccessRules.sea_open(SaveData.faction, str(p["port_id"]))})
+			"locked": _is_locked(str(p["port_id"]))})
 	return out
+
+
+func _is_locked(id: String) -> bool:
+	if SaveData.faction == "":
+		return false
+	if Release.BASIC_GAME:
+		return not GameState.world().port_unlocked(id)
+	return not AccessRules.sea_open(SaveData.faction, id)
+
+
+static func draw_lock(target: CanvasItem, center: Vector2, size: float, color: Color) -> void:
+	target.draw_arc(center - Vector2(0, size * 0.12), size * 0.27, PI, TAU, 12, color, size * 0.10, true)
+	target.draw_rect(Rect2(center - Vector2(size * 0.38, size * 0.10), Vector2(size * 0.76, size * 0.60)), color)
 
 
 ## Tappable ports within the tap radius of a screen position, nearest first.
@@ -166,18 +182,30 @@ func _draw() -> void:
 		var a: float = v["alpha"]
 		var tint: Color = LOCKED_TINT if v.get("locked", false) else Color.WHITE   # a closed sea (design.md §7.4)
 		var rr := r * (1.25 if v["id"] == highlight_id else 1.0)
-		if dot_texture != null:
+		if Release.BASIC_GAME and SaveData.faction != "":
+			_draw_basic_marker(v, pos, rr, a)
+		elif dot_texture != null:
 			var s := Vector2(rr, rr) * 2.6
 			draw_texture_rect(dot_texture, Rect2(pos - s * 0.5, s), false, Color(tint, a * tint.a))
 		else:
 			draw_circle(pos, rr + 3.0, Color(DOT_RIM * tint, a * tint.a))
 			draw_circle(pos, rr, Color(DOT_COLOR * tint, a * tint.a))
-		if labels_left > 0 and v["tappable"]:
+		if labels_left > 0 and v["tappable"] and (not Release.BASIC_GAME or not v["locked"]):
 			var rect := _name_rect(GameData.port_name(v["id"]), pos, rr)
 			if taken.all(func(o: Rect2) -> bool: return not o.grow(4).intersects(rect)):
 				taken.append(rect)
 				labels_left -= 1
 				_draw_name(GameData.port_name(v["id"]), rect, a * tint.a)
+
+
+func _draw_basic_marker(v: Dictionary, pos: Vector2, r: float, alpha: float) -> void:
+	var row := GameData.port(v["id"])
+	var controller := str(row["controller"]) if row.get("controller") != null else str(row.get("ruler", ""))
+	var faction_color := Color(str(GameData.faction(controller).get("color", "#1F5E63")))
+	draw_circle(pos, r + 2.0, Color(Color.WHITE, alpha))
+	draw_circle(pos, r, Color(Color("#737D7C") if v["locked"] else faction_color, alpha))
+	if v["locked"]:
+		draw_lock(self, pos, r * 1.55, Color(Color.WHITE, alpha))
 
 
 const NAME_FS := 24

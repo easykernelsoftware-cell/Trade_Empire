@@ -34,6 +34,8 @@ const T := {
 	"Transport contracts only here (coming soon)": "이곳은 운송 의뢰만 가능합니다 (곧 열립니다)",
 	"Not traded here": "취급 안 함",
 	"Not enough hold space": "화물칸이 부족합니다",
+	"Lowest price": "최저가",
+	"Highest price": "최고가",
 	"Port size %d": "항구 규모 %d",
 	"Your ship is in %s": "내 배의 위치 · %s",
 	"Buy one": "사기",

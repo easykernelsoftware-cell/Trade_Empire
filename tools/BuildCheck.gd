@@ -13,6 +13,7 @@ const CHECKS := [
 	"res://tools/checks/check_basic_save.gd",
 	"res://tools/checks/check_basic_economy.gd",
 	"res://tools/checks/check_basic_port_panel.gd",
+	"res://tools/checks/check_price_bubbles.gd",
 	"res://tools/checks/check_goods.gd",
 ]
 

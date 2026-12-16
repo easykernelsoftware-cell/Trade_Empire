@@ -8,6 +8,7 @@ var globe: GlobeView
 var camera: Camera3D
 var cam_ctl: GlobeCamera
 var markers: PortMarkers
+var price_bubbles: PortPriceBubbles
 var hud: Hud
 var ui: CanvasLayer
 var faction_panel: FactionPanel
@@ -56,6 +57,13 @@ func _ready() -> void:
 				markers.highlight_id = ""   # the guide ended: nothing to point at
 			markers.queue_redraw())
 		ui.add_child(tutorial_bar)
+	if Release.BASIC_GAME:
+		price_bubbles = PortPriceBubbles.new()
+		price_bubbles.name = "PortPriceBubbles"
+		ui.add_child(price_bubbles)
+		ui.move_child(price_bubbles, hud.get_index())
+		price_bubbles.setup(markers, hud)
+		hud.goods_selected.connect(price_bubbles.set_good)
 	_connect()
 	_restore_view()
 	GameState.tutorial_check.call_deferred()   # a restored save may already be past the shown step
@@ -94,6 +102,12 @@ func _restore_view() -> void:
 
 
 func _on_tap(pos: Vector2) -> void:
+	if price_bubbles != null:
+		var id := price_bubbles.port_at(pos)
+		if id != "":
+			markers.close_chooser()
+			open_port(id)
+			return
 	markers.handle_tap(pos)
 
 
@@ -119,6 +133,8 @@ func choose_faction(id: String) -> void:
 		faction_panel = null
 	hud.update_gold()
 	hud.update_routes()
+	hud.update_goods()
+	markers.refresh()
 	markers.highlight_id = SaveData.start_port
 	if tutorial_bar != null:
 		tutorial_bar.refresh()

@@ -5,7 +5,7 @@ extends PortPanel
 const REPEAT_DELAY := 0.42
 const REPEAT_INTERVAL := 0.14
 const ACTION_SIZE := Vector2(88, 88)
-const GOOD_ART := "res://assets/art/goods/%s.png"
+const GOOD_ART := Hud.GOOD_ART
 
 var _layout_key: Array = []
 var _cards: Dictionary = {}
@@ -223,9 +223,8 @@ func _good_picture(good: String) -> Control:
 	icon.custom_minimum_size = Vector2(96, 96)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var path := GOOD_ART % good
-	if ResourceLoader.exists(path):
-		icon.texture = load(path)
+	icon.texture = Hud.good_art(good)
+	if icon.texture != null:
 		return icon
 	var fallback := _label(GameData.good_name(good), 20)
 	fallback.custom_minimum_size = icon.custom_minimum_size

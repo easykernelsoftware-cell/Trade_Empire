@@ -6,6 +6,8 @@ extends Node
 ## M2: buy=good:qty (buy at the start port), sail=port_id, t=seconds (game time after sailing), port=port_id (open the
 ## port screen), good=good_id (select it there), side=buy/sell, summary=1 (show the saved game notification).
 
+## B-4: unlock=port_id[,port_id...] buys unlocks; goods_page=N selects a 1-based page; price_good=good_id toggles bubbles.
+
 func _ready() -> void:
 	var args := {}
 	for a in OS.get_cmdline_user_args():
@@ -35,6 +37,13 @@ func _ready() -> void:
 		main._open_settings()
 	if args.has("gold"):
 		SaveData.gold = int(args["gold"]) * 100
+	if args.has("unlock"):
+		for id in str(args["unlock"]).split(",", false):
+			GameState.unlock_port(id)
+	if args.has("goods_page"):
+		main.hud.change_goods_page(int(args["goods_page"]) - 1)
+	if args.has("price_good"):
+		main.hud.toggle_good(str(args["price_good"]))
 	if args.has("buyship"):
 		GameState.buy_ship(str(args["buyship"]), str(GameState.main_fleet()["port"]))
 	if args.has("buy"):

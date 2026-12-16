@@ -8,6 +8,7 @@ extends Control
 signal menu_pressed(id: String)
 signal settings_pressed
 signal shop_pressed
+signal goods_selected(good_id: String)
 signal routes_pressed
 signal zoom_in_pressed
 signal zoom_out_pressed
@@ -26,12 +27,20 @@ const C_TEXT := Color("#4A3B2A")
 const MENUS := [["fleet", "Fleet", "icon_ship"], ["cargo", "Cargo", "icon_crate"],
 	["market", "Market", "icon_scales"], ["ledger", "Ledger", "icon_ledger"]]
 const GOODS_SLOTS := 7
+const GOOD_ART := "res://assets/art/goods/%s.png"
 
 var gold_label: Label
 var routes_button: Button
 var menu_buttons: Dictionary = {}
 var selected_menu := ""
-var goods_slots: Array = []
+var goods_slots: Array[Button] = []
+var selected_good := ""
+var goods_page := 0
+var _goods_ids: Array[String] = []
+var _goods_epoch := -1
+var _goods_prev: Button
+var _goods_next: Button
+var _goods_dots: Label
 
 
 static func box(color: Color, radius: int, margin: int = 0, shadow: Color = Color(0, 0, 0, 0), shadow_px: int = 0) -> StyleBoxFlat:
@@ -59,6 +68,11 @@ static func style_button(b: Button, color: Color, font_color: Color, radius: int
 
 static func art(name: String) -> Texture2D:
 	var path := "res://assets/art/ui/%s.png" % name
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+static func good_art(id: String) -> Texture2D:
+	var path := GOOD_ART % id
 	return load(path) if ResourceLoader.exists(path) else null
 
 
@@ -214,23 +228,107 @@ func _build_goods_bar() -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
 	vb.add_child(hb)
-	hb.add_child(_icon_button(72, "icon_arrow_left", "<", 36))
+	_goods_prev = _icon_button(88, "icon_arrow_left", "‹", 46)
+	_goods_prev.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_goods_prev.pressed.connect(change_goods_page.bind(-1))
+	hb.add_child(_goods_prev)
 	for i in GOODS_SLOTS:
 		var slot := Button.new()
-		slot.custom_minimum_size = Vector2(96, 96)
+		slot.custom_minimum_size = Vector2(126, 116)
+		slot.expand_icon = true
+		slot.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		slot.add_theme_constant_override("icon_max_width", 64)
+		slot.add_theme_font_size_override("font_size", 28)
 		style_button(slot, Color.WHITE, C_TEXT, 22)
-		slot.disabled = true   # M2: the docked port's goods / the fleet's cargo
+		slot.pressed.connect(_pick_goods_slot.bind(i))
 		hb.add_child(slot)
 		goods_slots.append(slot)
-	hb.add_child(_icon_button(72, "icon_arrow_right", ">", 36))
-	var dots := Label.new()
-	dots.text = "•  •  •"
-	dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dots.add_theme_font_size_override("font_size", 24)
-	dots.add_theme_color_override("font_color", C_TEAL)
-	vb.add_child(dots)
+	_goods_next = _icon_button(88, "icon_arrow_right", "›", 46)
+	_goods_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_goods_next.pressed.connect(change_goods_page.bind(1))
+	hb.add_child(_goods_next)
+	_goods_dots = Label.new()
+	_goods_dots.text = "●"
+	_goods_dots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_goods_dots.add_theme_font_size_override("font_size", 22)
+	_goods_dots.add_theme_color_override("font_color", C_TEAL)
+	vb.add_child(_goods_dots)
 	var sz := bar.get_combined_minimum_size()
 	place(bar, Vector2(0.5, 1.0), Vector2(-sz.x * 0.5, -sz.y - 16))
+
+	GameState.changed.connect(update_goods)
+	update_goods()
+
+
+func update_goods() -> void:
+	var ids := {}
+	for port in GameState.world().unlocked_ports:
+		for good in GameData.port(port).get("trades", []):
+			ids[good] = true
+	var all_goods: Array[String] = []
+	for good in GameData.goods:
+		var id: String = good["id"]
+		if ids.has(id):
+			all_goods.append(id)
+	if _goods_epoch != SaveData.world_epoch:
+		_goods_epoch = SaveData.world_epoch
+		goods_page = 0
+		if selected_good != "":
+			selected_good = ""
+			goods_selected.emit("")
+	elif selected_good != "" and selected_good not in all_goods:
+		selected_good = ""
+		goods_selected.emit("")
+	if _goods_ids != all_goods:
+		_goods_ids = all_goods
+		goods_page = mini(goods_page, _page_count() - 1)
+	_render_goods_page()
+
+
+func _page_count() -> int:
+	return maxi(1, ceili(float(_goods_ids.size()) / GOODS_SLOTS))
+
+
+func change_goods_page(step: int) -> void:
+	goods_page = clampi(goods_page + step, 0, _page_count() - 1)
+	_render_goods_page()
+
+
+## Also used by Snap to drive the same selection as a slot press.
+func toggle_good(id: String) -> void:
+	if id not in _goods_ids:
+		return
+	selected_good = "" if selected_good == id else id
+	_render_goods_page()
+	goods_selected.emit(selected_good)
+
+
+func _pick_goods_slot(slot: int) -> void:
+	var index := goods_page * GOODS_SLOTS + slot
+	if index < _goods_ids.size():
+		toggle_good(_goods_ids[index])
+
+
+func _render_goods_page() -> void:
+	for i in goods_slots.size():
+		var index := goods_page * GOODS_SLOTS + i
+		var id := _goods_ids[index] if index < _goods_ids.size() else ""
+		var button := goods_slots[i]
+		button.disabled = id == ""
+		button.modulate.a = 0.0 if id == "" else 1.0
+		button.text = GameData.good_name(id)
+		button.tooltip_text = button.text
+		button.icon = good_art(id) if id != "" else null
+		style_button(button, C_SELECTED if id == selected_good else Color.WHITE, C_TEXT, 22)
+	_goods_prev.disabled = goods_page == 0
+	_goods_next.disabled = goods_page == _page_count() - 1
+	var dots := PackedStringArray()
+	for page in _page_count():
+		dots.append("●" if page == goods_page else "○")
+	_goods_dots.text = "  ".join(dots)
+	get_node("GoodsBar").visible = not _goods_ids.is_empty()
 
 
 func update_gold() -> void:
