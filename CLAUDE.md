@@ -16,6 +16,7 @@ python -I tools/clean_alpha.py <원본.png> <게임용.png> --size 256          
 ```
 
 - `.bat`은 PowerShell에서 실행한다: `cmd /c "\"D:\MyProject\Trade Empire\build_apk.bat\" nopause"`. Git Bash에서는 실패한다.
+- `play.bat` = PC에서 바로 플레이(창 1600×900, `full` 전체 화면, `editor` 에디터). 실제 저장 파일을 쓴다.
 - `Build.bat` = 임포트 + BuildCheck. `build_apk.bat` = 프리셋 "Android APK"로 디버그 APK → `dist/TradeEmpire.apk` (수 분, 백그라운드로).
 - 스토어용은 프리셋 "Android"(AAB). 두 프리셋은 내보내기 형식·경로만 달라야 하고 BuildCheck가 검사한다.
 
