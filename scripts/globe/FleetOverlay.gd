@@ -52,6 +52,11 @@ func _create_ship_sprite() -> Sprite2D:
 
 
 var _drawn_key := ""
+const POPUP_SECONDS := 1.2
+const POPUP_GAP := 0.3
+const POPUP_SLOT := 150.0
+var _popups: Array = []   # load / unload popups over ships (§0.1.8): {fleet, good, qty, start (real seconds), slot}
+var _popup_world: World   # popups belong to this world; a replaced world drops them
 
 
 ## Redraw while a fleet sails (it moves) and once whenever a fleet's state, port or voyage or the selection changes.
@@ -62,9 +67,35 @@ func _process(_delta: float) -> void:
 		var wait := _route_wait(f)
 		key += "|%s:%s:%s:%s:%s" % [f["id"], f["state"], f["port"], f.get("voyage", {}).get("id", ""), wait]
 		moving = moving or str(f["state"]) == "sailing"
+	if _take_cargo_events():
+		moving = true
 	if key != _drawn_key or moving:
 		_drawn_key = key
 		queue_redraw()
+
+
+## Moves World.cargo_events into staggered popups; true while any popup is still showing.
+func _take_cargo_events() -> bool:
+	var w := GameState.world()
+	var now := Time.get_ticks_msec() / 1000.0
+	if w != _popup_world:
+		_popup_world = w
+		_popups.clear()
+	if not w.cargo_events.is_empty():
+		var start := now
+		for popup in _popups:
+			start = maxf(start, float(popup["start"]) + POPUP_GAP)
+		for event in w.cargo_events:
+			var fleet := int(event["fleet"])
+			var slot := 0   # side by side while an earlier popup of the same ship is still up
+			for popup in _popups:
+				if int(popup["fleet"]) == fleet and float(popup["start"]) + POPUP_SECONDS > start:
+					slot = maxi(slot, int(popup["slot"]) + 1)
+			_popups.append({"fleet": fleet, "good": str(event["good"]), "qty": int(event["qty"]), "start": start, "slot": slot})
+			start += POPUP_GAP
+		w.cargo_events.clear()
+	_popups = _popups.filter(func(popup: Dictionary) -> bool: return now - float(popup["start"]) <= POPUP_SECONDS)
+	return not _popups.is_empty()
 
 
 ## Fleet position along the original voyage geometry.
@@ -195,6 +226,33 @@ func _draw() -> void:
 			_draw_fleet(f, OTHER)
 	if not main.is_empty():
 		_draw_fleet(main, SHIP)   # on top
+	_draw_popups()
+
+
+func _draw_popups() -> void:
+	var w := GameState.world()
+	var now := Time.get_ticks_msec() / 1000.0
+	var font := ThemeDB.fallback_font
+	for popup in _popups:
+		var age := now - float(popup["start"])
+		var f := w.fleet(int(popup["fleet"]))
+		if age < 0.0 or age > POPUP_SECONDS or f.is_empty():
+			continue
+		var pos: Variant = _project(map_position(f, w.game_seconds))
+		if pos == null or not get_viewport_rect().has_point(pos):
+			continue   # the ship itself is off screen
+		var alpha := 1.0 - clampf((age - 0.8) / 0.4, 0.0, 1.0)
+		var at: Vector2 = pos + Vector2(-44.0 + POPUP_SLOT * int(popup["slot"]), -96.0 - 48.0 * age / POPUP_SECONDS)
+		var art := Hud.good_art(str(popup["good"]))
+		if art != null:
+			draw_texture_rect(art, Rect2(at, Vector2(52, 52)), false, Color(1, 1, 1, alpha))
+		var qty := int(popup["qty"])
+		var text := ("+%d" if qty > 0 else "−%d") % absi(qty)
+		var color := Color("#4CC35A") if qty > 0 else Color("#E8605A")
+		color.a = alpha
+		var outline := Color(Hud.C_TEXT, alpha)
+		draw_string_outline(font, at + Vector2(58, 40), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 6, outline)
+		draw_string(font, at + Vector2(58, 40), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, color)
 
 
 func _draw_fleet(f: Dictionary, color: Color) -> void:
