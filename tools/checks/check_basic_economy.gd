@@ -37,8 +37,10 @@ func _check_trade_limits(t: Node) -> void:
 	var gold := SaveData.gold
 	var bought := GameState.buy("silver", 40)
 	var sold := GameState.sell("silver", 40)
-	t.check(bought["ok"] and sold["ok"] and SaveData.gold == gold and sold["profit"] == 0,
-		"buy and immediate sale of a full hold break even")
+	t.check(bought["ok"] and not sold["ok"] and sold["reason"] == "not_bought" and SaveData.gold == gold - 40 * price,
+		"a port does not buy back the goods it sells (v0.19)")
+	t.check(GameState.buy("raw_silk", 1)["reason"] == "not_for_sale", "a port does not sell the goods it buys")
+	GameState.main_fleet()["cargo"] = []
 
 
 func _check_unlock(t: Node) -> void:

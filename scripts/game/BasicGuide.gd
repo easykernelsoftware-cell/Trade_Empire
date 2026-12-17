@@ -19,10 +19,9 @@ static func valid(data: Variant) -> bool:
 	var leg: Variant = data.get("last_leg")
 	if not leg is Dictionary:
 		return false
+	# A leg that no longer pays (v0.19 port split) is only a stale hint: prefill() skips it, the save stays valid.
 	return leg.is_empty() or (leg.get("a") is String and leg.get("b") is String
-		and leg.get("outbound") is String and leg.get("inbound") == ""
-		and not GameData.market(leg["a"], leg["outbound"]).is_empty()
-		and TradeLoop.good_error(leg["a"], leg["b"], leg["outbound"]) == "")
+		and leg.get("outbound") is String and leg.get("inbound") == "")
 
 
 static func step() -> int:
@@ -71,7 +70,8 @@ static func record_sale(port: String, good: String, sale: Dictionary) -> void:
 
 static func prefill() -> Dictionary:
 	var last: Dictionary = SaveData.basic_guide.get("last_leg", {})
-	if not last.is_empty() and TradeLoop.draft_valid(TradeLoop.normalize(last), GameState.world().unlocked_ports):
+	if not last.is_empty() and TradeLoop.good_error(last["a"], last["b"], last["outbound"]) == "" \
+			and TradeLoop.draft_valid(TradeLoop.normalize(last), GameState.world().unlocked_ports):
 		return last.duplicate()
 	var home := SaveData.start_port
 	var away := partner()
@@ -109,6 +109,6 @@ static func target_good(port: String) -> String:
 	if step() == SELL and port == target_port():
 		for lot in GameState.main_fleet().get("cargo", []):
 			var id: String = lot["good"]
-			if not GameData.market(port, id).is_empty() and int(lot["qty"]) * Market.fixed_price(port, id) > int(lot["cost"]):
+			if GameData.port_buys(port, id) and int(lot["qty"]) * Market.fixed_price(port, id) > int(lot["cost"]):
 				return id
 	return ""

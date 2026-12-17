@@ -14,6 +14,7 @@ func run(t: Node) -> void:
 	_check_partial_sale(t)
 	_check_target(t)
 	_check_legacy(t)
+	_check_v018_directions(t)
 	_check_review_fixes(t)
 	SaveData.apply_dict({})
 
@@ -123,6 +124,37 @@ func _check_legacy(t: Node) -> void:
 	_arrive()
 	_arrive()
 	t.check(TradeLoop.run_state(GameState.main_fleet())["laps"] == 3, "the upgraded run keeps counting laps")
+
+
+## v0.18 let any trading port buy and sell a good; v0.19 splits them. An old route is trimmed, never a rejected save.
+func _check_v018_directions(t: Node) -> void:
+	_fresh()
+	# Hirado sells raw silk (kept); it now buys silver only, so a silver buy there is cleared and its raw-silk sale dropped.
+	var old := {"stops": [
+		{"port": "nagasaki", "buy": "", "buy_qty": 0, "sell": ["raw_silk"]},
+		{"port": "hirado", "buy": "silver", "buy_qty": 0, "sell": ["raw_silk"]},
+	]}
+	t.check(not GameData.port_sells("hirado", "silver") and not GameData.port_buys("hirado", "raw_silk"),
+		"fixture: hirado buys silver and sells raw silk")
+	var f := GameState.main_fleet()
+	f["trade_loop"] = {"spec": old.duplicate(true), "run": TradeLoop.new_run("nagasaki")}
+	var data: Dictionary = JSON.parse_string(JSON.stringify(SaveData.to_dict()))
+	t.check(SaveData.is_valid_save(data), "a running v0.18 loop with a now one-way good still loads")
+	SaveData.apply_dict(data)
+	var record: Dictionary = GameState.main_fleet()["trade_loop"]
+	t.check(record["spec"]["stops"][1]["buy"] == "" and record["spec"]["stops"][1]["sell"].is_empty()
+		and record["run"]["finishing"], "its invalid trades are dropped and the run winds down")
+	f = GameState.main_fleet()
+	f["trade_loop"] = {"spec": old.duplicate(true), "run": {}}
+	data = JSON.parse_string(JSON.stringify(SaveData.to_dict()))
+	t.check(SaveData.is_valid_save(data), "a saved v0.18 draft with a now one-way good still loads")
+	SaveData.basic_guide = {"step": BasicGuide.AUTO, "tip_seen": true,
+		"last_leg": {"a": "hirado", "b": "nagasaki", "outbound": "silver", "inbound": ""}}
+	data = JSON.parse_string(JSON.stringify(SaveData.to_dict()))
+	t.check(SaveData.is_valid_save(data), "a stale guide leg does not reject the save")
+	SaveData.apply_dict(data)
+	t.check(BasicGuide.prefill().get("outbound") != "silver" or BasicGuide.prefill().get("a") != "hirado",
+		"a stale guide leg is not prefilled")
 
 
 func _check_review_fixes(t: Node) -> void:

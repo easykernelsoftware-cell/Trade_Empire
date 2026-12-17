@@ -32,17 +32,24 @@ func _market(t: Node, p: BasicPortPanel) -> void:
 	var f := GameState.main_fleet()
 	var good := "silver"
 	var card: Dictionary = p._cards[good]
-	var buy: Button = card["buy"]
-	var sell: Button = card["sell"]
+	var buy: Button = card["act"]
+	var silk: Dictionary = p._cards["raw_silk"]
+	var sell: Button = silk["act"]
 	var initial := SaveData.gold
 	var price := Market.fixed_price("nagasaki", good)
-	t.check(p._cards.size() == GameData.port("nagasaki")["trades"].size()
+	var sold_here: Array = GameData.port_goods("nagasaki", true)
+	t.check(p._cards.size() == GameData.port("nagasaki")["trades"].size() and card["side"] == Market.BUY
+		and silk["side"] == Market.SELL and sold_here.has(good) and not sold_here.has("raw_silk")
 		and sell.disabled and buy.custom_minimum_size == Vector2(88, 88),
-		"docked port shows one card per good with accessible controls")
+		"docked port shows goods it sells (buy) and goods it buys (sell) with accessible controls")
+	var full := SellLimit.max_units("nagasaki", good)
+	t.check(card["room"].text == p.tr("Can buy %d/%d") % [full, full] and is_equal_approx(card["bar"].value, full),
+		"a sold good shows its purchase room gauge")
 	buy.pressed.emit()
 	t.check(SaveData.gold == initial - price and Trade.held(f, good) == 1
-		and card["held"].text == p.tr("Held %d") % 1 and p._cards[good]["buy"] == buy,
-		"Buy saves one unit and refreshes the existing card")
+		and card["hint"].text.begins_with(p.tr("Held %d") % 1) and p._cards[good]["act"] == buy
+		and card["room"].text == p.tr("Can buy %d/%d") % [full - 1, full],
+		"Buy saves one unit and refreshes the existing card and gauge")
 	buy.toggle_mode = true
 	buy.set_pressed_no_signal(true)
 	buy.button_down.emit()
@@ -53,15 +60,23 @@ func _market(t: Node, p: BasicPortPanel) -> void:
 	buy.pressed.emit()  # release after auto-repeat adds no extra unit
 	await p.get_tree().create_timer(BasicPortPanel.REPEAT_INTERVAL + 0.04).timeout
 	t.check(held >= 2 and Trade.held(f, good) == held, "holding buys more than once and releasing stops")
+	var most := p._max_trade(f, good, Market.BUY)
+	t.check(card["max"].text == p.tr("Max %d") % most, "the Max button shows the quantity it trades")
+	card["max"].pressed.emit()
+	t.check(Trade.held(f, good) == held + most, "Buy Max buys what hold, gold and room allow")
+	f["cargo"].append({"good": "raw_silk", "port": "hirado", "day": 0, "qty": 3, "cost": 27000, "sea_days": 0.0})
+	p._refresh_cards()
 	sell.button_down.emit()
 	sell.button_up.emit()
 	sell.pressed.emit()
-	t.check(Trade.held(f, good) == held - 1 and p._profit.text == "0G", "Sell saves one unit and displays realized profit")
-	card["buy_max"].pressed.emit()
-	t.check(Trade.held(f, good) == mini(40, initial / price), "Buy Max fills the affordable hold")
-	card["sell_max"].pressed.emit()
-	t.check(Trade.held(f, good) == 0 and SaveData.gold == initial and sell.disabled,
-		"Sell Max clears held units and restores the original gold at the same port")
+	var unit := Market.fixed_price("nagasaki", "raw_silk")
+	t.check(Trade.held(f, "raw_silk") == 2 and p._profit.text == TradePanel.signed_gold(unit - 9000),
+		"Sell saves one unit of a bought good and displays realized profit")
+	silk["max"].pressed.emit()
+	t.check(Trade.held(f, "raw_silk") == 0 and sell.disabled, "Sell Max clears what the port takes")
+	f["cargo"] = []
+	initial = SaveData.gold
+	p._refresh_cards()
 	SaveData.fail_next_saves = 1
 	buy.button_down.emit()
 	buy.button_up.emit()
@@ -99,7 +114,9 @@ func _departure(t: Node, p: BasicPortPanel) -> void:
 	for node in p.find_children("*", "Button", true, false):
 		if node.text == caption:
 			sail = node
-	t.check(sail != null and p._cards.is_empty(), "remote port offers the timed departure without trade actions")
+	var actions := p._cards.values().filter(func(c: Dictionary) -> bool: return c.has("act"))
+	t.check(sail != null and not p._cards.is_empty() and actions.is_empty(),
+		"remote port shows its goods and gauges with the timed departure but no trade actions")
 	if sail != null:
 		sail.pressed.emit()
 	t.check(GameState.main_fleet().get("state") == "sailing" and p._eta_label != null,

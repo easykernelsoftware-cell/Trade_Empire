@@ -157,8 +157,8 @@ func _check_retained_cargo(t: Node) -> void:
 	SaveData.world.unlocked_ports.append("kagoshima")
 	var spec := {"a": "nagasaki", "b": "busan", "outbound": "silver", "inbound": ""}
 	var f := GameState.main_fleet()
-	f["port"] = "kagoshima"  # The baked route reaches Nagasaki before the rice market in Busan.
-	f["cargo"] = [_lot("rice", 4, 1200), _lot("tea", 3, 3000)]
+	f["port"] = "kagoshima"  # The baked route reaches Nagasaki before the copper market in Busan.
+	f["cargo"] = [_lot("copper", 4, 1200), _lot("tea", 3, 3000)]
 	var plan := TradeLoop.forecast(f, spec, SaveData.gold)
 	SaveData.fail_next_saves = 1
 	var failed := GameState.start_trade(spec)
@@ -167,11 +167,11 @@ func _check_retained_cargo(t: Node) -> void:
 		"an unsuccessful start does not discard the manual cargo")
 	t.check(plan["discarded"] == 3 and GameState.start_trade(spec)["ok"] and f["voyage"]["to"] == plan["start"],
 		"starting elsewhere repositions to the nearer route port and forecasts discarded goods")
-	t.check(Trade.held(f, "rice") == 4 and Trade.held(f, "tea") == 0,
+	t.check(Trade.held(f, "copper") == 4 and Trade.held(f, "tea") == 0,
 		"sellable manual cargo is retained and only unsellable cargo is discarded")
 	GameState.set_trade_finishing(true)
 	_arrive()
-	t.check(TradeLoop.running(f) and f["voyage"]["to"] == "busan" and Trade.held(f, "rice") == 4,
+	t.check(TradeLoop.running(f) and f["voyage"]["to"] == "busan" and Trade.held(f, "copper") == 4,
 		"finishing repositions unsold existing cargo to its selling port without buying more")
 	_arrive()
 	t.check(not TradeLoop.running(f) and f["cargo"].is_empty() and f["port"] == "busan",
@@ -183,14 +183,14 @@ func _check_existing_cargo_profit(t: Node) -> void:
 	GameState.unlock_port("busan")
 	var spec := {"a": "nagasaki", "b": "busan", "outbound": "silver", "inbound": ""}
 	var f := GameState.main_fleet()
-	f["cargo"] = [_lot("rice", 4, 12000), _lot("tea", 3, 3000)]
+	f["cargo"] = [_lot("copper", 4, 12000), _lot("tea", 3, 3000)]
 	var plan := TradeLoop.forecast(f, spec, SaveData.gold)
 	GameState.start_trade(spec)
 	_arrive()
 	_arrive()
 	var run := TradeLoop.run_state(GameState.main_fleet())
 	t.check(run["laps"] == 1 and run["profit"] == plan["profit"]
-		and plan["cargo_profit"] == 4 * Market.fixed_price("busan", "rice") - 12000,
+		and plan["cargo_profit"] == 4 * Market.fixed_price("busan", "copper") - 12000,
 		"first-lap forecast includes retained cargo sale at its original cost and omits discarded cargo")
 
 

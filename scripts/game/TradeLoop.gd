@@ -43,6 +43,7 @@ static func normalize(spec: Variant) -> Variant:
 			for stop in out["stops"]:
 				if stop is Dictionary and AutoRoutes._integer(stop.get("buy_qty"), 0, MAX_TARGET):
 					stop["buy_qty"] = int(stop["buy_qty"])
+				_fit_directions(stop)
 		return out
 	for key in ["a", "b", "outbound", "inbound"]:
 		if not spec.get(key) is String:
@@ -52,14 +53,29 @@ static func normalize(spec: Variant) -> Variant:
 		var port: String = spec[side[0]]
 		if port == "":
 			continue
-		var buy: String = spec[side[1]] if _traded(port, spec[side[1]]) else ""
-		var sell: Array = [spec[side[2]]] if _traded(port, spec[side[2]]) and spec[side[2]] != buy else []
+		var buy: String = spec[side[1]] if spec[side[1]] != "" and GameData.port_sells(port, spec[side[1]]) else ""
+		var sell: Array = [spec[side[2]]] if spec[side[2]] != "" and GameData.port_buys(port, spec[side[2]]) else []
 		stops.append(make_stop(port, buy, 0, sell))
 	return {"stops": stops}
 
 
-static func _traded(port: String, good: String) -> bool:
-	return good != "" and not GameData.market(port, good).is_empty()
+## v0.18 saves could buy and sell a good at any port that traded it (v0.19 splits them, §0.1.1): a buy the port
+## no longer sells is cleared and a sale it no longer buys is dropped, so an old route never rejects the whole save.
+static func _fit_directions(stop: Variant) -> void:
+	if not stop is Dictionary or not stop.get("port") is String or not stop.get("buy") is String \
+			or not stop.get("sell") is Array:
+		return
+	var port: String = stop["port"]
+	if GameData.port(port).is_empty():
+		return
+	if stop["buy"] != "" and not GameData.port_sells(port, stop["buy"]):
+		stop["buy"] = ""
+	stop["sell"] = stop["sell"].filter(func(good: Variant) -> bool:
+		return not good is String or GameData.port_buys(port, good))
+
+
+## Errors a v0.18 route can pick up from _fit_directions; its run then winds down instead of being rejected.
+const LEGACY_ERRORS := ["trade_pick_good", "trade_no_seller"]
 
 
 static func normalize_record(record: Variant) -> Variant:
@@ -73,7 +89,19 @@ static func normalize_record(record: Variant) -> Variant:
 		for key in ["profit", "laps"]:
 			if AutoRoutes._integer(run.get(key), -(1 << 52), 1 << 52):
 				run[key] = int(run[key])
+		if not run.is_empty() and _shaped(out["spec"]) and spec_error(out["spec"]) in LEGACY_ERRORS:
+			run["finishing"] = true
 	return out
+
+
+static func _shaped(spec: Variant) -> bool:
+	if not spec is Dictionary or not spec.get("stops") is Array:
+		return false
+	for stop in spec["stops"]:
+		if not stop is Dictionary or not stop.get("port") is String or not stop.get("buy") is String \
+				or not stop.get("sell") is Array:
+			return false
+	return true
 
 
 static func ports(spec: Dictionary) -> Array:
@@ -96,11 +124,11 @@ static func draft_valid(spec: Variant, unlocked: Array) -> bool:
 		if port not in unlocked or seen.has(port):
 			return false
 		seen[port] = true
-		if stop["buy"] != "" and GameData.market(port, stop["buy"]).is_empty():
+		if stop["buy"] != "" and not GameData.port_sells(port, stop["buy"]):
 			return false
 		var sold := {}
 		for good in stop["sell"]:
-			if not good is String or good == stop["buy"] or sold.has(good) or GameData.market(port, good).is_empty():
+			if not good is String or good == stop["buy"] or sold.has(good) or not GameData.port_buys(port, good):
 				return false
 			sold[good] = true
 	return true
@@ -115,7 +143,8 @@ static func invalid_assignment(record: Variant, unlocked: Array) -> bool:
 		return false
 	var spec: Dictionary = record["spec"]
 	var stops := ports(spec)
-	return spec_error(spec) != "" or run.get("home") not in stops or run.get("from") not in [""] + stops \
+	var error := spec_error(spec)
+	return (error != "" and not (error in LEGACY_ERRORS and run.get("finishing") == true)) or run.get("home") not in stops or run.get("from") not in [""] + stops \
 		or not run.get("finishing") is bool or not run.get("waiting_gold") is bool \
 		or not AutoRoutes._integer(run.get("profit"), -(1 << 52), 1 << 52) \
 		or not AutoRoutes._integer(run.get("laps"), 0, 1 << 40)
@@ -161,9 +190,9 @@ static func _bought_anywhere(spec: Dictionary, good: String) -> bool:
 	return false
 
 
-## Fixed-price sale is no dearer than the purchase (shown as "loss", not blocked).
+## "" when `from_port` sells the good and `to_port` buys it dearer.
 static func good_error(from_port: String, to_port: String, good: String) -> String:
-	if GameData.market(to_port, good).is_empty():
+	if not GameData.port_sells(from_port, good) or not GameData.port_buys(to_port, good):
 		return "trade_no_market"
 	if Market.fixed_price(to_port, good) <= Market.fixed_price(from_port, good):
 		return "trade_no_profit"
@@ -177,7 +206,7 @@ static func sale_goods(spec: Dictionary, index: int, cargo: Array) -> Array:
 	for lot in cargo:
 		var good: String = lot["good"]
 		if good not in goods and not lot.has("contract") and not _bought_anywhere(spec, good) \
-				and not GameData.market(stop["port"], good).is_empty():
+				and GameData.port_buys(stop["port"], good):
 			goods.append(good)
 	return goods
 
@@ -239,7 +268,8 @@ static func _purchase(w: World, fleet: Dictionary, stop: Dictionary, gold: int) 
 	var free := maxi(0, _capacity(fleet) - w.cargo_units(fleet))
 	var want := free if int(stop["buy_qty"]) == 0 else mini(int(stop["buy_qty"]), free)
 	var price := Market.fixed_price(stop["port"], good)
-	return {"want": want, "qty": mini(want, gold / price) if price > 0 else 0}
+	var qty := mini(mini(want, SellLimit.room(w, stop["port"], good)), gold / price) if price > 0 else 0
+	return {"want": want, "qty": qty}
 
 
 # ---- running ----

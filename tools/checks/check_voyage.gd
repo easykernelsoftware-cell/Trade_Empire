@@ -60,23 +60,28 @@ func _check_trade() -> void:
 	GameState.buy("copper", 5)
 	t.check(f["cargo"].size() == 1 and int(f["cargo"][0]["qty"]) == 15, "same port, same day: one lot")
 	var cost_all := int(f["cargo"][0]["cost"])
+	t.check(GameState.sell("copper", 4)["reason"] == "not_bought", "a port does not buy back what it sells (v0.19)")
+	SaveData.world.unlocked_ports.append("sakai")
+	f["port"] = "sakai"   # Sakai buys copper
 	var preview := Trade.sell(SaveData.world, 1, "copper", 4, "japan", false)
 	t.check(int(f["cargo"][0]["qty"]) == 15 and preview["ok"], "sale preview changes nothing")
 	var s := GameState.sell("copper", 4)
 	t.check(int(s["total"]) > 0 and s["total"] == preview["total"] and int(f["cargo"][0]["qty"]) == 11 and int(s["cost"]) == cost_all * 4 / 15
 		and int(f["cargo"][0]["cost"]) == cost_all - int(s["cost"]), "partial sale: lot cost split by units, no cent lost")
-	t.check(s["profit"] == 0, "selling straight back breaks even")
+	f["port"] = "nagasaki"
 	t.check(not GameState.buy("silver", 41)["ok"] and GameState.buy("silver", 41)["reason"] == "no_space", "hold limit")
 	var w := SaveData.world
 	f["cargo"] = [{"good": "silver", "port": "nagasaki", "day": 0, "qty": 5, "cost": 40000, "sea_days": 1.0},
 		{"good": "silver", "port": "nagasaki", "day": 1, "qty": 5, "cost": 40000, "sea_days": 0.0}]
+	f["port"] = "hirado"   # Hirado buys silver
 	var sale := GameState.sell("silver", 10)
-	t.check(sale["ok"] and sale["total"] == 10 * Market.fixed_price("nagasaki", "silver")
+	f["port"] = "nagasaki"
+	t.check(sale["ok"] and sale["total"] == 10 * Market.fixed_price("hirado", "silver")
 		and Trade.held(f, "silver") == 0 and w.market.stocks.is_empty(), "a sale values both lots at the same price with no stock cap")
 	f["cargo"] = []
 	SaveData.gold = 100
 	t.check(GameState.buy("copper", 5)["reason"] == "no_gold", "cannot buy without the gold")
-	t.check(GameState.sell("lacquerware", 1)["reason"] == "not_held", "cannot sell what is not held")
+	t.check(GameState.sell("raw_silk", 1)["reason"] == "not_held", "cannot sell what is not held")
 
 
 func _check_exactly_once() -> void:

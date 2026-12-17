@@ -2,6 +2,13 @@ extends RefCounted
 ## B-6: follows the saved milestones through the real scene and game actions.
 
 func run(t: Node) -> void:
+	for faction in GameData.factions:
+		var home: String = faction.get("start_port", "")
+		var route: Array = faction.get("first_route", [])
+		if home != "" and route.size() == 2:
+			var away: String = route[1] if route[0] == home else route[0]
+			t.check(BasicGuide.best_good(home, away) != "",
+				"%s: the first leg from the start port has a profitable good to buy" % faction["id"])
 	SaveData.apply_dict({})
 	var m: Node = load("res://scenes/Main.tscn").instantiate()
 	t.add_child(m)
@@ -145,8 +152,9 @@ func _check_fleet_purchase(t: Node) -> void:
 
 func _check_parallel_routes(t: Node, info: FleetInfoPanel) -> void:
 	SaveData.gold = 10000000
-	var routes := {1: "busan", 2: "hirado", 3: "izuhara", 4: "hakata", 5: "kagoshima"}
-	for id in [1, 3, 4, 5]:
+	var routes := {1: "busan", 2: "hirado", 3: "sakai", 4: "busan", 5: "kagoshima"}   # ports that buy the cargo (v0.19)
+	var cargo := {1: "silver", 3: "copper", 4: "copper", 5: "silver"}
+	for id in [1, 3, 5]:
 		GameState.unlock_port(routes[id])
 	for expected in range(3, World.MAX_FLEETS + 1):
 		var purchase := GameState.buy_ship("sloop", "nagasaki")
@@ -156,7 +164,7 @@ func _check_parallel_routes(t: Node, info: FleetInfoPanel) -> void:
 		"the fleet panel lists every ship and the shipyard enforces the save limit")
 	for id in [1, 3, 4, 5]:
 		GameState.select_fleet(id)
-		var spec := {"a": "nagasaki", "b": routes[id], "outbound": "silver", "inbound": ""}
+		var spec := {"a": "nagasaki", "b": routes[id], "outbound": cargo[id], "inbound": ""}
 		t.check(GameState.start_trade(spec)["ok"], "ship %d starts its own trade route" % id)
 	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(SaveData.to_dict()))
 	var valid := SaveData.is_valid_save(snapshot)

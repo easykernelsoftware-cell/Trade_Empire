@@ -364,9 +364,7 @@ func _buy_cell(index: int, stop: Dictionary, running: bool) -> Control:
 	col.add_child(row)
 	var good := _option(row, 300)
 	_add_choice(good, "", tr("None"))
-	for id in GameData.port(stop["port"]).get("trades", []):
-		if id in stop["sell"]:
-			continue
+	for id in GameData.port_goods(stop["port"], true):
 		var text := GameData.good_name(id)
 		if _sale_price(id, index) <= Market.fixed_price(stop["port"], id):
 			text += " · " + tr("Loss")
@@ -413,8 +411,8 @@ func _sell_cell(index: int, stop: Dictionary, running: bool) -> Control:
 		chip.text = _room_text(port, good)
 	var add := _menu("+")
 	add.disabled = running
-	for id in GameData.port(port).get("trades", []):
-		if id != stop["buy"] and id not in stop["sell"]:
+	for id in GameData.port_goods(port, false):
+		if id not in stop["sell"]:
 			add.get_popup().add_icon_item(Hud.good_art(id), GameData.good_name(id))
 			add.get_popup().set_item_metadata(add.get_popup().item_count - 1, id)
 	add.disabled = running or add.get_popup().item_count == 0
@@ -445,7 +443,6 @@ func _set_stop(index: int, field: String, value: Variant) -> void:
 	var stop: Dictionary = draft["stops"][index]
 	stop[field] = value
 	if field == "buy":
-		stop["sell"].erase(value)
 		if value == "":
 			stop["buy_qty"] = 0
 	_save(draft)

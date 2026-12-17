@@ -259,6 +259,22 @@ func market(port_id: String, good_id: String) -> Dictionary:
 	return port(port_id).get("market", {}).get(good_id, {})
 
 
+## Basic game (design.md v0.19 §0.1.1): a port sells what it produces or re-exports...
+func port_sells(port_id: String, good_id: String) -> bool:
+	var p := port(port_id)
+	return not market(port_id, good_id).is_empty() and (good_id in p.get("produces", []) or good_id in p.get("reexport", []))
+
+
+## ...and buys every other good it trades (its demands and neutral re-export goods at factor 1.0).
+func port_buys(port_id: String, good_id: String) -> bool:
+	return not market(port_id, good_id).is_empty() and not port_sells(port_id, good_id)
+
+
+## Goods of `port_id` in its listed order: what it sells (`sells` true) or what it buys.
+func port_goods(port_id: String, sells: bool) -> Array:
+	return port(port_id).get("trades", []).filter(func(g: String) -> bool: return port_sells(port_id, g) == sells)
+
+
 func ship_name(id: String) -> String:
 	var sh := ship(id)
 	return tr(str(sh["name"]["en"])) if not sh.is_empty() else id

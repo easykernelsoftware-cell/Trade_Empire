@@ -28,8 +28,13 @@ static func buy(w: World, fleet_id: int, good_id: String, qty: int, faction_id: 
 	if ctx["reason"] != "":
 		return {"ok": false, "reason": ctx["reason"], "total": 0}
 	var f: Dictionary = ctx["fleet"]
+	if w.market.fixed_prices and not GameData.port_sells(ctx["port"], good_id):
+		return {"ok": false, "reason": "not_for_sale", "total": 0}
 	if qty > Voyage.capacity(f["ships"], f.get("upgrades", [])) - w.cargo_units(f):
 		return {"ok": false, "reason": "no_space", "total": 0}
+	var room := SellLimit.room(w, ctx["port"], good_id)
+	if qty > room:
+		return {"ok": false, "reason": "buy_limit", "total": 0, "room": room}
 	var premium := 0 if w.market.fixed_prices else PriceCalc.premium_bp(faction_id, good_id, false)
 	var q := w.market.quote(ctx["port"], good_id, qty, Market.BUY, w.day(), premium)
 	if not q["ok"]:
@@ -41,6 +46,7 @@ static func buy(w: World, fleet_id: int, good_id: String, qty: int, faction_id: 
 	if apply:
 		w.market.trade(ctx["port"], good_id, qty, Market.BUY, w.day(), premium)
 		_add_lot(f, good_id, ctx["port"], w.day(), qty, int(q["total"]))
+		SellLimit.take(w, ctx["port"], good_id, qty)
 		note(w, f, ctx["port"], good_id, qty)
 	return q
 
@@ -81,6 +87,8 @@ static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id:
 	if qty <= 0 or qty > held(f, good_id):
 		return {"ok": false, "reason": "not_held" if qty > 0 else "bad_qty", "total": 0}
 	var port_id: String = ctx["port"]
+	if w.market.fixed_prices and not GameData.port_buys(port_id, good_id):
+		return {"ok": false, "reason": "not_bought", "total": 0}
 	var room := SellLimit.room(w, port_id, good_id)
 	if qty > room:
 		return {"ok": false, "reason": "sell_limit", "total": 0, "room": room}

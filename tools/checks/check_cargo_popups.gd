@@ -14,6 +14,7 @@ func run(t: Node) -> void:
 	GameState.buy("silver", 5)
 	t.check(w.cargo_events.size() == 1 and int(w.cargo_events[0]["qty"]) == 5 and w.cargo_events[0]["good"] == "silver",
 		"a purchase queues a +5 load event")
+	GameState.main_fleet()["port"] = "hirado"   # Hirado buys silver
 	GameState.sell("silver", 2)
 	overlay._process(0.0)
 	t.check(w.cargo_events.is_empty() and overlay._popups.size() == 2 and int(overlay._popups[0]["qty"]) == 5

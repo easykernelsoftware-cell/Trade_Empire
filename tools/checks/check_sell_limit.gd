@@ -8,6 +8,7 @@ func run(t: Node) -> void:
 	_check_sizes(t)
 	_check_sales(t)
 	_check_save(t)
+	_check_purchases(t)
 	SaveData.apply_dict({})
 
 
@@ -42,7 +43,7 @@ func _hold(good: String, qty: int) -> void:
 func _check_sales(t: Node) -> void:
 	_fresh()
 	var w := GameState.world()
-	var good := "silver"
+	var good := "raw_silk"   # Nagasaki buys raw silk
 	var full := SellLimit.max_units(PORT, good)
 	_hold(good, full + 10)
 	var gold := SaveData.gold
@@ -53,22 +54,22 @@ func _check_sales(t: Node) -> void:
 	t.check(first["ok"] and SellLimit.room(w, PORT, good) == 4, "a sale uses up its units of the limit")
 	t.check(GameState.sell(good, 5)["reason"] == "sell_limit" and GameState.sell(good, 4)["ok"]
 		and SellLimit.room(w, PORT, good) == 0, "the rest of the limit can still be sold, then none")
-	t.check(SellLimit.room(w, "hirado", good) == SellLimit.max_units("hirado", good), "limits are kept per port")
+	t.check(SellLimit.room(w, "sakai", good) == SellLimit.max_units("sakai", good), "limits are kept per port")
 	var refill := Settings.f("sellLimit", "refillSeconds")
 	w.game_seconds += refill / 2.0
 	var half := SellLimit.room(w, PORT, good)
 	t.check(absi(half - full / 2) <= 1, "half the limit comes back in half the refill time (%d of %d)" % [half, full])
 	w.game_seconds += refill
 	t.check(SellLimit.room(w, PORT, good) == full, "the limit refills completely and no further")
-	_hold("raw_silk", 1)
-	GameState.sell("raw_silk", 1)
-	t.check(not w.sell_used.has(SellLimit.key(PORT, good)) and w.sell_used.has(SellLimit.key(PORT, "raw_silk")),
+	_hold("silk", 1)
+	GameState.sell("silk", 1)
+	t.check(not w.sell_used.has(SellLimit.key(PORT, good)) and w.sell_used.has(SellLimit.key(PORT, "silk")),
 		"refilled entries are dropped from the save")
 
 
 func _check_save(t: Node) -> void:
 	_fresh()
-	var good := "silver"
+	var good := "raw_silk"
 	_hold(good, 20)
 	GameState.sell(good, 20)
 	var room := SellLimit.room(GameState.world(), PORT, good)
@@ -93,3 +94,20 @@ func _check_save(t: Node) -> void:
 		var copy := world.duplicate(true)
 		copy["sell_used"] = broken
 		t.check(World.validate(copy) != "", "a bad sale limit table is rejected %s" % [broken])
+
+
+func _check_purchases(t: Node) -> void:
+	_fresh()
+	SaveData.gold = 100000000
+	var w := GameState.world()
+	var good := "silver"   # Nagasaki sells silver
+	var full := SellLimit.max_units(PORT, good)
+	var f := GameState.main_fleet()
+	f["ships"] = ["sloop", "sloop", "sloop"]   # hold larger than the room
+	var gold := SaveData.gold
+	var over := GameState.buy(good, full + 1)
+	t.check(not over["ok"] and over["reason"] == "buy_limit" and SaveData.gold == gold and f["cargo"].is_empty(),
+		"a purchase over the port's room is refused and changes nothing")
+	t.check(GameState.buy(good, full)["ok"] and SellLimit.room(w, PORT, good) == 0, "purchases use up the room")
+	w.game_seconds += Settings.f("sellLimit", "refillSeconds")
+	t.check(SellLimit.room(w, PORT, good) == full, "the purchase room refills with game time")

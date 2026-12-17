@@ -173,6 +173,7 @@ func _confirm_unlock(id: String, price: String) -> void:
 	dialog.popup_centered()
 
 
+## Two sections (design.md v0.19 §0.1.2 ②): goods the port sells (buy here) above, goods it buys (sell here) below.
 func _build_cards(goods: Array, here: bool) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -184,15 +185,22 @@ func _build_cards(goods: Array, here: bool) -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 8)
 	scroll.add_child(list)
-	for good in goods:
-		_build_card(list, str(good), here)
+	for sells in [true, false]:
+		var part: Array = goods.filter(func(g: String) -> bool: return GameData.port_sells(port_id, g) == sells)
+		if part.is_empty():
+			continue
+		var heading := _label(tr("Sold here") if sells else tr("Bought here"), 28)
+		heading.add_theme_color_override("font_color", Color("#266446") if sells else Color("#984805"))
+		list.add_child(heading)
+		for good in part:
+			_build_card(list, str(good), here, Market.BUY if sells else Market.SELL)
 	if here:
 		_profit.reparent(_vb)
 		_profit.show()
-		_refresh_cards()
+	_refresh_cards()
 
 
-func _build_card(list: VBoxContainer, good: String, here: bool) -> void:
+func _build_card(list: VBoxContainer, good: String, here: bool, side: int) -> void:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _card_style(false))
 	list.add_child(card)
@@ -202,14 +210,16 @@ func _build_card(list: VBoxContainer, good: String, here: bool) -> void:
 	row.add_child(_good_picture(good))
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 0)
+	info.add_theme_constant_override("separation", 2)
 	row.add_child(info)
-	info.add_child(_label(GameData.good_name(good), 28))
 	var price_row := HBoxContainer.new()
-	price_row.add_theme_constant_override("separation", 8)
+	price_row.add_theme_constant_override("separation", 10)
 	info.add_child(price_row)
-	var price := Market.fixed_price(port_id, good)
-	var price_label := _label(gold_text(price), 36)
+	var name := _label(GameData.good_name(good), 28)
+	name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	price_row.add_child(name)
+	var price_label := _label(gold_text(Market.fixed_price(port_id, good)), 36)
 	price_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	price_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	price_row.add_child(price_label)
@@ -220,18 +230,28 @@ func _build_card(list: VBoxContainer, good: String, here: bool) -> void:
 		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		badge.autowrap_mode = TextServer.AUTOWRAP_OFF
 		price_row.add_child(badge)
+	var gauge := HBoxContainer.new()
+	gauge.add_theme_constant_override("separation", 10)
+	info.add_child(gauge)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(170, 18)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", Hud.box(Color("#E6DCC8"), 9))
+	gauge.add_child(bar)
+	var room := _label("", 22)
+	room.autowrap_mode = TextServer.AUTOWRAP_OFF
+	gauge.add_child(room)
+	var hint := _label("", 21)
+	hint.add_theme_color_override("font_color", Color("#7A6650"))
+	info.add_child(hint)
+	var entry := {"node": card, "highlighted": false, "side": side, "bar": bar, "room": room, "hint": hint}
+	_cards[good] = entry
 	if not here:
 		return
-	var held := _label("", 24)
-	info.add_child(held)
-	var room := _label("", 22)
-	room.add_theme_color_override("font_color", Color("#7A6650"))
-	info.add_child(room)
-	var buy := _trade_button(row, good, Market.BUY, false)
-	var buy_max := _trade_button(row, good, Market.BUY, true)
-	var sell := _trade_button(row, good, Market.SELL, false)
-	var sell_max := _trade_button(row, good, Market.SELL, true)
-	_cards[good] = {"node": card, "highlighted": false, "held": held, "room": room, "buy": buy, "buy_max": buy_max, "sell": sell, "sell_max": sell_max}
+	entry["act"] = _trade_button(row, good, side, false)
+	entry["max"] = _trade_button(row, good, side, true)
+	entry["max"].custom_minimum_size.x = 128
 
 
 func _good_picture(good: String) -> Control:
@@ -325,11 +345,12 @@ func _repeat_step() -> void:
 
 
 func _max_trade(f: Dictionary, good: String, side: int) -> int:
+	var room := SellLimit.room(GameState.world(), port_id, good)
 	if side == Market.SELL:
-		return mini(Trade.held(f, good), SellLimit.room(GameState.world(), port_id, good))
-	var room := Voyage.capacity(f["ships"], f.get("upgrades", [])) - GameState.world().cargo_units(f)
+		return mini(Trade.held(f, good), room)
+	var free := Voyage.capacity(f["ships"], f.get("upgrades", [])) - GameState.world().cargo_units(f)
 	var price := Market.fixed_price(port_id, good)
-	return maxi(0, mini(room, SaveData.gold / price if price > 0 else room))
+	return maxi(0, mini(mini(free, room), SaveData.gold / price if price > 0 else free))
 
 
 func _card_style(focused: bool) -> StyleBoxFlat:
@@ -349,18 +370,45 @@ func _refresh_cards() -> void:
 		if card["highlighted"] != focused:
 			card["highlighted"] = focused
 			card["node"].add_theme_stylebox_override("panel", _card_style(focused))
-			var sell_color := Hud.C_SELECTED if focused and BasicGuide.step() == BasicGuide.SELL else Color.WHITE
-			Hud.style_button(card["sell"], sell_color, Hud.C_TEXT)
-			_style_disabled(card["sell"])
+			if card.has("act"):
+				var color := Hud.C_SELECTED if focused and BasicGuide.step() == BasicGuide.SELL else (
+					Hud.C_PLUS if card["side"] == Market.BUY else Color.WHITE)
+				Hud.style_button(card["act"], color, Hud.C_TEXT)
+				_style_disabled(card["act"])
+		var refill := _refresh_gauge(card, good)
 		var held := Trade.held(f, good)
-		card["held"].text = tr("Held %d") % held
-		var buy_disabled := _max_trade(f, good, Market.BUY) == 0
-		card["buy"].disabled = buy_disabled
-		card["buy_max"].disabled = buy_disabled
+		var lines := PackedStringArray([tr("Held %d") % held])
+		if refill != "":
+			lines.append(refill)
 		var room := SellLimit.room(GameState.world(), port_id, good)
-		card["room"].text = tr("Can sell %d/%d") % [room, SellLimit.max_units(port_id, good)]
-		card["sell"].disabled = held == 0 or room == 0
-		card["sell_max"].disabled = held == 0 or room == 0
+		if card["side"] == Market.SELL and held > room:
+			lines.append(tr("Only %d can be sold now") % room)
+		card["hint"].text = " · ".join(lines)
+		card["hint"].add_theme_color_override("font_color", Color("#984805") if held > room and card["side"] == Market.SELL
+			else Color("#7A6650"))
+		if card.has("act"):
+			var most := _max_trade(f, good, card["side"])
+			card["act"].disabled = most == 0
+			card["max"].disabled = most == 0
+			card["max"].text = tr("Max %d") % most
+
+
+## Room gauge: green from 70 %, orange from 30 %, red below. Returns the time to refill ("" when full).
+func _refresh_gauge(card: Dictionary, good: String) -> String:
+	var full := SellLimit.max_units(port_id, good)
+	var room := SellLimit.room(GameState.world(), port_id, good)
+	var share := float(room) / float(maxi(1, full))
+	var bar: ProgressBar = card["bar"]
+	bar.max_value = full
+	bar.value = room
+	var color := Color("#4CC35A") if share >= 0.7 else (Color("#F2A33A") if share >= 0.3 else Color("#E8605A"))
+	bar.add_theme_stylebox_override("fill", Hud.box(color, 9))
+	var caption := tr("Can buy %d/%d") if card["side"] == Market.BUY else tr("Can sell %d/%d")
+	card["room"].text = caption % [room, full]
+	if room >= full:
+		return ""
+	var used := SellLimit.used(GameState.world().sell_used, port_id, good, GameState.world().game_seconds)
+	return tr("full in %s") % TradePanel._duration(ceili(used / maxf(0.0001, SellLimit.refill_rate(port_id, good))))
 
 
 func _trade(good: String, side: int, maximum: bool) -> void:

@@ -1,7 +1,8 @@
 class_name SellLimit
 extends RefCounted
-## Basic-game sale limits (design.md §0.1.7). Each port takes at most max_units() of a good; every sale uses up room
-## that refills at a constant rate in game seconds (so only while the app runs, §4.3). Purchases are unlimited.
+## Basic-game trade limits (design.md §0.1.7). A port sells at most max_units() of a good it sells and takes at most
+## max_units() of a good it buys (a good is one or the other at a port, so both share one entry). Every trade uses up
+## room that refills at a constant rate in game seconds (so only while the app runs, §4.3).
 ##
 ## World.sell_used keeps only drained entries: {"port|good": [units used, game seconds when written]}.
 ## The used amount at time t is max(0, used - rate * (t - written)); a refilled entry is dropped on the next write.
