@@ -73,6 +73,9 @@ static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id:
 	if qty <= 0 or qty > held(f, good_id):
 		return {"ok": false, "reason": "not_held" if qty > 0 else "bad_qty", "total": 0}
 	var port_id: String = ctx["port"]
+	var room := SellLimit.room(w, port_id, good_id)
+	if qty > room:
+		return {"ok": false, "reason": "sell_limit", "total": 0, "room": room}
 	var decay := 0.0 if w.market.fixed_prices else float(GameData.good(good_id).get("decay", 0.0))
 	var stock_before := w.market.stock(port_id, good_id)
 	var cargo_before: Array = f["cargo"].duplicate(true)
@@ -105,6 +108,7 @@ static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id:
 	out["avg"] = float(out["total"]) / float(qty)
 	if apply:
 		f["cargo"] = f["cargo"].filter(func(l: Dictionary) -> bool: return int(l["qty"]) > 0)
+		SellLimit.take(w, port_id, good_id, qty)
 	else:
 		if not w.market.fixed_prices:
 			w.market.stocks[port_id][good_id] = stock_before

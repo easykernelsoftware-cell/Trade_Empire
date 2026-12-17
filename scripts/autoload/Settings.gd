@@ -28,6 +28,9 @@ const DEFAULTS := {
 	"upgrade": {"maxLevel": 5, "costPctPerLevel": 10, "effect": {"hull": 0.10, "sail": 0.03, "hold": 0.08, "cannon": 0.10}},
 	# Game calendar (design.md §4.2-4.4): 1 game day = daySeconds real seconds.
 	"clock": {"daySeconds": 4.0},
+	# Basic-game sale limits (design.md §0.1.7): full room = k / sqrt(price G) x size factor (port size 1-5),
+	# at least minUnits; an empty room refills in refillSeconds of game time.
+	"sellLimit": {"k": 600.0, "refillSeconds": 120.0, "sizeFactors": [0.8, 0.9, 1.0, 1.1, 1.2], "minUnits": 5},
 	# Interstitials: none for the first intervalSeconds of play, then again intervalSeconds after each ad.
 	"ads": {"enabled": true, "intervalSeconds": 600},
 	# IAP catalog (ShopService). Each product: {"id", "once", "gold", "entitlements": [...]}. Empty until Play products exist.

@@ -21,6 +21,7 @@ const REASONS := {
 	"no_stock": "Not enough stock", "not_held": "Not in the hold", "save_failed": "Could not save. Check free storage and try again.",
 	"denied": "This port refuses your ships", "permit_needed": "Needs a trade licence (coming soon)", "too_deep": "Your ship draws too much water",
 	"port_locked": "Port locked",
+	"sell_limit": "This port cannot take more right now",
 	"sea_locked": "This sea opens later",
 	"inactive": "Closed to shipping", "no_route": "No sea route", "same_port": "Already here", "closed": "Port closed",
 	"bad_qty": "Choose a quantity", "market_full": "The market cannot take more",

@@ -15,6 +15,7 @@ var _repeat_trade := Callable()
 var _did_repeat := false
 var _profit := Label.new()
 var _profit_timer := Timer.new()
+var _limit_timer := Timer.new()   # sale room refills with game time (§0.1.7)
 
 
 func _ready() -> void:
@@ -24,6 +25,12 @@ func _ready() -> void:
 	_profit_timer.one_shot = true
 	_profit_timer.timeout.connect(func() -> void: _profit.text = "")
 	add_child(_profit_timer)
+	_limit_timer.wait_time = 0.5
+	_limit_timer.timeout.connect(func() -> void:
+		if not _cards.is_empty():
+			_refresh_cards())
+	add_child(_limit_timer)
+	_limit_timer.start()
 	_profit.add_theme_font_size_override("font_size", 30)
 	_profit.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_profit)
@@ -217,11 +224,14 @@ func _build_card(list: VBoxContainer, good: String, here: bool) -> void:
 		return
 	var held := _label("", 24)
 	info.add_child(held)
+	var room := _label("", 22)
+	room.add_theme_color_override("font_color", Color("#7A6650"))
+	info.add_child(room)
 	var buy := _trade_button(row, good, Market.BUY, false)
 	var buy_max := _trade_button(row, good, Market.BUY, true)
 	var sell := _trade_button(row, good, Market.SELL, false)
 	var sell_max := _trade_button(row, good, Market.SELL, true)
-	_cards[good] = {"node": card, "highlighted": false, "held": held, "buy": buy, "buy_max": buy_max, "sell": sell, "sell_max": sell_max}
+	_cards[good] = {"node": card, "highlighted": false, "held": held, "room": room, "buy": buy, "buy_max": buy_max, "sell": sell, "sell_max": sell_max}
 
 
 func _good_picture(good: String) -> Control:
@@ -316,7 +326,7 @@ func _repeat_step() -> void:
 
 func _max_trade(f: Dictionary, good: String, side: int) -> int:
 	if side == Market.SELL:
-		return Trade.held(f, good)
+		return mini(Trade.held(f, good), SellLimit.room(GameState.world(), port_id, good))
 	var room := Voyage.capacity(f["ships"], f.get("upgrades", [])) - GameState.world().cargo_units(f)
 	var price := Market.fixed_price(port_id, good)
 	return maxi(0, mini(room, SaveData.gold / price if price > 0 else room))
@@ -347,8 +357,10 @@ func _refresh_cards() -> void:
 		var buy_disabled := _max_trade(f, good, Market.BUY) == 0
 		card["buy"].disabled = buy_disabled
 		card["buy_max"].disabled = buy_disabled
-		card["sell"].disabled = held == 0
-		card["sell_max"].disabled = held == 0
+		var room := SellLimit.room(GameState.world(), port_id, good)
+		card["room"].text = tr("Can sell %d/%d") % [room, SellLimit.max_units(port_id, good)]
+		card["sell"].disabled = held == 0 or room == 0
+		card["sell_max"].disabled = held == 0 or room == 0
 
 
 func _trade(good: String, side: int, maximum: bool) -> void:

@@ -223,7 +223,9 @@ static func _sell_cargo(w: World, fleet: Dictionary, faction: String, gold: int)
 		if _traded_at(fleet["port"], good):
 			goods[good] = true
 	for good in goods:
-		var quantity := Trade.held(fleet, good)
+		var quantity := mini(Trade.held(fleet, good), SellLimit.room(w, fleet["port"], good))
+		if quantity <= 0:
+			continue
 		var sale := Trade.sell(w, int(fleet["id"]), good, quantity, faction)
 		if sale["ok"]:
 			run["profit"] = int(run["profit"]) + int(sale["profit"])

@@ -99,6 +99,8 @@ const T := {
 	"Cheap": "싸요",
 	"Expensive": "비싸요",
 	"Held %d": "보유 %d",
+	"Can sell %d/%d": "판매 가능 %d/%d",
+	"This port cannot take more right now": "지금은 이 항구에서 더 팔 수 없어요",
 	"Buy max": "최대 구매",
 	"Sell max": "최대 판매",
 	"Sail here · %d s": "여기로 출항 · %d초",

@@ -34,6 +34,7 @@ var next_fleet_id: int = 2
 var contracts: Array = []   # transport contracts, open offers and accepted ones (Contracts.gd)
 var progression := Experience.initial()
 var unlocked_ports: Array = []
+var sell_used: Dictionary = {}   # basic-game sale limits drained by sales (SellLimit.gd, §0.1.7)
 var gold_due: int = 0   # cents earned at arrivals not yet moved to SaveData.gold: take_gold_due()
                         # in the same save as the settlement
 
@@ -318,7 +319,8 @@ func to_dict() -> Dictionary:
 		"closures": closures.duplicate(true), "ledger": ledger.duplicate(), "inbox": inbox.duplicate(true), "next_id": next_id,
 		"gold_due": gold_due, "contracts": contracts.duplicate(true), "first_round_trip": first_round_trip,
 		"first_trip_port": first_trip_port, "next_fleet_id": next_fleet_id,
-		"progression": progression.duplicate(true), "unlocked_ports": unlocked_ports.duplicate()}
+		"progression": progression.duplicate(true), "unlocked_ports": unlocked_ports.duplicate(),
+		"sell_used": SellLimit.current(sell_used, game_seconds)}
 
 
 static func _num(v: Variant, default: float) -> float:
@@ -333,6 +335,8 @@ func from_dict(d: Variant) -> void:
 	first_trip_port = str(dd.get("first_trip_port", ""))
 	_legacy_clock_unix = maxi(0, int(_num(dd.get("clock_unix"), 0.0)))
 	unlocked_ports = _arr(dd.get("unlocked_ports")).duplicate()
+	var limits: Variant = dd.get("sell_used", {})
+	sell_used = SellLimit.current(limits, game_seconds) if limits is Dictionary else {}
 	market.from_dict(dd.get("market"))
 	fleets = _arr(dd.get("fleets")).duplicate(true)
 	closures = _arr(dd.get("closures")).duplicate(true)
@@ -388,6 +392,9 @@ static func validate(d: Variant) -> String:
 		if not port is String or GameData.port(port).is_empty() or seen.has(port):
 			return "bad unlocked port"
 		seen[port] = true
+	var limits := SellLimit.bad(d.get("sell_used", {}))
+	if limits != "":
+		return limits
 	if not d.get("first_round_trip", false) is bool or not d.get("first_trip_port", "") is String:
 		return "bad first trip"
 	if d.get("first_trip_port", "") != "" and GameData.port(d["first_trip_port"]).is_empty():
