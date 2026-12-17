@@ -130,7 +130,7 @@ func _build_locked_port() -> void:
 	spacer.add_child(lock)
 	var cost := World.port_unlock_cost(port_id)
 	var price := gold_text(cost)
-	_unlock_button = _button(tr("Unlock %s") % price, Hud.C_PLUS)
+	_unlock_button = _button(tr("Unlock %s") % price, Hud.C_SELECTED if BasicGuide.step() == BasicGuide.UNLOCK and port_id == BasicGuide.target_port() else Hud.C_PLUS)
 	_style_disabled(_unlock_button)
 	_vb.add_child(_unlock_button)
 	_shortfall = _label("", 28)
@@ -187,7 +187,7 @@ func _build_cards(goods: Array, here: bool) -> void:
 
 func _build_card(list: VBoxContainer, good: String, here: bool) -> void:
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", Hud.box(Color("#FFF9EB"), 16, 6))
+	card.add_theme_stylebox_override("panel", _card_style(false))
 	list.add_child(card)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -221,7 +221,7 @@ func _build_card(list: VBoxContainer, good: String, here: bool) -> void:
 	var buy_max := _trade_button(row, good, Market.BUY, true)
 	var sell := _trade_button(row, good, Market.SELL, false)
 	var sell_max := _trade_button(row, good, Market.SELL, true)
-	_cards[good] = {"held": held, "buy": buy, "buy_max": buy_max, "sell": sell, "sell_max": sell_max}
+	_cards[good] = {"node": card, "highlighted": false, "held": held, "buy": buy, "buy_max": buy_max, "sell": sell, "sell_max": sell_max}
 
 
 func _good_picture(good: String) -> Control:
@@ -322,10 +322,26 @@ func _max_trade(f: Dictionary, good: String, side: int) -> int:
 	return maxi(0, mini(room, SaveData.gold / price if price > 0 else room))
 
 
+func _card_style(focused: bool) -> StyleBoxFlat:
+	var style := Hud.box(Color("#FFF1C6") if focused else Color("#FFF9EB"), 16, 6)
+	if focused:
+		style.border_color = Hud.C_SELECTED
+		style.set_border_width_all(4)
+	return style
+
+
 func _refresh_cards() -> void:
 	var f := GameState.main_fleet()
+	var target := BasicGuide.target_good(port_id) if not _cards.is_empty() else ""
 	for good in _cards:
 		var card: Dictionary = _cards[good]
+		var focused: bool = good == target
+		if card["highlighted"] != focused:
+			card["highlighted"] = focused
+			card["node"].add_theme_stylebox_override("panel", _card_style(focused))
+			var sell_color := Hud.C_SELECTED if focused and BasicGuide.step() == BasicGuide.SELL else Color.WHITE
+			Hud.style_button(card["sell"], sell_color, Hud.C_TEXT)
+			_style_disabled(card["sell"])
 		var held := Trade.held(f, good)
 		card["held"].text = tr("Held %d") % held
 		var buy_disabled := _max_trade(f, good, Market.BUY) == 0
@@ -358,7 +374,8 @@ func _build_sail(f: Dictionary) -> void:
 	if not plan["ok"]:
 		_vb.add_child(_label(reason_text(str(plan["reason"])), 28))
 		return
-	var sail := _button(tr("Sail here · %d s") % ceili(float(plan["seconds"])), Hud.C_PLUS)
+	var guided := BasicGuide.step() == BasicGuide.SAIL and port_id == BasicGuide.target_port()
+	var sail := _button(tr("Sail here · %d s") % ceili(float(plan["seconds"])), Hud.C_SELECTED if guided else Hud.C_PLUS)
 	_vb.add_child(sail)
 	var id := port_id
 	var gen := _gen

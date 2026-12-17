@@ -22,6 +22,7 @@ var globe: Node3D
 var cam_ctl: GlobeCamera
 var visible_ports: Array = []   # [{"id", "pos": Vector2, "alpha": float, "tappable": bool, "size": int}]
 var highlight_id := ""
+var guide_id := ""
 var dot_texture: Texture2D = null   # assets/art/map/port_dot.png once the approved art exists
 var _font: Font
 var _chooser: PanelContainer
@@ -69,7 +70,7 @@ func compute_visible(all_sizes: bool = false) -> Array:
 	var drawn_rect := screen_rect.grow(DOT_RADIUS[2] + 4.0)
 	for p in GameData.ports:
 		var size := int(p.get("size", 1))
-		if not all_sizes and lvl == 0 and size < 4:
+		if not all_sizes and lvl == 0 and size < 4 and p["port_id"] != guide_id:
 			continue
 		var n: Vector3 = globe.quaternion * GameData.port_vec(str(p["port_id"]))
 		var vis := GlobeMath.visibility(n, c, r_over_d, band)
@@ -181,6 +182,8 @@ func _draw() -> void:
 		var pos: Vector2 = v["pos"]
 		var a: float = v["alpha"]
 		var tint: Color = LOCKED_TINT if v.get("locked", false) else Color.WHITE   # a closed sea (design.md §7.4)
+		if v["id"] == guide_id:
+			draw_arc(pos, r + 9.0, 0, TAU, 32, Hud.C_SELECTED, 5.0, true)
 		var rr := r * (1.25 if v["id"] == highlight_id else 1.0)
 		if Release.BASIC_GAME and SaveData.faction != "":
 			_draw_basic_marker(v, pos, rr, a)

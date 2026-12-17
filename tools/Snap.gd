@@ -10,6 +10,8 @@ extends Node
 
 ## B-5: trade=a,b,outbound[,inbound], trade_run=1 starts it, trade_finish=1 requests stop.
 
+## B-6: info=cargo/fleet opens that panel, guide=skip hides the onboarding for a panel capture.
+
 func _ready() -> void:
 	var args := {}
 	for a in OS.get_cmdline_user_args():
@@ -55,6 +57,7 @@ func _ready() -> void:
 		GameState.depart(str(args["sail"]))
 	if args.has("t"):
 		SaveData.world.advance(float(args["t"]), SaveData.faction)
+		main._refresh_basic_guide()
 	if args.has("port"):
 		main.open_port(str(args["port"]))
 		if args.has("good"):
@@ -74,6 +77,12 @@ func _ready() -> void:
 		if args.has("trade_finish"):
 			GameState.set_trade_finishing(true)
 		main.hud.menu_buttons["trade"].pressed.emit()
+	if args.get("guide") == "seen" and not SaveData.basic_guide.is_empty():
+		SaveData.basic_guide["tip_seen"] = true
+	if args.get("guide") == "skip":
+		GameState.guide_skip()
+	if args.get("info") in ["cargo", "fleet"]:
+		main.hud.menu_buttons[str(args["info"])].pressed.emit()
 	if args.has("summary"):
 		main.show_summary()
 	if args.has("autoroute"):

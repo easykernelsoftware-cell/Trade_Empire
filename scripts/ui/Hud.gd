@@ -34,6 +34,7 @@ var gold_label: Label
 var routes_button: Button
 var menu_buttons: Dictionary = {}
 var selected_menu := ""
+var guide_trade := false
 var goods_slots: Array[Button] = []
 var selected_good := ""
 var goods_page := 0
@@ -202,7 +203,7 @@ func _on_menu(id: String) -> void:
 func set_selected_menu(id: String) -> void:
 	selected_menu = id
 	for k in menu_buttons:
-		style_button(menu_buttons[k], C_SELECTED if k == selected_menu else C_CREAM, C_TEXT, int(MENU_SIZE * 0.3))
+		style_button(menu_buttons[k], C_SELECTED if k == selected_menu or (guide_trade and k == "trade") else C_CREAM, C_TEXT, int(MENU_SIZE * 0.3))
 
 
 func _build_zoom() -> void:
@@ -284,9 +285,6 @@ func update_goods() -> void:
 		if selected_good != "":
 			selected_good = ""
 			goods_selected.emit("")
-	elif selected_good != "" and selected_good not in all_goods:
-		selected_good = ""
-		goods_selected.emit("")
 	if _goods_ids != all_goods:
 		_goods_ids = all_goods
 		goods_page = mini(goods_page, _page_count() - 1)
@@ -304,7 +302,7 @@ func change_goods_page(step: int) -> void:
 
 ## Also used by Snap to drive the same selection as a slot press.
 func toggle_good(id: String) -> void:
-	if id not in _goods_ids:
+	if GameData.good(id).is_empty():
 		return
 	selected_good = "" if selected_good == id else id
 	_render_goods_page()

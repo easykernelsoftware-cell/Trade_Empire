@@ -229,7 +229,8 @@ func buy(good_id: String, qty: int) -> Dictionary:
 	var ok := SaveData.commit(func() -> void:
 		res.merge(Trade.buy(SaveData.world, int(main_fleet()["id"]), good_id, qty, SaveData.faction, SaveData.gold))
 		if res["ok"]:
-			SaveData.gold -= int(res["total"]))
+			SaveData.gold -= int(res["total"])
+			BasicGuide.reach(BasicGuide.SAIL))
 	return _finish(res, ok)
 
 
@@ -246,6 +247,7 @@ func sell(good_id: String, qty: int) -> Dictionary:
 		res.merge(Trade.sell(SaveData.world, int(main_fleet()["id"]), good_id, qty, SaveData.faction))
 		if res["ok"]:
 			SaveData.gold += int(res["total"])
+			BasicGuide.record_sale(str(main_fleet()["port"]), good_id, res)
 			if not Release.BASIC_GAME:
 				Experience.sold(main_fleet(), res))
 	return _finish(res, ok)
@@ -335,6 +337,7 @@ func start_trade(spec: Dictionary) -> Dictionary:
 	var saved := SaveData.commit(func() -> void:
 		fleet["cargo"] = TradeLoop.kept_cargo(fleet, spec)
 		fleet["trade_loop"] = {"spec": spec.duplicate(), "run": TradeLoop.new_run(home)}
+		BasicGuide.reach(BasicGuide.DONE)
 		_step_trade_if_ready())
 	return _finish({"ok": true}, saved)
 
@@ -355,6 +358,35 @@ func set_trade_finishing(finishing: bool) -> Dictionary:
 	return result
 
 
+func guide_opened_port(port: String) -> void:
+	if BasicGuide.step() == BasicGuide.OPEN and port == SaveData.start_port:
+		_finish({"ok": true}, SaveData.commit(BasicGuide.reach.bind(BasicGuide.BUY)))
+
+
+func guide_show_tip() -> bool:
+	if BasicGuide.step() == BasicGuide.DONE or SaveData.basic_guide.get("tip_seen", false):
+		return false
+	return SaveData.commit(func() -> void: SaveData.basic_guide["tip_seen"] = true)
+
+
+func guide_skip() -> void:
+	if BasicGuide.step() != BasicGuide.DONE:
+		_finish({"ok": true}, SaveData.commit(BasicGuide.reach.bind(BasicGuide.DONE)))
+
+
+func guide_opened_trade() -> void:
+	if BasicGuide.step() != BasicGuide.AUTO:
+		return
+	var fleet := main_fleet()
+	var draft := BasicGuide.prefill()
+	var saved := SaveData.commit(func() -> void:
+		var spec: Dictionary = fleet.get("trade_loop", {}).get("spec", {})
+		if (spec.is_empty() or spec == TradeLoop.draft()) and TradeLoop.draft_valid(draft, world().unlocked_ports):
+			fleet["trade_loop"] = {"spec": draft, "run": {}}
+		BasicGuide.reach(BasicGuide.DONE))
+	_finish({"ok": true}, saved)
+
+
 func unlock_port(port_id: String) -> Dictionary:
 	var cost := World.port_unlock_cost(port_id)
 	if not active() or cost == 0:
@@ -365,7 +397,8 @@ func unlock_port(port_id: String) -> Dictionary:
 		return {"ok": false, "reason": "no_gold"}
 	var saved := SaveData.commit(func() -> void:
 		SaveData.gold -= cost
-		world().unlocked_ports.append(port_id))
+		world().unlocked_ports.append(port_id)
+		BasicGuide.reach(BasicGuide.AUTO))
 	return _finish({"ok": true, "total": cost}, saved)
 
 
@@ -382,6 +415,7 @@ func depart(to_id: String) -> Dictionary:
 		res.merge(world().depart(int(main_fleet()["id"]), to_id, SaveData.faction, SaveData.gold))
 		if res["ok"]:
 			SaveData.gold -= int(res["cost"])
+			BasicGuide.reach(BasicGuide.SELL)
 			_apply_world_income())
 	return _finish(res, ok)
 

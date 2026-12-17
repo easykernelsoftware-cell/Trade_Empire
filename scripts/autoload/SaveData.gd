@@ -19,6 +19,7 @@ var paid_gold: int = 0   # 0.01 G units of `gold` that came from purchases: surv
 var generation: int = 0   # +1 on every new_game(): a reset save is a choice, not a fresh install (CloudSave must not undo it)
 var level: int = 1
 var xp := 0.0
+var basic_guide: Dictionary = {}
 var tutorial: int = -1   # first-session guide step (Tutorial.gd); -1 = done or skipped. A new faction choice starts it at 0
 var play_seconds: float = 0.0   # total time in game, shown in the cloud conflict dialog
 var last_saved_unix: int = 0
@@ -148,6 +149,8 @@ func is_valid_save(d: Variant) -> bool:
 		return false
 	if not _is_num(d.get("xp", 0.0)) or float(d.get("xp", 0.0)) < 0.0:
 		return false
+	if not BasicGuide.valid(d.get("basic_guide", {})):
+		return false
 	var tut: Variant = d.get("tutorial", -1)
 	if not _is_num(tut) or float(tut) != floorf(float(tut)) or float(tut) < -1.0 or float(tut) > float(Tutorial.GOAL):
 		return false
@@ -175,6 +178,7 @@ func apply_dict(d: Dictionary) -> void:
 	generation = maxi(0, _int_of(d.get("generation"), 0))
 	level = Release.clamp_level(_int_of(d.get("level"), 1))   # the stage cap (design.md §10.2): never past it
 	xp = maxf(0.0, _float_of(d.get("xp"), 0.0))
+	basic_guide = _dict_of(d.get("basic_guide")).duplicate(true)
 	tutorial = clampi(_int_of(d.get("tutorial"), -1), -1, Tutorial.GOAL)   # saves from before M3-6: no guide
 	play_seconds = maxf(0.0, _float_of(d.get("play_seconds"), 0.0))
 	last_saved_unix = _int_of(d.get("last_saved_unix"), 0)
@@ -297,6 +301,7 @@ func start_faction(id: String, port_id: String) -> bool:
 	start_port = port_id
 	gold = Settings.i("economy", "startGold") * 100 + paid_gold
 	tutorial = Tutorial.LOOK
+	basic_guide = BasicGuide.fresh() if Release.BASIC_GAME else {}
 	var epoch := world_epoch
 	world = World.new()
 	world_epoch += 1
@@ -409,7 +414,7 @@ func _saved_world() -> Dictionary:
 
 ## Everything save() persists (also the cloud backup payload).
 func to_dict() -> Dictionary:
-	return {"version": SAVE_VERSION, "faction": faction, "start_port": start_port, "gold": gold, "paid_gold": paid_gold, "generation": generation, "level": level, "xp": xp, "tutorial": tutorial,
+	return {"version": SAVE_VERSION, "faction": faction, "start_port": start_port, "gold": gold, "paid_gold": paid_gold, "generation": generation, "level": level, "xp": xp, "tutorial": tutorial, "basic_guide": basic_guide.duplicate(true),
 		"play_seconds": play_seconds, "last_saved_unix": last_saved_unix, "camera": camera,
 		"entitlements": entitlements, "purchased": purchased, "granted_tokens": granted_tokens, "ad_elapsed": ad_elapsed,
 		"world": _saved_world()}

@@ -16,6 +16,8 @@ var settings_panel: SettingsPanel
 var fleet_overlay: FleetOverlay
 var port_panel: PortPanel
 var trade_panel: TradePanel
+var fleet_info: FleetInfoPanel
+var basic_guide_bar: BasicGuideBar
 var auto_route_panel: AutoRoutePanel
 var summary: ReturnSummary
 var tutorial_bar: TutorialBar
@@ -65,6 +67,12 @@ func _ready() -> void:
 		ui.move_child(price_bubbles, hud.get_index())
 		price_bubbles.setup(markers, hud)
 		hud.goods_selected.connect(price_bubbles.set_good)
+		basic_guide_bar = BasicGuideBar.new()
+		ui.add_child(basic_guide_bar)
+		basic_guide_bar.focus_requested.connect(_focus_guide_port)
+		GameState.changed.connect(_refresh_basic_guide)
+		_refresh_basic_guide()
+		_show_guide_tip.call_deferred()
 	_connect()
 	_restore_view()
 	GameState.tutorial_check.call_deferred()   # a restored save may already be past the shown step
@@ -82,12 +90,7 @@ func _connect() -> void:
 	hud.locate_pressed.connect(locate)
 	hud.settings_pressed.connect(_open_settings)
 	hud.routes_pressed.connect(open_auto_routes)
-	hud.menu_pressed.connect(func(id: String) -> void:
-		if id == "fleet":   # two fleets (design.md §11.1): switch to the other one and show it
-			GameState.cycle_fleet()
-			locate()
-		elif id == "trade":
-			toggle_trade_panel())
+	hud.menu_pressed.connect(_on_menu)
 	markers.port_tapped.connect(open_port)
 	GameState.changed.connect(hud.update_gold)
 	GameState.changed.connect(hud.update_routes)
@@ -142,6 +145,8 @@ func choose_faction(id: String) -> void:
 	if tutorial_bar != null:
 		tutorial_bar.refresh()
 	locate(Settings.f("camera", "focusTime"))
+	_refresh_basic_guide()
+	_show_guide_tip.call_deferred()
 
 
 ## "My position": the fleet (in port or at sea).
@@ -168,6 +173,7 @@ func open_port(id: String) -> void:
 	markers.highlight_id = id
 	markers.queue_redraw()
 	GameState.tutorial_check(id)
+	GameState.guide_opened_port(id)
 
 
 func toggle_trade_panel() -> void:
@@ -180,6 +186,10 @@ func toggle_trade_panel() -> void:
 		if hud.selected_menu == "trade":
 			hud.set_selected_menu("")
 		return
+	if fleet_info != null:
+		fleet_info.close()
+	hud.set_selected_menu("trade")
+	GameState.guide_opened_trade()
 	trade_panel = TradePanel.new()
 	trade_panel.name = "TradePanel"
 	ui.add_child(trade_panel)
@@ -188,6 +198,77 @@ func toggle_trade_panel() -> void:
 		if hud.selected_menu == "trade":
 			hud.set_selected_menu(""))
 	trade_panel.port_pick_requested.connect(markers.close_chooser)
+
+
+func _on_menu(id: String) -> void:
+	if Release.BASIC_GAME:
+		if id == "trade":
+			toggle_trade_panel()
+		elif id in ["fleet", "cargo"]:
+			_toggle_fleet_info(id)
+	elif id == "fleet":
+		GameState.cycle_fleet()
+		locate()
+
+
+func _toggle_fleet_info(id: String) -> void:
+	if not GameState.active():
+		return
+	if trade_panel != null:
+		toggle_trade_panel()
+	if fleet_info != null:
+		var was_cargo := fleet_info.cargo_mode
+		fleet_info.close()
+		if was_cargo == (id == "cargo"):
+			return
+	fleet_info = FleetInfoPanel.new()
+	fleet_info.name = "FleetInfoPanel"
+	fleet_info.cargo_mode = id == "cargo"
+	ui.add_child(fleet_info)
+	hud.set_selected_menu(id)
+	fleet_info.good_pressed.connect(hud.toggle_good)
+	fleet_info.locate_pressed.connect(func() -> void: locate())
+	fleet_info.closed.connect(func() -> void:
+		fleet_info = null
+		if hud.selected_menu == id:
+			hud.set_selected_menu(""))
+
+
+func _refresh_basic_guide() -> void:
+	if basic_guide_bar == null:
+		return
+	basic_guide_bar.refresh()
+	var target := BasicGuide.target_port() if basic_guide_bar.visible else ""
+	if target != markers.guide_id:
+		markers.guide_id = target
+		markers.refresh()
+	var trade_hint := BasicGuide.step() == BasicGuide.AUTO
+	if hud.guide_trade != trade_hint:
+		hud.guide_trade = trade_hint
+		hud.set_selected_menu(hud.selected_menu)
+
+
+func _focus_guide_port() -> void:
+	var id := BasicGuide.target_port()
+	if id == "":
+		return
+	var ll := GlobeMath.to_latlon(GameData.port_vec(id))
+	cam_ctl.focus_on(ll.x, ll.y, Settings.f("camera", "focusDist"), 0.45)
+
+
+func _show_guide_tip() -> void:
+	if not GameState.active() or not GameState.guide_show_tip():
+		return
+	var tip := Label.new()
+	tip.text = tr("Tap a good in the bottom bar to see where it is cheap")
+	tip.add_theme_font_size_override("font_size", 28)
+	tip.add_theme_color_override("font_color", Hud.C_TEXT)
+	tip.add_theme_stylebox_override("normal", Hud.box(Hud.C_CREAM, 18, 12, Hud.C_SHADOW, 4))
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(tip)
+	Hud.place(tip, Vector2(0.5, 1), Vector2(-440, -244), Vector2(880, 60))
+	get_tree().create_timer(6.0).timeout.connect(tip.queue_free)
 
 
 func open_auto_routes() -> void:
