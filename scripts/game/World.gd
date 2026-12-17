@@ -34,6 +34,8 @@ var next_fleet_id: int = 2
 var contracts: Array = []   # transport contracts, open offers and accepted ones (Contracts.gd)
 var progression := Experience.initial()
 var unlocked_ports: Array = []
+const CARGO_EVENTS_MAX := 32
+var cargo_events: Array = []   # not saved: {fleet, port, good, qty (+ loaded / - unloaded)} for the ship popups (§0.1.8)
 var sell_used: Dictionary = {}   # basic-game sale limits drained by sales (SellLimit.gd, §0.1.7)
 var gold_due: int = 0   # cents earned at arrivals not yet moved to SaveData.gold: take_gold_due()
                         # in the same save as the settlement
@@ -352,6 +354,8 @@ func from_dict(d: Variant) -> void:
 			c[k] = int(c[k])
 	for f in fleets:   # JSON brings ids back as floats
 		f["id"] = int(f["id"])
+		if f.has("trade_loop"):
+			f["trade_loop"] = TradeLoop.normalize_record(f["trade_loop"])
 		var v: Dictionary = f["voyage"]
 		if not v.is_empty():
 			v["id"] = int(v["id"])

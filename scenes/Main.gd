@@ -164,8 +164,6 @@ func locate(time: float = 0.6) -> void:
 
 ## Port screen: the market where the fleet is docked, or the departure plan to another port.
 func open_port(id: String) -> void:
-	if trade_panel != null and trade_panel.pick_port(id):
-		return
 	if SaveData.faction == "" or auto_route_panel != null:
 		return
 	if port_panel == null:
@@ -201,7 +199,6 @@ func toggle_trade_panel() -> void:
 		trade_panel = null
 		if hud.selected_menu == "trade":
 			hud.set_selected_menu(""))
-	trade_panel.port_pick_requested.connect(markers.close_chooser)
 
 
 func _on_menu(id: String) -> void:

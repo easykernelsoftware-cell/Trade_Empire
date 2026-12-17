@@ -27,26 +27,42 @@ func _check_panel(t: Node) -> void:
 	main.hud.menu_buttons["trade"].pressed.emit()
 	var p: TradePanel = main.trade_panel
 	t.check(p != null and p._action.disabled, "left Trade button opens an incomplete draft")
-	p._map_buttons["a"].pressed.emit()
-	main.open_port("nagasaki")
-	p._change("b", "hirado")
-	p._change("outbound", "silver")
-	p._change("inbound", "raw_silk")
-	t.check(p._spec == SPEC and main.port_panel == null and not p._action.disabled and p._profit.text.length() > 0,
-		"map port pick and direction choices enable the forecast and start")
+	_add_port(p, "nagasaki")
+	_add_port(p, "hirado")
+	p._set_stop(0, "buy", "silver")
+	p._set_stop(1, "sell", ["silver"])
+	p._set_stop(1, "buy", "raw_silk")
+	p._set_stop(0, "sell", ["raw_silk"])
+	var spec: Dictionary = TradeLoop.normalize(SPEC)
+	t.check(p._spec == spec and not p._action.disabled and p._profit.text.length() > 0,
+		"adding ports and choosing goods enables the forecast and start")
+	p._move(0, 1)
+	t.check(TradeLoop.ports(p._spec) == ["hirado", "nagasaki"], "▲▼ reorders the visiting order")
+	p._move(1, -1)
+	t.check(TradeLoop.ports(p._spec) == ["nagasaki", "hirado"], "moving back restores the order")
 	main.hud.menu_buttons["trade"].pressed.emit()
 	main.hud.menu_buttons["trade"].pressed.emit()
 	p = main.trade_panel
-	t.check(p._spec == SPEC, "reopening the panel recalls the saved draft")
-	p._change("outbound", "raw_silk")
-	t.check(p._action.disabled, "loss-making outgoing goods cannot start")
-	p._change("outbound", "silver")
+	t.check(p._spec == spec, "reopening the panel recalls the saved draft")
+	p._set_stop(0, "sell", ["raw_silk", "silver"])
+	t.check(p._spec == spec, "a port cannot sell the good it buys")
+	p._set_stop(1, "sell", [])
+	t.check(p._action.disabled and p._status.text.length() > 0, "a bought good with no selling port cannot start")
+	p._set_stop(1, "sell", ["silver"])
 	p._action.pressed.emit()
-	t.check(TradeLoop.running(GameState.main_fleet()) and p._action.text == p.tr("Stop trade"),
+	t.check(TradeLoop.running(GameState.main_fleet()) and p._action.text.ends_with(p.tr("Stop trade")),
 		"panel starts trading and offers stop")
 	main.open_port("hirado")
 	t.check(main.port_panel != null, "ordinary port viewing still works with the trade panel open")
 	main.free()
+
+
+func _add_port(p: TradePanel, port: String) -> void:
+	var popup := p._add.get_popup()
+	for i in popup.item_count:
+		if popup.get_item_metadata(i) == port:
+			popup.id_pressed.emit(popup.get_item_id(i))
+			return
 
 
 func _check_laps(t: Node) -> void:

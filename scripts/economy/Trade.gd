@@ -41,6 +41,7 @@ static func buy(w: World, fleet_id: int, good_id: String, qty: int, faction_id: 
 	if apply:
 		w.market.trade(ctx["port"], good_id, qty, Market.BUY, w.day(), premium)
 		_add_lot(f, good_id, ctx["port"], w.day(), qty, int(q["total"]))
+		note(w, f, ctx["port"], good_id, qty)
 	return q
 
 
@@ -52,6 +53,13 @@ static func _add_lot(f: Dictionary, good_id: String, port_id: String, day: int, 
 			lot["cost"] = int(lot["cost"]) + cost
 			return
 	f["cargo"].append({"good": good_id, "port": port_id, "day": day, "qty": qty, "cost": cost, "sea_days": 0.0})
+
+
+## Queues a load (+) or unload (-) for the ship popups (World.cargo_events, design.md §0.1.8).
+static func note(w: World, f: Dictionary, port_id: String, good_id: String, qty: int) -> void:
+	w.cargo_events.append({"fleet": int(f["id"]), "port": port_id, "good": good_id, "qty": qty})
+	while w.cargo_events.size() > World.CARGO_EVENTS_MAX:
+		w.cargo_events.pop_front()
 
 
 ## Units of a good the fleet owns (contract cargo is the client's: never sold, never counted here).
@@ -109,6 +117,7 @@ static func sell(w: World, fleet_id: int, good_id: String, qty: int, faction_id:
 	if apply:
 		f["cargo"] = f["cargo"].filter(func(l: Dictionary) -> bool: return int(l["qty"]) > 0)
 		SellLimit.take(w, port_id, good_id, qty)
+		note(w, f, port_id, good_id, -qty)
 	else:
 		if not w.market.fixed_prices:
 			w.market.stocks[port_id][good_id] = stock_before

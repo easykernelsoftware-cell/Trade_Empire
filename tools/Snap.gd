@@ -10,6 +10,8 @@ extends Node
 
 ## B-5: trade=a,b,outbound[,inbound], trade_run=1 starts it, trade_finish=1 requests stop.
 
+## B-9: with trade=..., loop=port:buy:qty:sell+sell/port:... replaces it by a 2-5 port loop.
+
 ## B-6: info=cargo/fleet opens that panel, guide=skip hides the onboarding for a panel capture.
 
 func _ready() -> void:
@@ -70,7 +72,9 @@ func _ready() -> void:
 			main.port_panel._rebuild()
 	if args.has("trade"):
 		var items := str(args["trade"]).split(",")
-		var spec := {"a": items[0], "b": items[1], "outbound": items[2], "inbound": items[3] if items.size() > 3 else ""}
+		var spec: Dictionary = {"a": items[0], "b": items[1], "outbound": items[2], "inbound": items[3] if items.size() > 3 else ""}
+		if args.has("loop"):
+			spec = _loop_spec(str(args["loop"]))
 		GameState.save_trade_draft(spec)
 		if args.has("trade_run"):
 			GameState.start_trade(spec)
@@ -97,3 +101,12 @@ func _ready() -> void:
 	img.save_png(out)
 	print("Snap saved ", out, " ", img.get_size())
 	get_tree().quit()
+
+
+func _loop_spec(text: String) -> Dictionary:
+	var stops := []
+	for part in text.split("/"):
+		var f := part.split(":")
+		var sells: Array = Array(f[3].split("+", false)) if f.size() > 3 else []
+		stops.append(TradeLoop.make_stop(f[0], f[1] if f.size() > 1 else "", int(f[2]) if f.size() > 2 else 0, sells))
+	return {"stops": stops}

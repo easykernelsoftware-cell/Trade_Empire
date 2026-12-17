@@ -17,7 +17,7 @@ func run(t: Node) -> void:
 	m.hud.menu_buttons["trade"].pressed.emit()
 	var draft: Dictionary = GameState.main_fleet().get("trade_loop", {}).get("spec", {})
 	t.check(BasicGuide.step() == BasicGuide.DONE and m.trade_panel != null and not m.basic_guide_bar.visible
-		and draft == {"a": "nagasaki", "b": "hirado", "outbound": "silver", "inbound": ""},
+		and draft == TradeLoop.normalize({"a": "nagasaki", "b": "hirado", "outbound": "silver", "inbound": ""}),
 		"opening trade completes the guide and prefills the last profitable manual leg")
 	m.free()
 	_check_resume_and_skip(t)
@@ -169,7 +169,7 @@ func _check_parallel_routes(t: Node, info: FleetInfoPanel) -> void:
 	for id in routes:
 		var fleet := GameState.world().fleet(id)
 		var assignment: Dictionary = fleet.get("trade_loop", {})
-		t.check(fleet["state"] == "sailing" and assignment.get("spec", {}).get("b") == routes[id],
+		t.check(fleet["state"] == "sailing" and TradeLoop.ports(assignment.get("spec", {"stops": []}))[1] == routes[id],
 			"ship %d resumes sailing its own route after reload" % id)
 		var eta := float(fleet["voyage"].get("eta", GameState.world().game_seconds))
 		steps = maxi(steps, ceili(eta - GameState.world().game_seconds) + 1)

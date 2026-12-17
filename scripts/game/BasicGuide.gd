@@ -71,7 +71,7 @@ static func record_sale(port: String, good: String, sale: Dictionary) -> void:
 
 static func prefill() -> Dictionary:
 	var last: Dictionary = SaveData.basic_guide.get("last_leg", {})
-	if not last.is_empty() and TradeLoop.draft_valid(last, GameState.world().unlocked_ports):
+	if not last.is_empty() and TradeLoop.draft_valid(TradeLoop.normalize(last), GameState.world().unlocked_ports):
 		return last.duplicate()
 	var home := SaveData.start_port
 	var away := partner()

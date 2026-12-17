@@ -53,7 +53,7 @@ static func _event_text(e: Dictionary) -> String:
 	var port := GameData.port_name(str(e.get("port", "")))
 	match str(e.get("kind", "")):
 		"trade_finished":
-			return TranslationServer.translate("Trade ended · total %s · %d round trips") % [
+			return TranslationServer.translate("Trade ended · total %s · %d laps") % [
 				TradePanel.signed_gold(int(e["profit"])), int(e["laps"])]
 		"arrival":
 			return TranslationServer.translate("Arrived at %s") % port

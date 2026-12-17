@@ -297,12 +297,13 @@ func tutorial_set(step: int) -> void:
 
 
 func save_trade_draft(spec: Dictionary) -> Dictionary:
+	spec = TradeLoop.normalize(spec)
 	var fleet := main_fleet()
 	var reason := _trade_setup_error(fleet, spec)
 	if reason != "":
 		return {"ok": false, "reason": reason}
 	var saved := SaveData.commit(func() -> void:
-		fleet["trade_loop"] = {"spec": spec.duplicate(), "run": {}})
+		fleet["trade_loop"] = {"spec": spec.duplicate(true), "run": {}})
 	return _finish({"ok": true}, saved)
 
 
@@ -315,6 +316,7 @@ func _trade_setup_error(fleet: Dictionary, spec: Dictionary) -> String:
 
 
 func trade_start_error(spec: Dictionary) -> String:
+	spec = TradeLoop.normalize(spec)
 	var fleet := main_fleet()
 	var reason := _trade_setup_error(fleet, spec)
 	if reason != "":
@@ -331,6 +333,7 @@ func trade_start_error(spec: Dictionary) -> String:
 
 
 func start_trade(spec: Dictionary) -> Dictionary:
+	spec = TradeLoop.normalize(spec)
 	var reason := trade_start_error(spec)
 	if reason != "":
 		return {"ok": false, "reason": reason}
@@ -338,7 +341,7 @@ func start_trade(spec: Dictionary) -> Dictionary:
 	var home := TradeLoop.start_port(fleet["port"], spec)
 	var saved := SaveData.commit(func() -> void:
 		fleet["cargo"] = TradeLoop.kept_cargo(fleet, spec)
-		fleet["trade_loop"] = {"spec": spec.duplicate(), "run": TradeLoop.new_run(home)}
+		fleet["trade_loop"] = {"spec": spec.duplicate(true), "run": TradeLoop.new_run(home)}
 		BasicGuide.reach(BasicGuide.DONE)
 		_step_trade_if_ready())
 	return _finish({"ok": true}, saved)
@@ -380,7 +383,7 @@ func guide_opened_trade() -> void:
 	if BasicGuide.step() != BasicGuide.AUTO:
 		return
 	var fleet := main_fleet()
-	var draft := BasicGuide.prefill()
+	var draft: Dictionary = TradeLoop.normalize(BasicGuide.prefill())
 	var saved := SaveData.commit(func() -> void:
 		var spec: Dictionary = fleet.get("trade_loop", {}).get("spec", {})
 		if (spec.is_empty() or spec == TradeLoop.draft()) and TradeLoop.draft_valid(draft, world().unlocked_ports):

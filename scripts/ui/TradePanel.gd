@@ -1,72 +1,88 @@
 class_name TradePanel
 extends PanelContainer
+## Trade setup (design.md §0.1.6): ship, 2-5 ports in visiting order (▲▼ to reorder), per port one good to buy and
+## any goods to sell with their sale room (§0.1.7), the simulated first lap, and start / stop.
+## Every change is saved at once as the fleet's draft; nothing can change while the fleet trades.
 
 signal closed
-signal port_pick_requested
 
-const WIDTH := 660
 const TOUCH := Vector2(88, 88)
+const PORT_ART := preload("res://assets/art/map/port_badge_normal.png")
+const C_BUY := Color("#E3F3DD")
+const C_SELL := Color("#FCE9D6")
+const C_WARN := Color("#8F4509")
+const C_SOFT := Color("#7A6650")
 
-var _box: VBoxContainer
-var _controls: Dictionary = {}
-var _map_buttons: Dictionary = {}
 var _fleet: OptionButton
 var _capacity: Label
+var _count: Label
+var _add: MenuButton
+var _rows: VBoxContainer
+var _route: Label
 var _profit: Label
 var _estimate: Label
 var _status: Label
 var _warning: Label
 var _action: Button
-var _pick := ""
+var _rooms: Array = []   # [Label, port, good] refreshed every half second
 var _key: Array = []
 var _spec := TradeLoop.draft()
+var _timer := Timer.new()
 
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel", Hud.box(Hud.C_CREAM, 32, 24, Hud.C_SHADOW, 8))
-	anchor_top = 0.0
-	anchor_bottom = 1.0
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	offset_left = Hud.SAFE + Hud.MENU_SIZE + 24
-	offset_right = offset_left + WIDTH
-	offset_top = 104
-	offset_bottom = -196
+	offset_right = -Hud.SAFE - 24
+	offset_top = 40
+	offset_bottom = -40
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 8)
+	stack.add_theme_constant_override("separation", 10)
 	add_child(stack)
+	_build_header(stack)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 16)
+	stack.add_child(bar)
+	_build_ship_row(bar)
+	_build_port_header(bar)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 12
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(scroll)
-	_box = VBoxContainer.new()
-	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_box.add_theme_constant_override("separation", 8)
-	scroll.add_child(_box)
-	_build_header()
-	_build_fields()
-	_profit = _label("", 42)
-	_estimate = _label("", 26)
-	_status = _label("", 25)
-	_box.add_child(_profit)
-	_box.add_child(_estimate)
-	_box.add_child(_status)
-	_warning = _label("", 25)
-	_warning.add_theme_color_override("font_color", Color("#8F4509"))
-	_warning.hide()
-	stack.add_child(_warning)
+	_rows = VBoxContainer.new()
+	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rows.add_theme_constant_override("separation", 8)
+	scroll.add_child(_rows)
+	_route = _label("", 26, C_SOFT)
+	_route.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(_route)
+	_build_result(stack)
 	_action = _button("", Hud.C_PLUS)
+	_action.custom_minimum_size.y = 104
+	_action.add_theme_font_size_override("font_size", 38)
 	stack.add_child(_action)
 	_action.pressed.connect(_on_action)
+	_timer.wait_time = 0.5
+	_timer.timeout.connect(_tick)
+	add_child(_timer)
+	_timer.start()
 	GameState.changed.connect(refresh)
+	GameState.fleet_selected.connect(refresh)
 	refresh()
 
 
-func _build_header() -> void:
+func _build_header(stack: VBoxContainer) -> void:
 	var header := HBoxContainer.new()
-	_box.add_child(header)
-	var title := _label(tr("Trade"), 46)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
+	header.add_theme_constant_override("separation", 16)
+	stack.add_child(header)
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.add_theme_constant_override("separation", 0)
+	header.add_child(titles)
+	titles.add_child(_label("⇄ " + tr("Trade setup"), 46))
+	titles.add_child(_label(tr("Register ports in order and choose what to load and unload at each"), 24, C_SOFT))
 	var close := _button("×")
 	close.pressed.connect(func() -> void:
 		hide()
@@ -75,156 +91,109 @@ func _build_header() -> void:
 	header.add_child(close)
 
 
-func _build_fields() -> void:
-	var row := _field_row(tr("Ship"))
-	_fleet = _option(row)
-	_capacity = _label("", 24)
-	_capacity.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_capacity.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(_capacity)
-	var ports := HBoxContainer.new()
-	ports.add_theme_constant_override("separation", 12)
-	_box.add_child(ports)
-	_add_port(ports, "a", tr("Port A"))
-	_add_port(ports, "b", tr("Port B"))
-	_add_goods("outbound", tr("Outbound"))
-	_add_goods("inbound", tr("Inbound"))
-
-
-func _field_row(text: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	_box.add_child(row)
-	var caption := _label(text, 29)
-	caption.custom_minimum_size.x = 94
+func _build_ship_row(row: HBoxContainer) -> void:
+	var caption := _label(tr("Ship"), 30)
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(caption)
-	return row
+	_fleet = _option(row, 420)
+	_fleet.item_selected.connect(func(index: int) -> void: GameState.select_fleet(int(_fleet.get_item_metadata(index))))
+	_capacity = _label("", 28)
+	_capacity.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_capacity)
 
 
-func _add_port(parent: HBoxContainer, key: String, caption: String) -> void:
-	var cell := VBoxContainer.new()
-	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(cell)
-	cell.add_child(_label(caption, 27))
+func _build_port_header(row: HBoxContainer) -> void:
+	var caption := _label(tr("Ports (visiting order)"), 30)
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(caption)
+	_count = _label("", 26, C_SOFT)
+	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_count)
+	_add = _menu("+ " + tr("Add port"), Hud.C_PLUS)
+	_add.get_popup().id_pressed.connect(func(index: int) -> void:
+		var port := str(_add.get_popup().get_item_metadata(_add.get_popup().get_item_index(index)))
+		var draft := _spec.duplicate(true)
+		draft["stops"].append(TradeLoop.make_stop(port))
+		_save(draft))
+	row.add_child(_add)
+
+
+func _build_result(stack: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	cell.add_child(row)
-	_controls[key] = _option(row)
-	_controls[key].item_selected.connect(_option_picked.bind(key))
-	var map := _button(tr("Map"))
-	row.add_child(map)
-	map.pressed.connect(func() -> void:
-		_pick = "" if _pick == key else key
-		port_pick_requested.emit()
-		refresh())
-	_map_buttons[key] = map
+	row.add_theme_constant_override("separation", 24)
+	stack.add_child(row)
+	_profit = _label("", 42)
+	_profit.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(_profit)
+	_estimate = _label("", 27)
+	_estimate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_estimate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_estimate.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_estimate)
+	_warning = _label("", 25, C_WARN)
+	_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(_warning)
+	_status = _label("", 25)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(_status)
 
 
-func _add_goods(key: String, title: String) -> void:
-	_controls[key] = _option(_field_row(title))
-	_controls[key].item_selected.connect(_option_picked.bind(key))
+# ---- small widgets ----
 
-
-func _option(row: HBoxContainer) -> OptionButton:
-	var select := OptionButton.new()
-	select.custom_minimum_size = TOUCH
-	select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	select.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	select.add_theme_font_size_override("font_size", 28)
-	select.add_theme_constant_override("icon_max_width", 52)
-	select.get_popup().add_theme_font_size_override("font_size", 28)
-	select.get_popup().add_theme_constant_override("v_separation", 56)
-	select.get_popup().add_theme_constant_override("icon_max_width", 48)
-	Hud.style_button(select, Color.WHITE, Hud.C_TEXT, 18)
-	select.add_theme_color_override("font_disabled_color", Color("#655E52"))
-	row.add_child(select)
-	return select
+func _label(text: String, font_size: int, color: Color = Hud.C_TEXT) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	return label
 
 
 func _button(text: String, background: Color = Color.WHITE) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = TOUCH
-	button.add_theme_font_size_override("font_size", 28)
+	button.add_theme_font_size_override("font_size", 30)
 	Hud.style_button(button, background, Hud.C_TEXT)
 	button.add_theme_stylebox_override("disabled", Hud.box(Color("#E0DCD0"), 22, 7))
 	button.add_theme_color_override("font_disabled_color", Color("#686257"))
 	return button
 
 
-func _label(text: String, font_size: int) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", Hud.C_TEXT)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return label
+func _menu(text: String, background: Color = Color.WHITE) -> MenuButton:
+	var menu := MenuButton.new()
+	menu.text = text
+	menu.flat = false
+	menu.custom_minimum_size = TOUCH
+	menu.add_theme_font_size_override("font_size", 28)
+	Hud.style_button(menu, background, Hud.C_TEXT, 18)
+	menu.add_theme_stylebox_override("disabled", Hud.box(Color("#E0DCD0"), 18, 7))
+	_style_popup(menu.get_popup())
+	return menu
 
 
-func refresh() -> void:
-	var fleet := GameState.main_fleet()
-	if fleet.is_empty():
-		return
-	_spec = fleet.get("trade_loop", {}).get("spec", TradeLoop.draft())
-	var run := TradeLoop.run_state(fleet)
-	var running := not run.is_empty()
-	if running:
-		_pick = ""
-	var key := [SaveData.world_epoch, GameState.world().unlocked_ports.duplicate(), _spec.duplicate(), running]
-	if key != _key:
-		_key = key
-		_fill_choices(fleet, running)
-	for port in _map_buttons:
-		var button: Button = _map_buttons[port]
-		Hud.style_button(button, Hud.C_SELECTED if _pick == port else Color.WHITE, Hud.C_TEXT)
-		button.add_theme_stylebox_override("disabled", Hud.box(Color("#E0DCD0"), 22, 7))
-	if running:
-		_show_run(run)
-	else:
-		_show_estimate(fleet)
+func _style_popup(popup: PopupMenu) -> void:
+	popup.add_theme_font_size_override("font_size", 28)
+	popup.add_theme_constant_override("v_separation", 56)
+	popup.add_theme_constant_override("icon_max_width", 48)
 
 
-func _fill_choices(fleet: Dictionary, running: bool) -> void:
-	_fleet.clear()
-	var names := PackedStringArray()
-	for ship in fleet["ships"]:
-		names.append(GameData.ship_name(ship))
-	_fleet.add_item(" / ".join(names))
-	_fleet.select(0)
-	_fleet.disabled = running
-	_capacity.text = tr("Capacity %d") % Voyage.capacity(fleet["ships"], fleet.get("upgrades", []))
-	for key in ["a", "b"]:
-		var select: OptionButton = _controls[key]
-		select.clear()
-		_add_choice(select, "", tr("Choose a port"))
-		var other: String = _spec["b" if key == "a" else "a"]
-		for id in GameState.world().unlocked_ports:
-			if id != other:
-				_add_choice(select, id, GameData.port_name(id))
-		select.disabled = running
-		_map_buttons[key].disabled = running
-		_select_id(select, _spec[key])
-	_fill_goods("outbound", _spec["a"], _spec["b"], running)
-	_fill_goods("inbound", _spec["b"], _spec["a"], running)
+func _option(row: Container, width: float) -> OptionButton:
+	var select := OptionButton.new()
+	select.custom_minimum_size = Vector2(width, TOUCH.y)
+	select.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	select.add_theme_font_size_override("font_size", 28)
+	select.add_theme_constant_override("icon_max_width", 52)
+	_style_popup(select.get_popup())
+	Hud.style_button(select, Color.WHITE, Hud.C_TEXT, 18)
+	select.add_theme_color_override("font_disabled_color", Color("#655E52"))
+	row.add_child(select)
+	return select
 
 
-func _fill_goods(key: String, from: String, to: String, running: bool) -> void:
-	var select: OptionButton = _controls[key]
-	select.clear()
-	_add_choice(select, "", tr("Empty hold") if key == "inbound" else tr("Choose a good"))
-	for id in GameData.port(from).get("trades", []):
-		var reason := TradeLoop.good_error(from, to, id) if to != "" else ""
-		var text := GameData.good_name(id)
-		if reason != "":
-			text += " · " + reason_text(reason)
-		_add_choice(select, id, text, Hud.good_art(id))
-		select.set_item_disabled(select.item_count - 1, reason != "")
-	select.disabled = running or from == "" or to == ""
-	_select_id(select, _spec[key])
-
-
-func _add_choice(select: OptionButton, id: String, text: String, icon: Texture2D = null) -> void:
+func _add_choice(select: OptionButton, id: Variant, text: String, icon: Texture2D = null) -> void:
 	if icon == null:
 		select.add_item(text)
 	else:
@@ -232,7 +201,7 @@ func _add_choice(select: OptionButton, id: String, text: String, icon: Texture2D
 	select.set_item_metadata(select.item_count - 1, id)
 
 
-func _select_id(select: OptionButton, id: String) -> void:
+func _select_id(select: OptionButton, id: Variant) -> void:
 	for i in select.item_count:
 		if select.get_item_metadata(i) == id:
 			select.select(i)
@@ -240,81 +209,317 @@ func _select_id(select: OptionButton, id: String) -> void:
 	select.select(0)
 
 
-func _option_picked(index: int, key: String) -> void:
-	_change(key, str(_controls[key].get_item_metadata(index)))
+func _section(color: Color) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", Hud.box(color, 16, 8))
+	return box
 
 
-func _change(key: String, id: String) -> void:
-	var draft := _spec.duplicate()
-	draft[key] = id
-	for field in ["outbound", "inbound"]:
-		if draft[field] != "" and GameData.market(draft["a" if field == "outbound" else "b"], draft[field]).is_empty():
-			draft[field] = ""
+# ---- state ----
+
+func refresh() -> void:
+	var fleet := GameState.main_fleet()
+	if fleet.is_empty():
+		return
+	_spec = TradeLoop.normalize(fleet.get("trade_loop", {}).get("spec", TradeLoop.draft()))
+	var run := TradeLoop.run_state(fleet)
+	var running := not run.is_empty()
+	var key := [SaveData.world_epoch, int(fleet["id"]), GameState.world().fleets.size(),
+		GameState.world().unlocked_ports.duplicate(), _spec.duplicate(true), running]
+	if key != _key:
+		_key = key
+		_fill_fleets(fleet, running)
+		_fill_add(running)
+		_build_rows(running)
+	_route.text = _route_text()
+	if running:
+		_show_run(run)
+	else:
+		_show_estimate(fleet)
+
+
+func _tick() -> void:
+	for entry in _rooms:
+		if is_instance_valid(entry[0]):
+			entry[0].text = _room_text(entry[1], entry[2])
+	var fleet := GameState.main_fleet()
+	if not fleet.is_empty() and not TradeLoop.running(fleet):
+		_show_estimate(fleet)
+
+
+func _fill_fleets(fleet: Dictionary, running: bool) -> void:
+	_fleet.clear()
+	for f in GameState.world().fleets:
+		var names := PackedStringArray()
+		for ship in f["ships"]:
+			names.append(GameData.ship_name(ship))
+		var text := "%d. %s" % [int(f["id"]), " / ".join(names)]
+		if TradeLoop.running(f):
+			text += " · " + tr("Trading")
+		_add_choice(_fleet, int(f["id"]), text)
+	_select_id(_fleet, int(fleet["id"]))
+	_fleet.disabled = GameState.world().fleets.size() < 2
+	_capacity.text = tr("Capacity %d") % Voyage.capacity(fleet["ships"], fleet.get("upgrades", []))
+
+
+func _fill_add(running: bool) -> void:
+	var popup := _add.get_popup()
+	popup.clear()
+	var used := TradeLoop.ports(_spec)
+	for id in GameState.world().unlocked_ports:
+		if id not in used:
+			popup.add_icon_item(PORT_ART, GameData.port_name(id))
+			popup.set_item_metadata(popup.item_count - 1, id)
+	_count.text = tr("Registered %d/%d") % [used.size(), TradeLoop.MAX_STOPS]
+	_add.disabled = running or used.size() >= TradeLoop.MAX_STOPS or popup.item_count == 0
+
+
+func _save(draft: Dictionary) -> void:
 	var result := GameState.save_trade_draft(draft)
 	if not result["ok"]:
 		_key.clear()
 		refresh()
 		_status.text = reason_text(result["reason"])
-		_status.show()
 
 
-## Consumes a normal globe port selection only while a map pick is pending.
-func pick_port(id: String) -> bool:
-	if _pick == "":
-		return false
-	var other: String = _spec["b" if _pick == "a" else "a"]
-	if not GameState.world().port_unlocked(id) or id == other:
-		return false
-	var key := _pick
-	_pick = ""
-	_change(key, id)
-	return true
+# ---- port rows ----
 
+func _build_rows(running: bool) -> void:
+	_rooms.clear()
+	for child in _rows.get_children():
+		_rows.remove_child(child)
+		child.queue_free()
+	var stops: Array = _spec["stops"]
+	if stops.is_empty():
+		_rows.add_child(_label(tr("Add at least two unlocked ports"), 28, C_SOFT))
+	for i in stops.size():
+		_rows.add_child(_stop_row(i, running))
+
+
+func _stop_row(index: int, running: bool) -> PanelContainer:
+	var stop: Dictionary = _spec["stops"][index]
+	var card := _section(Color("#FFF9EB"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	var up := _button("▲")
+	up.disabled = running or index == 0
+	up.pressed.connect(_move.bind(index, -1))
+	row.add_child(up)
+	var down := _button("▼")
+	down.disabled = running or index == _spec["stops"].size() - 1
+	down.pressed.connect(_move.bind(index, 1))
+	row.add_child(down)
+	row.add_child(_port_cell(index, stop["port"]))
+	row.add_child(_buy_cell(index, stop, running))
+	row.add_child(_sell_cell(index, stop, running))
+	var remove := _button("🗑")
+	remove.disabled = running
+	remove.pressed.connect(func() -> void:
+		var draft := _spec.duplicate(true)
+		draft["stops"].remove_at(index)
+		_save(draft))
+	row.add_child(remove)
+	return card
+
+
+func _port_cell(index: int, port: String) -> Control:
+	var cell := HBoxContainer.new()
+	cell.custom_minimum_size.x = 300
+	cell.add_theme_constant_override("separation", 8)
+	var number := _label(str(index + 1), 30, Color.WHITE)
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	number.custom_minimum_size = Vector2(52, 52)
+	number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var badge := PanelContainer.new()
+	badge.add_theme_stylebox_override("panel", Hud.box(Hud.C_TEAL, 26))
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.add_child(number)
+	cell.add_child(badge)
+	var art := TextureRect.new()
+	art.texture = PORT_ART
+	art.custom_minimum_size = Vector2(64, 64)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cell.add_child(art)
+	var name := _label(GameData.port_name(port), 30)
+	name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cell.add_child(name)
+	return cell
+
+
+func _buy_cell(index: int, stop: Dictionary, running: bool) -> Control:
+	var box := _section(C_BUY)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	box.add_child(col)
+	col.add_child(_label(tr("Buy (load)"), 22, Color("#266446")))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	col.add_child(row)
+	var good := _option(row, 300)
+	_add_choice(good, "", tr("None"))
+	for id in GameData.port(stop["port"]).get("trades", []):
+		if id in stop["sell"]:
+			continue
+		var text := GameData.good_name(id)
+		if _sale_price(id, index) <= Market.fixed_price(stop["port"], id):
+			text += " · " + tr("Loss")
+		_add_choice(good, id, text, Hud.good_art(id))
+	_select_id(good, stop["buy"])
+	good.disabled = running
+	good.item_selected.connect(func(i: int) -> void: _set_stop(index, "buy", str(good.get_item_metadata(i))))
+	var qty := _option(row, 170)
+	_add_choice(qty, 0, tr("Max"))
+	var capacity := Voyage.capacity(GameState.main_fleet()["ships"], GameState.main_fleet().get("upgrades", []))
+	for n in range(10, capacity, 10):
+		_add_choice(qty, n, tr("%d units") % n)
+	_select_id(qty, int(stop["buy_qty"]))
+	qty.disabled = running or stop["buy"] == ""
+	qty.item_selected.connect(func(i: int) -> void: _set_stop(index, "buy_qty", int(qty.get_item_metadata(i))))
+	return box
+
+
+func _sell_cell(index: int, stop: Dictionary, running: bool) -> Control:
+	var box := _section(C_SELL)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	box.add_child(col)
+	col.add_child(_label(tr("Sell (unload)"), 22, Color("#984805")))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	col.add_child(row)
+	var port: String = stop["port"]
+	for good in stop["sell"]:
+		var chip := _button("")
+		chip.icon = Hud.good_art(good)
+		chip.expand_icon = false
+		chip.add_theme_constant_override("icon_max_width", 48)
+		chip.add_theme_font_size_override("font_size", 24)
+		chip.tooltip_text = GameData.good_name(good)
+		chip.disabled = running
+		chip.pressed.connect(func() -> void:
+			var sells: Array = stop["sell"].duplicate()
+			sells.erase(good)
+			_set_stop(index, "sell", sells))
+		row.add_child(chip)
+		_rooms.append([chip, port, good])
+		chip.text = _room_text(port, good)
+	var add := _menu("+")
+	add.disabled = running
+	for id in GameData.port(port).get("trades", []):
+		if id != stop["buy"] and id not in stop["sell"]:
+			add.get_popup().add_icon_item(Hud.good_art(id), GameData.good_name(id))
+			add.get_popup().set_item_metadata(add.get_popup().item_count - 1, id)
+	add.disabled = running or add.get_popup().item_count == 0
+	add.get_popup().id_pressed.connect(func(id: int) -> void:
+		var sells: Array = stop["sell"].duplicate()
+		sells.append(str(add.get_popup().get_item_metadata(add.get_popup().get_item_index(id))))
+		_set_stop(index, "sell", sells))
+	row.add_child(add)
+	return box
+
+
+func _room_text(port: String, good: String) -> String:
+	return "%d/%d" % [SellLimit.room(GameState.world(), port, good), SellLimit.max_units(port, good)]
+
+
+## Best price among the other stops that sell `good` (0 if none).
+func _sale_price(good: String, index: int) -> int:
+	var best := 0
+	for i in _spec["stops"].size():
+		var stop: Dictionary = _spec["stops"][i]
+		if i != index and good in stop["sell"]:
+			best = maxi(best, Market.fixed_price(stop["port"], good))
+	return best
+
+
+func _set_stop(index: int, field: String, value: Variant) -> void:
+	var draft := _spec.duplicate(true)
+	var stop: Dictionary = draft["stops"][index]
+	stop[field] = value
+	if field == "buy":
+		stop["sell"].erase(value)
+		if value == "":
+			stop["buy_qty"] = 0
+	_save(draft)
+
+
+func _move(index: int, offset: int) -> void:
+	var draft := _spec.duplicate(true)
+	var stops: Array = draft["stops"]
+	var other := index + offset
+	if other < 0 or other >= stops.size():
+		return
+	var moved: Dictionary = stops[index]
+	stops[index] = stops[other]
+	stops[other] = moved
+	_save(draft)
+
+
+func _route_text() -> String:
+	var names: Array = TradeLoop.ports(_spec).map(func(port: String) -> String: return GameData.port_name(port))
+	if names.size() < 2:
+		return ""
+	names.append(names[0])
+	return tr("%s (visits in registered order)") % " → ".join(PackedStringArray(names))
+
+
+# ---- result ----
 
 func _show_estimate(fleet: Dictionary) -> void:
-	var plan := TradeLoop.forecast(fleet, _spec, SaveData.gold)
 	var error := GameState.trade_start_error(_spec)
 	_action.disabled = error != ""
-	_action.text = tr("Start trade")
+	_action.text = "▶ " + tr("Start trade")
+	_status.text = reason_text(error, TradeLoop.unsold_good(_spec)) if error != "" else ""
+	var plan := TradeLoop.forecast(fleet, _spec, SaveData.gold) if error == "" else {}
 	_profit.text = ""
 	_estimate.text = ""
-	_profit.visible = not plan.is_empty()
-	_estimate.visible = not plan.is_empty()
-	_warning.hide()
-	_status.text = reason_text(error) if error != "" else ""
-	if _pick != "":
-		_status.text = tr("Choose an unlocked port on the globe")
-	_status.visible = not _status.text.is_empty()
+	_warning.text = ""
 	if plan.is_empty():
 		return
-	_profit.text = tr("One round trip %s") % signed_gold(plan["profit"])
-	var per_minute := roundi(float(plan["profit"]) * 60.0 / maxf(1.0, float(plan["seconds"])))
-	var lines := PackedStringArray([
-		tr("%d s round trip · %s per minute") % [ceili(plan["seconds"]), signed_gold(per_minute)],
-		tr("Outbound %s · inbound %s") % [signed_gold(plan["a"]["profit"]), signed_gold(plan["b"]["profit"])],
-	])
+	if not plan["complete"]:
+		_profit.text = tr("Waiting for gold")
+		return
+	var per_minute := roundi(float(plan["profit"]) * 60.0 / maxf(1.0, float(plan["seconds"])) / 100.0) * 100
+	_profit.text = tr("One lap %s") % signed_gold(plan["profit"])
+	_estimate.text = tr("Lap %s · %s per minute") % [_duration(plan["seconds"]), signed_gold(per_minute)]
+	_warning.text = "\n".join(_warnings(fleet, plan))
+
+
+func _warnings(fleet: Dictionary, plan: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for item in plan["limited"]:
+		lines.append(tr("%s takes only %d %s now (sale limit)") % [GameData.port_name(item["port"]), int(item["sold"]),
+			GameData.good_name(item["good"])])
+	if plan["discarded"] > 0:
+		lines.append(tr("%d units not traded on this route will be discarded") % int(plan["discarded"]))
 	if plan["cargo_profit"] != 0:
 		lines.append(tr("Existing cargo profit %s") % signed_gold(plan["cargo_profit"]))
-	if plan["discarded"] > 0:
-		_warning.text = tr("%d units not traded on this route will be discarded") % int(plan["discarded"])
-		_warning.show()
-	for leg in [plan["a"], plan["b"]]:
-		if leg["good"] != "" and int(leg["quantity"]) < int(plan["capacity"]):
-			lines.append(tr("Only %d units affordable at %s") % [int(leg["quantity"]), GameData.port_name(leg["from"])] if leg["limited_gold"]
-				else tr("%s · can buy %d units") % [GameData.port_name(leg["from"]), int(leg["quantity"])])
-	if fleet["port"] not in [_spec["a"], _spec["b"]]:
+	if fleet["port"] not in TradeLoop.ports(_spec):
 		lines.append(tr("First sails to %s") % GameData.port_name(plan["start"]))
-	_estimate.text = "\n".join(lines)
+	return lines
+
+
+static func _duration(seconds: float) -> String:
+	var whole := ceili(seconds)
+	if whole < 60:
+		return TranslationServer.translate("%d s") % whole
+	return TranslationServer.translate("%d min %d s") % [whole / 60, whole % 60]
 
 
 func _show_run(run: Dictionary) -> void:
-	_warning.hide()
+	_warning.text = ""
+	_estimate.text = ""
 	_action.disabled = false
-	_action.text = tr("Continue trade") if run["finishing"] else tr("Stop trade")
+	_action.text = ("▶ " + tr("Continue trade")) if run["finishing"] else ("■ " + tr("Stop trade"))
 	_profit.text = run_summary(run)
-	_profit.show()
-	_estimate.hide()
-	_status.show()
 	_status.text = tr("Finishing trade") if run["finishing"] else (
 		tr("Waiting for gold") if run["waiting_gold"] else tr("Trade in progress"))
 
@@ -325,7 +530,6 @@ func _on_action() -> void:
 	var result := GameState.start_trade(_spec) if run.is_empty() else GameState.set_trade_finishing(not run["finishing"])
 	if not result["ok"]:
 		_status.text = reason_text(result["reason"])
-		_status.show()
 
 
 static func signed_gold(cents: int) -> String:
@@ -334,13 +538,15 @@ static func signed_gold(cents: int) -> String:
 
 
 static func run_summary(run: Dictionary) -> String:
-	return TranslationServer.translate("%s net · %d round trips") % [signed_gold(int(run["profit"])), int(run["laps"])]
+	return TranslationServer.translate("%s net · %d laps") % [signed_gold(int(run["profit"])), int(run["laps"])]
 
 
-static func reason_text(reason: String) -> String:
+static func reason_text(reason: String, good: String = "") -> String:
 	match reason:
-		"trade_pick_ports": return TranslationServer.translate("Choose two unlocked ports")
-		"trade_pick_good": return TranslationServer.translate("Choose an outbound good")
+		"trade_pick_ports": return TranslationServer.translate("Add at least two unlocked ports")
+		"trade_pick_good": return TranslationServer.translate("Choose a good to buy at one port")
+		"trade_no_seller": return TranslationServer.translate("No port sells %s") % GameData.good_name(good) if good != "" \
+			else TranslationServer.translate("A bought good has no port to sell it")
 		"trade_no_profit": return TranslationServer.translate("No profit")
 		"trade_no_market": return TranslationServer.translate("Not traded at destination")
 		_: return PortPanel.reason_text(reason)
