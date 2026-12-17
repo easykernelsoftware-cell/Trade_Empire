@@ -43,6 +43,9 @@ ROUTES_VERSION = 1
 MASK_PPD = 30            # mask pixels per degree (1/30 deg ~ 3.7 km at the equator)
 GRID_PPD = 15            # sea grid cells per degree (2 x 2 mask pixels per cell)
 MARGIN_DEG = 8.0         # grid box around the ports
+CLEAR_PX = 2             # route clearance: land (true mask + displayed globe coast) grown by this many mask pixels
+NEAR_COAST_COST = 0.5     # extra path cost factor for steps through cells within CLEAR_PX of drawn land
+DISPLAY_SDF = "land_sdf_4k.png"   # the globe the player sees (R > 127 = land); routes must stay off it too
 EARTH_NM = 3440.065      # mean earth radius in nautical miles
 LAND_SOURCES = [("ne10m_land", "ne_10m_land.shp"), ("natural_earth", "ne_10m_minor_islands.shp")]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -228,6 +231,20 @@ def edge_checks(wp, coast):
     return out
 
 
+def clearance_mask(mask, out_dir):
+    """Land as the player sees it: the true 1:10m mask plus the displayed globe coast (50m, smoothed, small islands grown),
+    grown by CLEAR_PX. Used only to PLAN routes, so a ship stays off the drawn land; BuildCheck still checks the true mask."""
+    path = os.path.join(out_dir, DISPLAY_SDF)
+    land = mask.copy()
+    if os.path.exists(path):
+        sdf = np.asarray(Image.open(path))[:, :, 0] > 127
+        h, w = mask.shape
+        ys = np.minimum(sdf.shape[0] - 1, (np.arange(h) * sdf.shape[0]) // h)
+        xs = np.minimum(sdf.shape[1] - 1, (np.arange(w) * sdf.shape[1]) // w)
+        land |= sdf[np.ix_(ys, xs)]
+    return ndimage.binary_dilation(land, structure=np.ones((3, 3), bool), iterations=CLEAR_PX)
+
+
 def segment_clear(mask, a, b):
     h, w = mask.shape
     r, c = segment_cells(a, b)
@@ -237,7 +254,7 @@ def segment_clear(mask, a, b):
 class Grid:
     """Sea cells of the box; node index = row * nx + col. Cell (r, c) centre: lat0 - (r + .5) / GRID_PPD, ..."""
 
-    def __init__(self, mask, lat_max, lat_min, lon_min, lon_max):
+    def __init__(self, mask, lat_max, lat_min, lon_min, lon_max, plan_mask=None):
         k = MASK_PPD // GRID_PPD
         self.lat0 = math.ceil(lat_max * GRID_PPD) / GRID_PPD
         self.lon0 = math.floor(lon_min * GRID_PPD) / GRID_PPD
@@ -247,6 +264,9 @@ class Grid:
         x0 = int(round((self.lon0 + 180.0) * MASK_PPD))
         sub = mask[y0:y0 + self.ny * k, x0:x0 + self.nx * k]
         self.sea = ~sub.reshape(self.ny, k, self.nx, k).any(axis=(1, 3))
+        # cells close to land as drawn: still sailable (narrow straits), but dear, so open water wins where there is a choice
+        pm = mask if plan_mask is None else plan_mask
+        self.near = pm[y0:y0 + self.ny * k, x0:x0 + self.nx * k].reshape(self.ny, k, self.nx, k).any(axis=(1, 3))
 
     def center(self, r, c):
         return [self.lat0 - (r + 0.5) / GRID_PPD, self.lon0 + (c + 0.5) / GRID_PPD]
@@ -269,6 +289,7 @@ class Grid:
             dy = dr / GRID_PPD
             dx = dc / GRID_PPD * np.cos(np.radians(lat_m))
             d = EARTH_NM * np.radians(np.hypot(dx, dy))
+            d = d * (1.0 + NEAR_COAST_COST * (self.near[r[ok], c[ok]] | self.near[r2[ok], c2[ok]]))
             a = r[ok] * self.nx + c[ok]
             b = r2[ok] * self.nx + c2[ok]
             rows += [a, b]
@@ -302,7 +323,8 @@ def load_json(path):
         return json.load(f)
 
 
-def bake(mask, ports, wp):
+def bake(mask, ports, wp, plan_mask=None):
+    plan_mask = mask if plan_mask is None else plan_mask
     nodes = {k: [float(v[0]), float(v[1])] for k, v in wp["nodes"].items()}
     reviewed = []
     for e in wp["edges"]:
@@ -322,7 +344,7 @@ def bake(mask, ports, wp):
     lons = [v[1] for v in nodes.values()]
     if max(lats) + MARGIN_DEG > 85.0 or min(lats) - MARGIN_DEG < -85.0 or min(lons) - MARGIN_DEG <= -180.0 or max(lons) + MARGIN_DEG >= 180.0:
         sys.exit("grid box reaches a pole or the antimeridian: a wrapped grid is not implemented yet (needed before v1.x)")
-    grid = Grid(mask, max(lats) + MARGIN_DEG, min(lats) - MARGIN_DEG, min(lons) - MARGIN_DEG, max(lons) + MARGIN_DEG)
+    grid = Grid(mask, max(lats) + MARGIN_DEG, min(lats) - MARGIN_DEG, min(lons) - MARGIN_DEG, max(lons) + MARGIN_DEG, plan_mask)
     print("grid %d x %d cells, %d sea" % (grid.nx, grid.ny, int(grid.sea.sum())))
     rows, cols, data = grid.edges()
     n_grid = grid.nx * grid.ny
@@ -379,7 +401,7 @@ def bake(mask, ports, wp):
             while path[-1] != src[si]:
                 path.append(int(pred[si, path[-1]]))
             path.reverse()
-            pts = simplify(mask, [point(i) for i in path], [name(i) for i in path], reviewed_set)
+            pts = simplify(plan_mask, [point(i) for i in path], [name(i) for i in path], reviewed_set)
             nm = round(sum(gc_nm(pts[i][0], pts[i + 1][0]) for i in range(len(pts) - 1)), 1)
             fwd = [q[0] for q in pts]
             rev_ = [i for i in range(len(pts) - 1) if q_reviewed(pts, i, reviewed_set)]
@@ -466,7 +488,7 @@ def main():
         mask_sha = hashlib.sha256(f.read()).hexdigest()[:16]
     ports = [p for p in load_json(os.path.join(ROOT, "data", "ports.json"))["ports"] if p.get("type") != "inactive"]
     wp = load_json(os.path.join(ROOT, "data", "waypoints.json"))
-    routes = bake(mask, ports, wp)
+    routes = bake(mask, ports, wp, clearance_mask(mask, args.out))
     bad = verify(mask, routes, ports, wp)
     coast = _coast(args.src, wp, ports)
     edges = edge_checks(wp, coast)

@@ -138,9 +138,10 @@ func _check_wait_and_empty_return(t: Node) -> void:
 func _check_retained_cargo(t: Node) -> void:
 	_fresh()
 	GameState.unlock_port("busan")
+	SaveData.world.unlocked_ports.append("kagoshima")
 	var spec := {"a": "nagasaki", "b": "busan", "outbound": "silver", "inbound": ""}
 	var f := GameState.main_fleet()
-	f["port"] = "hirado"
+	f["port"] = "kagoshima"  # The baked route reaches Nagasaki before the rice market in Busan.
 	f["cargo"] = [_lot("rice", 4, 1200), _lot("tea", 3, 3000)]
 	var plan := TradeLoop.forecast(f, spec, SaveData.gold)
 	SaveData.fail_next_saves = 1
