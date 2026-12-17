@@ -11,8 +11,8 @@ func run(t: Node) -> void:
 	w.unlocked_ports.append("nagasaki")
 	t.check(w.plan_departure(1, "nagasaki", "joseon", 0)["ok"], "basic departure bypasses faction permits and fees")
 	t.check(not GameState.auto_routes_open() and not GameState.accept_contract(1)["ok"]
-		and not GameState.upgrade(0, "hold")["ok"] and not GameState.buy_ship("junk", "busan")["ok"],
-		"basic game disables old routes, contracts, upgrades and shipyard actions")
+		and not GameState.upgrade(0, "hold")["ok"],
+		"basic game disables old routes, contracts and upgrades")
 	_check_v4(t)
 	SaveData.apply_dict({})
 
@@ -40,7 +40,7 @@ func _check_v4(t: Node) -> void:
 		and not f.has("auto_route") and not v.has("battle") and not v.has("encounter"),
 		"v5 has no market, old route assignment or combat data")
 	GameState.select_fleet(2)
-	t.check(GameState.main_fleet().get("id") == 1, "legacy extra fleet is preserved but cannot be selected")
+	t.check(GameState.main_fleet().get("id") == 2, "legacy extra fleet is preserved and selectable")
 	_write_and_resume(t, expected_position)
 
 

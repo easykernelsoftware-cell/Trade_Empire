@@ -1,6 +1,6 @@
 class_name PortMarkers
 extends Control
-## Port dots and names over the globe (design.md §2.2). Whenever the view or the viewport size changes, the ports are
+## Port badges and names over the globe (design.md §2.2). Whenever the view or the viewport size changes, the ports are
 ## projected to screen space and a "visible list" is built; drawing and tap tests use the same list, so a port that is not drawn can never be tapped.
 ## Visibility: n·c > R/d visible, R/d < n·c <= R/d + fade band drawn faded and not tappable.
 ## Tap: nearest visible port within markers.tapRadius (logical units); 2+ ports in range -> a choice list.
@@ -10,11 +10,11 @@ extends Control
 signal port_tapped(port_id: String)
 signal projection_changed
 
-const DOT_COLOR := Color("#1F5E63")
-const DOT_RIM := Color.WHITE
-const NAME_OUTLINE := Color("#2E6E72")
-const LOCKED_TINT := Color(0.55, 0.55, 0.55, 0.7)   # dot of a port in a closed sea: grey, see-through
+const BADGE_NORMAL := preload("res://assets/art/map/port_badge_normal.png")
+const BADGE_SELECTED := preload("res://assets/art/map/port_badge_selected.png")
+const BADGE_LOCKED := preload("res://assets/art/map/port_badge_locked.png")
 const DOT_RADIUS := {0: 9.0, 1: 10.0, 2: 12.0}
+const BADGE_CULL_MARGIN := 46.0
 const LABEL_LIMIT := {0: 0, 1: 6, 2: 99}   # names shown per zoom level, biggest ports first
 
 var camera: Camera3D
@@ -23,9 +23,11 @@ var cam_ctl: GlobeCamera
 var visible_ports: Array = []   # [{"id", "pos": Vector2, "alpha": float, "tappable": bool, "size": int}]
 var highlight_id := ""
 var guide_id := ""
-var dot_texture: Texture2D = null   # assets/art/map/port_dot.png once the approved art exists
 var _font: Font
+var _name_plate: StyleBoxFlat
+var _selected_name_plate: StyleBoxFlat
 var _chooser: PanelContainer
+var _price_label_ids: Dictionary = {}
 
 
 func setup(cam: Camera3D, globe_node: Node3D, ctl: GlobeCamera) -> void:
@@ -35,8 +37,13 @@ func setup(cam: Camera3D, globe_node: Node3D, ctl: GlobeCamera) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_font = get_theme_default_font()
-	if ResourceLoader.exists("res://assets/art/map/port_dot.png"):
-		dot_texture = load("res://assets/art/map/port_dot.png")
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_name_plate = Hud.box(Color("#FFF0CA"), 7)
+	_name_plate.border_color = Color("#79522D")
+	_name_plate.set_border_width_all(2)
+	_selected_name_plate = Hud.box(Color("#FFF0CA"), 7)
+	_selected_name_plate.border_color = Color("#D99124")
+	_selected_name_plate.set_border_width_all(3)
 	cam_ctl.view_changed.connect(refresh)
 	cam_ctl.double_tapped.connect(func(_p: Vector2) -> void: close_chooser())
 	GameState.changed.connect(refresh)
@@ -59,6 +66,13 @@ func refresh() -> void:
 	projection_changed.emit()
 
 
+func set_price_label_ids(ids: Dictionary) -> void:
+	if _price_label_ids == ids:
+		return
+	_price_label_ids = ids
+	queue_redraw()
+
+
 ## The visible list for the current view. Level 0 shows only the major ports (size >= 4).
 func compute_visible(all_sizes: bool = false) -> Array:
 	var out: Array = []
@@ -67,7 +81,7 @@ func compute_visible(all_sizes: bool = false) -> Array:
 	var c := camera.global_position.normalized()
 	var lvl := zoom_level()
 	var screen_rect := camera.get_viewport().get_visible_rect()
-	var drawn_rect := screen_rect.grow(DOT_RADIUS[2] + 4.0)
+	var drawn_rect := screen_rect.grow(BADGE_CULL_MARGIN)
 	for p in GameData.ports:
 		var size := int(p.get("size", 1))
 		if not all_sizes and lvl == 0 and size < 4 and p["port_id"] != guide_id:
@@ -175,54 +189,59 @@ func _draw() -> void:
 	var ordered := visible_ports.duplicate()
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["size"] > b["size"])
 	var labels_left: int = LABEL_LIMIT[lvl]
-	var taken: Array[Rect2] = []   # dots and labels already placed: a label that would overlap one is skipped
+	var taken: Array[Rect2] = []   # Badges and labels already placed.
 	for v in ordered:
-		taken.append(Rect2(v["pos"] - Vector2(r, r), Vector2(r, r) * 2.0))
-	for v in ordered:
-		var pos: Vector2 = v["pos"]
-		var a: float = v["alpha"]
-		var tint: Color = LOCKED_TINT if v.get("locked", false) else Color.WHITE   # a closed sea (design.md §7.4)
-		if v["id"] == guide_id:
-			draw_arc(pos, r + 9.0, 0, TAU, 32, Hud.C_SELECTED, 5.0, true)
 		var rr := r * (1.25 if v["id"] == highlight_id else 1.0)
-		if Release.BASIC_GAME and SaveData.faction != "":
-			_draw_basic_marker(v, pos, rr, a)
-		elif dot_texture != null:
-			var s := Vector2(rr, rr) * 2.6
-			draw_texture_rect(dot_texture, Rect2(pos - s * 0.5, s), false, Color(tint, a * tint.a))
-		else:
-			draw_circle(pos, rr + 3.0, Color(DOT_RIM * tint, a * tint.a))
-			draw_circle(pos, rr, Color(DOT_COLOR * tint, a * tint.a))
+		taken.append(_badge_rect(v["pos"], rr))
+		_draw_badge(v, taken.back())
+	for i in ordered.size():
+		var v: Dictionary = ordered[i]
+		if _price_label_ids.has(v["id"]):
+			continue
 		if labels_left > 0 and v["tappable"] and (not Release.BASIC_GAME or not v["locked"]):
-			var rect := _name_rect(GameData.port_name(v["id"]), pos, rr)
-			if taken.all(func(o: Rect2) -> bool: return not o.grow(4).intersects(rect)):
+			var name_text := GameData.port_name(v["id"])
+			var rect := _name_rect(name_text, taken[i])
+			if not _label_fits(rect, taken):
+				rect.position.x = taken[i].position.x - rect.size.x - 5.0
+			if _label_fits(rect, taken):
 				taken.append(rect)
 				labels_left -= 1
-				_draw_name(GameData.port_name(v["id"]), rect, a * tint.a)
+				_draw_name(name_text, rect, v["id"] == highlight_id)
 
 
-func _draw_basic_marker(v: Dictionary, pos: Vector2, r: float, alpha: float) -> void:
-	var row := GameData.port(v["id"])
-	var controller := str(row["controller"]) if row.get("controller") != null else str(row.get("ruler", ""))
-	var faction_color := Color(str(GameData.faction(controller).get("color", "#1F5E63")))
-	draw_circle(pos, r + 2.0, Color(Color.WHITE, alpha))
-	draw_circle(pos, r, Color(Color("#737D7C") if v["locked"] else faction_color, alpha))
+func _badge_rect(pos: Vector2, r: float) -> Rect2:
+	var size := Vector2(1.0, 1.1) * r * 3.1
+	# The pointer tip, rather than the center of the badge, marks the port coordinate.
+	return Rect2(pos - size * Vector2(0.5, 0.87), size)
+
+
+func _draw_badge(v: Dictionary, rect: Rect2) -> void:
+	if v["id"] == guide_id:
+		var center := rect.position + rect.size * Vector2(0.5, 0.41)
+		draw_arc(center, rect.size.x * 0.52, 0, TAU, 32, Hud.C_SELECTED, 4.0, true)
+	var badge := BADGE_NORMAL
 	if v["locked"]:
-		draw_lock(self, pos, r * 1.55, Color(Color.WHITE, alpha))
+		badge = BADGE_LOCKED
+	elif v["id"] == highlight_id:
+		badge = BADGE_SELECTED
+	draw_texture_rect(badge, rect, false, Color(Color.WHITE, float(v["alpha"])))
 
 
 const NAME_FS := 24
 
 
-## Screen rect of a port name drawn above its dot.
-func _name_rect(text: String, dot: Vector2, r: float) -> Rect2:
-	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FS).x
-	var h := _font.get_height(NAME_FS)
-	return Rect2(dot.x - w * 0.5, dot.y - r - 10 - h, w, h)
+func _name_rect(text: String, badge: Rect2) -> Rect2:
+	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FS).x + 18.0
+	var h := _font.get_height(NAME_FS) + 4.0
+	return Rect2(badge.end.x + 5.0, badge.position.y + badge.size.y * 0.41 - h * 0.5, w, h)
 
 
-func _draw_name(text: String, rect: Rect2, a: float) -> void:
-	var fs := NAME_FS
-	var p := Vector2(rect.position.x, rect.position.y + _font.get_ascent(fs))
-	draw_string_outline(_font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(NAME_OUTLINE, a))
-	draw_string(_font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, a))
+func _label_fits(rect: Rect2, taken: Array[Rect2]) -> bool:
+	return get_viewport_rect().encloses(rect) and taken.all(
+		func(other: Rect2) -> bool: return not other.grow(4).intersects(rect))
+
+
+func _draw_name(text: String, rect: Rect2, selected: bool) -> void:
+	draw_style_box(_selected_name_plate if selected else _name_plate, rect)
+	var p := rect.position + Vector2(9.0, 2.0 + _font.get_ascent(NAME_FS))
+	draw_string(_font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_FS, Hud.C_TEXT)

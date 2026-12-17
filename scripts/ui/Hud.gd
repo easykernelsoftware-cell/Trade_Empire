@@ -19,6 +19,7 @@ const MENU_SIZE := 120.0
 const ROUND_SIZE := 96.0
 const C_CREAM := Color("#F7EEDD")
 const C_SHADOW := Color("#CDBFA6")
+const C_MENU_BORDER := Color("#79522D")
 const C_SELECTED := Color("#F6B23C")
 const C_TEAL := Color("#2E6E72")
 const C_GOLD := Color("#F7C531")
@@ -191,6 +192,7 @@ func _build_menu() -> void:
 		b.pressed.connect(_on_menu.bind(m[0]))
 		vb.add_child(b)
 		menu_buttons[m[0]] = b
+	set_selected_menu(selected_menu)
 	var h := menus.size() * MENU_SIZE + (menus.size() - 1) * 20
 	place(vb, Vector2(0.0, 0.5), Vector2(SAFE, -h * 0.5), Vector2(MENU_SIZE, h))
 
@@ -203,7 +205,15 @@ func _on_menu(id: String) -> void:
 func set_selected_menu(id: String) -> void:
 	selected_menu = id
 	for k in menu_buttons:
-		style_button(menu_buttons[k], C_SELECTED if k == selected_menu or (guide_trade and k == "trade") else C_CREAM, C_TEXT, int(MENU_SIZE * 0.3))
+		var button: Button = menu_buttons[k]
+		style_button(button, C_SELECTED if k == selected_menu or (guide_trade and k == "trade") else C_CREAM, C_TEXT, int(MENU_SIZE * 0.3))
+		for state in ["normal", "hover", "pressed", "disabled"]:
+			var panel := button.get_theme_stylebox(state) as StyleBoxFlat
+			panel.border_color = C_MENU_BORDER
+			panel.set_border_width_all(3)
+			panel.shadow_color = Color(C_MENU_BORDER, 0.25)
+			panel.shadow_size = 4
+			panel.shadow_offset = Vector2(0, 2 if state == "pressed" else 4)
 
 
 func _build_zoom() -> void:

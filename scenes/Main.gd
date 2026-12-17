@@ -39,6 +39,10 @@ func _ready() -> void:
 	ui = CanvasLayer.new()
 	ui.name = "UI"
 	add_child(ui)
+	var terrain := TerrainOverlay.new()
+	terrain.name = "TerrainOverlay"
+	ui.add_child(terrain)
+	terrain.setup(camera, globe, cam_ctl)
 	markers = PortMarkers.new()
 	markers.name = "PortMarkers"
 	ui.add_child(markers)
@@ -154,7 +158,7 @@ func locate(time: float = 0.6) -> void:
 	var f := GameState.main_fleet()
 	if f.is_empty():
 		return
-	var ll := GlobeMath.to_latlon(FleetOverlay.fleet_vec(f, GameState.world().game_seconds))
+	var ll := GlobeMath.to_latlon(fleet_overlay.map_position(f, GameState.world().game_seconds))
 	cam_ctl.focus_on(ll.x, ll.y, Settings.f("camera", "focusDist"), time)
 
 
@@ -227,11 +231,16 @@ func _toggle_fleet_info(id: String) -> void:
 	ui.add_child(fleet_info)
 	hud.set_selected_menu(id)
 	fleet_info.good_pressed.connect(hud.toggle_good)
-	fleet_info.locate_pressed.connect(func() -> void: locate())
+	fleet_info.locate_pressed.connect(_locate_fleet)
 	fleet_info.closed.connect(func() -> void:
 		fleet_info = null
 		if hud.selected_menu == id:
 			hud.set_selected_menu(""))
+
+
+func _locate_fleet(id: int) -> void:
+	GameState.select_fleet(id)
+	locate()
 
 
 func _refresh_basic_guide() -> void:

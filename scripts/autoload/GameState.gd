@@ -87,9 +87,11 @@ func _advance_and_trade(delta: float) -> void:
 
 
 func _step_trade_if_ready() -> void:
-	var fleet := main_fleet()
-	if Release.BASIC_GAME and TradeLoop.ready(fleet, SaveData.gold):
-		SaveData.gold = TradeLoop.step(world(), fleet, SaveData.faction, SaveData.gold)
+	if not Release.BASIC_GAME:
+		return
+	for fleet in world().fleets:
+		if TradeLoop.ready(fleet, SaveData.gold):
+			SaveData.gold = TradeLoop.step(world(), fleet, SaveData.faction, SaveData.gold)
 
 
 func _tick_auto_routes() -> void:
@@ -141,12 +143,12 @@ func stop_auto_route(id: int) -> Dictionary:
 
 
 func _event_due(w: World, delta: float) -> bool:
-	if active() and Release.BASIC_GAME and TradeLoop.ready(main_fleet(), SaveData.gold):
-		return true
 	if w.gold_due > 0:
 		return true   # pending arrival income (e.g. a restored save): pay it in a save now
 	var t_end := w.game_seconds + delta
 	for f in w.fleets:
+		if Release.BASIC_GAME and TradeLoop.ready(f, SaveData.gold):
+			return true
 		if f["state"] == "sailing" and float(f["voyage"].get("eta", INF)) <= t_end:
 			return true
 	for c in w.closures:
@@ -165,7 +167,7 @@ func main_fleet() -> Dictionary:
 
 
 func select_fleet(id: int) -> void:
-	if Release.BASIC_GAME or world().fleet(id).is_empty() or (id == selected_fleet and _selected_epoch == SaveData.world_epoch):
+	if world().fleet(id).is_empty() or (id == selected_fleet and _selected_epoch == SaveData.world_epoch):
 		return
 	selected_fleet = id
 	_selected_epoch = SaveData.world_epoch
@@ -184,8 +186,8 @@ func cycle_fleet() -> void:
 
 ## Buys `ship_id` at `port_id` (Shipyard rules), saved like a trade; a new fleet becomes the selected one.
 func buy_ship(ship_id: String, port_id: String) -> Dictionary:
-	if Release.BASIC_GAME:
-		return {"ok": false, "reason": "feature_locked"}
+	if Release.BASIC_GAME and SaveData.start_port != "":
+		port_id = SaveData.start_port   # basic game: bought anywhere, the new ship appears at the home port
 	var prefer := int(main_fleet().get("id", 0))
 	var preview := Shipyard.plan(world(), SaveData.faction, SaveData.gold, port_id, ship_id, prefer)
 	if not preview["ok"]:

@@ -6,7 +6,7 @@ func run(t: Node) -> void:
 	t.check(SaveData.launched_as_tool() and SaveData.read_only, "a res://tools/ scene starts SaveData on the test profile (player save never read)")
 	for n in ["Settings", "Loc", "SaveData", "ShopService", "GodotPlayGameServices", "CloudSave", "GameState", "AdService", "Music", "Sfx"]:
 		t.check(t.get_tree().root.has_node(n), "autoload " + n)
-	t.check(is_equal_approx(Settings.f("camera", "minDist"), 1.18), "settings camera.minDist = 1.18")
+	t.check(is_equal_approx(Settings.f("camera", "minDist"), 1.10), "settings camera.minDist = 1.10")
 	t.check(Engine.max_fps == Settings.i("display", "fps"), "max fps from settings")
 	# save dict round-trip
 	SaveData.apply_dict({})

@@ -49,7 +49,7 @@ func _rebuild() -> void:
 	var f := GameState.main_fleet()
 	var unlocked := GameState.world().port_unlocked(port_id)
 	var trading := TradeLoop.running(f)
-	var key := [SaveData.world_epoch, port_id, unlocked, f.get("state"), f.get("port"), trading]
+	var key := [SaveData.world_epoch, port_id, unlocked, f.get("id"), f.get("state"), f.get("port"), trading]
 	if key == _layout_key:
 		if unlocked:
 			_refresh_cards()

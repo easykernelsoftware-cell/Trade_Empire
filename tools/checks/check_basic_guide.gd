@@ -21,6 +21,28 @@ func run(t: Node) -> void:
 		"opening trade completes the guide and prefills the last profitable manual leg")
 	m.free()
 	_check_resume_and_skip(t)
+	await _check_fleet_purchase(t)
+	await _check_buy_while_sailing(t)
+
+
+## Buying works from any selection: the new ship appears docked at the home port, wherever the selected ship is.
+func _check_buy_while_sailing(t: Node) -> void:
+	SaveData.apply_dict({})
+	var m: Node = load("res://scenes/Main.tscn").instantiate()
+	t.add_child(m)
+	m.choose_faction("japan")
+	GameState.guide_skip()
+	GameState.unlock_port("hirado")
+	SaveData.gold = 10000000
+	GameState.start_trade({"a": "nagasaki", "b": "hirado", "outbound": "silver", "inbound": ""})
+	t.check(GameState.main_fleet().get("state") != "docked", "the selected ship is away from port")
+	var res := GameState.buy_ship("sloop", "hirado")
+	var bought := GameState.world().fleet(int(res.get("fleet", 0)))
+	t.check(res.get("ok", false) and bought.get("state") == "docked" and bought.get("port") == SaveData.start_port,
+		"a ship bought while the selected ship sails appears docked at the home port")
+	await t.get_tree().process_frame
+	m.free()
+	SaveData.apply_dict({})
 
 
 func _manual_leg(t: Node, m: Node) -> void:
@@ -42,14 +64,10 @@ func _manual_leg(t: Node, m: Node) -> void:
 	t.check(m.price_bubbles.selected_good == "silver", "cargo item press opens the shared price overlay")
 	m.hud.menu_buttons["fleet"].pressed.emit()
 	info = m.fleet_info
-	t.check(not info.cargo_mode and info._status.text.contains(GameData.port_name("nagasaki")), "fleet panel shows the docked port")
+	t.check(not info.cargo_mode and _fleet_status(info, 0) == info.tr("Docked"), "fleet panel shows the docked ship")
 	GameState.depart("hirado")
-	t.check(BasicGuide.step() == BasicGuide.SELL and info._status.text.contains(GameData.port_name("hirado")),
-		"departure updates the fleet destination and guide milestone")
-	var first := info._status.text
-	SaveData.world.game_seconds += 1.0
-	info._process(0.0)
-	t.check(info._status.text != first, "fleet panel updates remaining seconds during sailing")
+	t.check(BasicGuide.step() == BasicGuide.SELL and _fleet_status(info, 0) == info.tr("Sailing"),
+		"departure updates the fleet row and guide milestone")
 	var eta := float(GameState.main_fleet()["voyage"]["eta"])
 	SaveData.world.game_seconds = eta - 0.1
 	GameState._foreground_epoch = SaveData.foreground_epoch
@@ -63,6 +81,7 @@ func _manual_leg(t: Node, m: Node) -> void:
 
 func _check_resume_and_skip(t: Node) -> void:
 	SaveData.apply_dict({})
+
 	SaveData.start_faction("joseon", "busan")
 	GameState.depart("izuhara")
 	var data: Dictionary = JSON.parse_string(JSON.stringify(SaveData.to_dict()))
@@ -76,3 +95,87 @@ func _check_resume_and_skip(t: Node) -> void:
 	SaveData.apply_dict(old)
 	t.check(BasicGuide.step() == BasicGuide.DONE, "older profiles continue without new-player onboarding")
 	SaveData.apply_dict({})
+
+
+func _fleet_status(info: FleetInfoPanel, row: int) -> String:
+	return info._body.get_child(row).get_child(0).get_child(1).text
+
+
+func _check_fleet_purchase(t: Node) -> void:
+	var m: Node = load("res://scenes/Main.tscn").instantiate()
+	t.add_child(m)
+	m.choose_faction("japan")
+	GameState.guide_skip()
+	m.hud.menu_buttons["fleet"].pressed.emit()
+	var info: FleetInfoPanel = m.fleet_info
+	var price := Shipyard.price_cents("sloop")
+	var gold := SaveData.gold
+	info._buy_button.pressed.emit()
+	var catalog := Shipyard.catalog()
+	for i in catalog.size():
+		var ship: String = catalog[i]
+		var card: Button = info._body.get_child(i + 2)
+		var stats := info.tr("Cargo %d · Base speed %.1f kn") % [
+			Voyage.capacity([ship]), float(GameData.ship(ship)["speed"])]
+		t.check(card.icon != null and card.icon.resource_path == "res://assets/art/ships/%s.png" % ship
+			and card.text.ends_with("\n" + stats), "shipyard shows the image, capacity and base speed for " + ship)
+	var offer: Button = info._body.get_child(2)
+	offer.pressed.emit()
+	t.check(SaveData.gold == gold - price and GameState.main_fleet().get("id") == 2
+		and info._body.get_child_count() == 2, "buying a sloop from the fleet panel creates and selects a second ship")
+	var spec := {"a": "nagasaki", "b": "hirado", "outbound": "silver", "inbound": ""}
+	GameState.start_trade(spec)
+	var locate: Button = info._body.get_child(0).get_child(1)
+	locate.pressed.emit()
+	var second := GameState.world().fleet(2)
+	t.check(GameState.main_fleet().get("id") == 1 and _fleet_status(info, 1) == info.tr("Trading"),
+		"locating the first ship leaves the second ship trading")
+	var eta := float(second["voyage"]["eta"])
+	GameState.world().game_seconds = eta - 0.1
+	GameState._foreground_epoch = SaveData.foreground_epoch
+	GameState._process(0.2)
+	second = GameState.world().fleet(2)
+	t.check(second.get("port") == "hirado" and second.get("state") == "sailing"
+		and second["voyage"]["to"] == "nagasaki", "unselected ship sells and starts its return leg")
+	_check_parallel_routes(t, info)
+	await t.get_tree().process_frame
+	m.free()
+	SaveData.apply_dict({})
+
+
+func _check_parallel_routes(t: Node, info: FleetInfoPanel) -> void:
+	SaveData.gold = 10000000
+	var routes := {1: "busan", 2: "hirado", 3: "izuhara", 4: "hakata", 5: "kagoshima"}
+	for id in [1, 3, 4, 5]:
+		GameState.unlock_port(routes[id])
+	for expected in range(3, World.MAX_FLEETS + 1):
+		var purchase := GameState.buy_ship("sloop", "nagasaki")
+		t.check(purchase.get("fleet") == expected, "ship %d is purchased as its own fleet" % expected)
+	t.check(info._body.get_child_count() == World.MAX_FLEETS
+		and GameState.buy_ship("sloop", "nagasaki").get("reason") == "ship_limit",
+		"the fleet panel lists every ship and the shipyard enforces the save limit")
+	for id in [1, 3, 4, 5]:
+		GameState.select_fleet(id)
+		var spec := {"a": "nagasaki", "b": routes[id], "outbound": "silver", "inbound": ""}
+		t.check(GameState.start_trade(spec)["ok"], "ship %d starts its own trade route" % id)
+	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(SaveData.to_dict()))
+	var valid := SaveData.is_valid_save(snapshot)
+	t.check(valid, "five ships and their route assignments survive save validation")
+	if not valid:
+		return
+	SaveData.apply_dict(snapshot)
+	GameState.select_fleet(World.MAX_FLEETS)
+	var steps := 0
+	for id in routes:
+		var fleet := GameState.world().fleet(id)
+		var assignment: Dictionary = fleet.get("trade_loop", {})
+		t.check(fleet["state"] == "sailing" and assignment.get("spec", {}).get("b") == routes[id],
+			"ship %d resumes sailing its own route after reload" % id)
+		var eta := float(fleet["voyage"].get("eta", GameState.world().game_seconds))
+		steps = maxi(steps, ceili(eta - GameState.world().game_seconds) + 1)
+	for tick in steps:
+		GameState._process(1.0)
+	for id in routes:
+		var fleet := GameState.world().fleet(id)
+		t.check(TradeLoop.running(fleet) and int(TradeLoop.run_state(fleet)["profit"]) > 0
+			and fleet["state"] == "sailing", "ship %d earns profit while running its assigned route" % id)

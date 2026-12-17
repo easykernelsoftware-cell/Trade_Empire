@@ -23,6 +23,8 @@ func _check_bubbles(t: Node, main: Node) -> void:
 	hud.goods_slots[silver].pressed.emit()
 	t.check(hud.selected_good == "silver" and layer.selected_good == "silver" and not layer.bubbles.is_empty(),
 		"pressing a slot projects prices for its selected good")
+	t.check(main.markers._price_label_ids.size() == layer.bubbles.size(),
+		"visible price cards replace duplicate map names")
 	var locked := {}
 	var prices_match := true
 	for item in layer.bubbles:
@@ -31,6 +33,8 @@ func _check_bubbles(t: Node, main: Node) -> void:
 		if item["locked"] and locked.is_empty():
 			locked = item
 	t.check(prices_match and not locked.is_empty(), "projected prices include locked markets")
+	t.check(PortPriceBubbles._price_label(6800) == "68" and PortPriceBubbles._price_label(123456) == "1,235",
+		"price bubbles show rounded, grouped amounts without a currency suffix")
 	if not locked.is_empty():
 		var rect: Rect2 = locked["rect"]
 		main.cam_ctl.tapped.emit(rect.get_center())
@@ -38,6 +42,7 @@ func _check_bubbles(t: Node, main: Node) -> void:
 		main.port_panel.close()
 	hud.goods_slots[silver].pressed.emit()
 	t.check(layer.selected_good == "" and layer.bubbles.is_empty(), "pressing the same slot clears the price overlay")
+	t.check(main.markers._price_label_ids.is_empty(), "closing the price overlay restores map names")
 	hud.toggle_good("copper")
 	t.check(layer.selected_good == "copper" and layer._prices.has("nagasaki"), "selecting another item replaces the prices")
 	hud.toggle_good("silver")

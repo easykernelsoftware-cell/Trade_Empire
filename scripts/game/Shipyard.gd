@@ -1,7 +1,8 @@
 class_name Shipyard
 extends RefCounted
 ## Buying ships (design.md §9.1, §9.3; slice §11.1). A ship is bought at a port where one of the player's fleets is
-## docked. While the player has fewer fleets than fleet.maxFleets it becomes a new fleet in that port (it sails its own
+## docked. In the basic game every purchase creates an independent fleet up to World.MAX_FLEETS.
+## In other modes, below fleet.maxFleets it becomes a new fleet in that port (it sails its own
 ## route: on one route the markets cannot fill a second hold, design.md §5.4 M3); with every fleet taken it joins the
 ## fleet docked there (`prefer` first), up to fleet.maxShipsPerFleet ships. Plain rules on a World, like Trade: the
 ## caller pays the gold in the same save.
@@ -32,14 +33,17 @@ static func plan(w: World, faction_id: String, gold: int, port_id: String, ship_
 		out["reason"] = "locked_ship"
 		return out
 	var here := docked_fleets(w, port_id)
-	if here.is_empty():
+	if here.is_empty() and not Release.BASIC_GAME:   # the basic game sells anywhere; the ship appears at the home port
 		out["reason"] = "no_fleet_here"
 		return out
-	var block := AccessRules.entry_block(faction_id, port_id, [ship_id])
+	var block := "" if Release.BASIC_GAME else AccessRules.entry_block(faction_id, port_id, [ship_id])
 	if block != "":
 		out["reason"] = block
 		return out
-	if w.fleets.size() >= Settings.i("fleet", "maxFleets"):
+	if Release.BASIC_GAME and w.fleets.size() >= World.MAX_FLEETS:
+		out["reason"] = "ship_limit"
+		return out
+	if not Release.BASIC_GAME and w.fleets.size() >= Settings.i("fleet", "maxFleets"):
 		if prefer in here:
 			here.erase(prefer)
 			here.push_front(prefer)

@@ -2,12 +2,12 @@ class_name GlobeCamera
 extends Node
 ## Globe touch / mouse control (design.md §2.2-2.3).
 ## The camera stays on +Z looking at the origin; the globe node is rotated (orientation `q`) and the camera distance `d`
-## changes. R = 1, so distances are in globe radii; d >= camera.minDist (1.18 R).
+## changes. R = 1, so distances are in globe radii; d >= camera.minDist.
 ##
-## Touch: per-finger state (NONE / ROTATE / PINCH). One finger = arcball (the grabbed point stays under the finger),
-## falling back to "screen delta -> angle" when the finger is off the sphere; release = inertia. Two fingers = pinch zoom;
+## Touch: per-finger state (NONE / ROTATE / PINCH). One finger pans by latitude and longitude with north up;
+## release continues the pan with inertia. Two fingers = pinch zoom;
 ## the pinch keeps its two finger ids; when one of them lifts, the pinch re-bases on the next pair (or the rotation
-## re-anchors on the last finger): no jump. Tap vs drag: 10 logical units. Double tap = zoom to that point; a single tap is
+## resumes from the last finger): no jump. Tap vs drag: 10 logical units. Double tap = zoom to that point; a single tap is
 ## only reported (`tapped`) once the double-tap window has passed, so a double tap never also selects a port.
 ## Presses come through _unhandled_input (the HUD can take them); moves and releases of fingers this camera already owns
 ## come through _input, before the GUI, so a finger lifted over a button or a lost window never leaves a stuck gesture.
@@ -21,7 +21,8 @@ signal double_tapped(screen_pos: Vector2)
 
 enum Mode { NONE, ROTATE, PINCH }
 const MOUSE_ID := -100
-const INERTIA_MIN := 0.05   # rad/s below which inertia stops
+const INERTIA_MIN := 3.0   # degrees/s below which inertia stops
+const MAX_VIEW_LAT := 89.5
 const RELEASE_STILL_MS := 80   # a finger held still this long before lifting gets no inertia
 
 var globe: Node3D
@@ -34,14 +35,11 @@ var _fingers: Dictionary = {}   # id -> current position
 var _press_pos: Dictionary = {}   # id -> press position
 var _dragged := false
 var _anchor_id := 0
-var _anchor_hit := false
-var _anchor_p := Vector3.ZERO   # camera-space unit vector grabbed at the anchor
-var _anchor_q := Quaternion.IDENTITY
 var _last_pos := Vector2.ZERO
 var _pinch_ids: Array = []   # the two finger ids the pinch measures
 var _pinch_span0 := 1.0
 var _pinch_alt0 := 1.0
-var _velocity := Vector3.ZERO   # angular velocity (axis * rad/s, camera space)
+var _velocity := Vector2.ZERO   # latitude and longitude degrees per second
 var _last_move_ms := 0
 var _last_tap_ms := -100000
 var _last_tap_pos := Vector2(-1e6, -1e6)
@@ -77,7 +75,8 @@ func _apply() -> void:
 
 func set_view(orientation: Quaternion, dist: float) -> void:
 	_stop_motion()
-	q = orientation.normalized()
+	var center := _view_center(orientation.normalized())
+	q = GlobeMath.facing(center.x, center.y)
 	d = clampf(dist, min_dist(), max_dist())
 	_apply()
 
@@ -105,12 +104,18 @@ func rad_per_px() -> float:
 	return 2.0 * (d - 1.0) * tan(deg_to_rad(camera.fov) * 0.5) / maxf(h, 1.0)
 
 
-static func arc(p0: Vector3, p1: Vector3) -> Quaternion:
-	var axis := p0.cross(p1)
-	var s := axis.length()
-	if s < 1e-7:
-		return Quaternion.IDENTITY
-	return Quaternion(axis / s, atan2(s, p0.dot(p1)))
+static func _view_center(orientation: Quaternion) -> Vector2:
+	var center := GlobeMath.to_latlon(orientation.inverse() * Vector3.BACK)
+	center.x = clampf(center.x, -MAX_VIEW_LAT, MAX_VIEW_LAT)
+	return center
+
+
+func _pan(delta: Vector2) -> Vector2:
+	var center := _view_center(q)
+	var lat := clampf(center.x + delta.x, -MAX_VIEW_LAT, MAX_VIEW_LAT)
+	var lon := wrapf(center.y + delta.y, -180.0, 180.0)
+	q = GlobeMath.facing(lat, lon)
+	return Vector2(lat - center.x, delta.y)
 
 
 # ---- input ----
@@ -151,7 +156,7 @@ func cancel_gestures() -> void:
 	_press_pos.clear()
 	_pinch_ids.clear()
 	mode = Mode.NONE
-	_velocity = Vector3.ZERO
+	_velocity = Vector2.ZERO
 	_tap_pending = false   # a tap waiting for the double-tap window is dropped too
 
 
@@ -193,8 +198,8 @@ func _on_touch(id: int, pos: Vector2, pressed: bool) -> void:
 			_begin_pinch()   # one of the pinch pair lifted: measure the next pair from the current distance
 	elif _fingers.size() == 1:
 		var other: int = _fingers.keys()[0]
-		_begin_rotate(other, _fingers[other])   # re-anchor on the remaining finger: no jump
-		_velocity = Vector3.ZERO
+		_begin_rotate(other, _fingers[other])
+		_velocity = Vector2.ZERO
 	elif _fingers.is_empty():
 		_end_gesture(pos)
 
@@ -215,51 +220,23 @@ func _begin_rotate(id: int, pos: Vector2) -> void:
 	mode = Mode.ROTATE
 	_anchor_id = id
 	_last_pos = pos
-	_reanchor(pos)
-
-
-func _reanchor(pos: Vector2) -> void:
-	var hit := sphere_hit(pos)
-	_anchor_hit = hit != Vector3.ZERO
-	_anchor_p = hit
-	_anchor_q = q
+	_last_move_ms = Time.get_ticks_msec()
 
 
 func _update_rotate(pos: Vector2) -> void:
-	var before := q
-	var hit := sphere_hit(pos)
-	if hit != Vector3.ZERO and _anchor_hit:
-		q = arc(_anchor_p, hit) * _anchor_q
-	else:
-		# Off the sphere: screen motion -> rotation about the camera's up / right axes.
-		var delta := pos - _last_pos
-		var k := rad_per_px()
-		var r := Quaternion(Vector3.UP, delta.x * k) * Quaternion(Vector3.RIGHT, delta.y * k)
-		q = r * q
-		if hit != Vector3.ZERO:
-			_reanchor(pos)   # back on the sphere: grab the new point
-		else:
-			_anchor_hit = false
+	var delta := pos - _last_pos
 	_last_pos = pos
-	_track_velocity(before, q)
-	_apply()
-
-
-func _track_velocity(before: Quaternion, after: Quaternion) -> void:
+	var moved := _pan(Vector2(delta.y, -delta.x) * rad_to_deg(rad_per_px()))
 	var now := Time.get_ticks_msec()
 	var dt := maxf((now - _last_move_ms) / 1000.0, 1.0 / 120.0)
 	_last_move_ms = now
-	var r := (after * before.inverse()).normalized()
-	var ang := r.get_angle()
-	if ang > PI:
-		ang -= TAU
-	var v := r.get_axis() * ang / dt if ang != 0.0 else Vector3.ZERO
-	_velocity = _velocity.lerp(v, 0.5)
+	_velocity = _velocity.lerp(moved / dt, 0.5)
+	_apply()
 
 
 func _begin_pinch() -> void:
 	mode = Mode.PINCH
-	_velocity = Vector3.ZERO
+	_velocity = Vector2.ZERO
 	_pinch_ids = _fingers.keys().slice(0, 2)
 	_pinch_span0 = _pinch_span()
 	_pinch_alt0 = d - 1.0
@@ -281,9 +258,9 @@ func _end_gesture(pos: Vector2) -> void:
 	_pinch_ids.clear()
 	if _dragged:
 		if was == Mode.ROTATE and Time.get_ticks_msec() - _last_move_ms > RELEASE_STILL_MS:
-			_velocity = Vector3.ZERO
+			_velocity = Vector2.ZERO
 		return
-	_velocity = Vector3.ZERO
+	_velocity = Vector2.ZERO
 	var now := Time.get_ticks_msec()
 	if now - _last_tap_ms <= Settings.i("camera", "doubleTapMs") \
 			and pos.distance_to(_last_tap_pos) <= Settings.f("markers", "tapRadius"):
@@ -307,16 +284,15 @@ func flush_tap() -> void:
 func _process(delta: float) -> void:
 	if _tap_pending and Time.get_ticks_msec() - _last_tap_ms > Settings.i("camera", "doubleTapMs"):
 		flush_tap()   # the double-tap window passed: it was a single tap
-	if mode != Mode.NONE or _velocity.length() < INERTIA_MIN:
+	if mode != Mode.NONE or delta <= 0.0 or _velocity.length() < INERTIA_MIN:
 		return
-	var ang := _velocity.length() * delta
-	q = Quaternion(_velocity.normalized(), ang) * q
+	_velocity = _pan(_velocity * delta) / delta
 	_velocity *= exp(-Settings.f("camera", "inertiaDamping") * delta)
 	_apply()
 
 
 func _stop_motion() -> void:
-	_velocity = Vector3.ZERO
+	_velocity = Vector2.ZERO
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 
@@ -338,7 +314,8 @@ func zoom_to_point(screen_pos: Vector2) -> void:
 	var hit := sphere_hit(screen_pos)
 	var target_q := q
 	if hit != Vector3.ZERO:
-		target_q = arc(hit, Vector3.BACK) * q   # Vector3.BACK = +Z = toward the camera
+		var ll := GlobeMath.to_latlon(q.inverse() * hit)
+		target_q = GlobeMath.facing(ll.x, ll.y)
 	var target_d := clampf(1.0 + (d - 1.0) * Settings.f("camera", "doubleTapZoom"), min_dist(), max_dist())
 	_animate_to(target_q, target_d, 0.35)
 
@@ -350,21 +327,23 @@ func focus_on(lat: float, lon: float, dist: float, time: float) -> void:
 
 func _animate_to(target_q: Quaternion, target_d: float, time: float) -> void:
 	_stop_motion()
-	var from_q := q
+	var from_center := _view_center(q)
+	var target_center := _view_center(target_q)
 	var from_d := d
 	target_d = clampf(target_d, min_dist(), max_dist())
 	if time <= 0.0:
-		q = target_q
+		q = GlobeMath.facing(target_center.x, target_center.y)
 		d = target_d
 		_apply()
 		return
 	_tween = create_tween()
-	_tween.tween_method(_anim_step.bind(from_q, target_q, from_d, target_d), 0.0, 1.0, time)
+	_tween.tween_method(_anim_step.bind(from_center, target_center, from_d, target_d), 0.0, 1.0, time)
 
 
-func _anim_step(t: float, from_q: Quaternion, target_q: Quaternion, from_d: float, target_d: float) -> void:
+func _anim_step(t: float, from_center: Vector2, target_center: Vector2, from_d: float, target_d: float) -> void:
 	var e := ease(t, -2.0)
-	q = from_q.slerp(target_q, e)
+	var lon_delta := wrapf(target_center.y - from_center.y, -180.0, 180.0)
+	q = GlobeMath.facing(lerpf(from_center.x, target_center.x, e), from_center.y + lon_delta * e)
 	d = lerpf(from_d, target_d, e)
 	_apply()
 

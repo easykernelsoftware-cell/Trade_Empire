@@ -16,7 +16,7 @@ func run(tester: Node) -> void:
 	await t.get_tree().process_frame
 	var cam: GlobeCamera = main.cam_ctl
 	_check_clamp(cam)
-	_check_arcball(cam)
+	_check_north_up_drag(cam)
 	_check_pinch(cam)
 	_check_taps(cam)
 	_check_emulated_mouse(cam)
@@ -28,6 +28,7 @@ func run(tester: Node) -> void:
 		var tex: Texture2D = main.globe.material.get_shader_parameter("land_sdf")
 		t.check(tex != null and tex.get_width() == (4096 if key.begins_with("4k") else 2048), "globe SDF %s loads" % key)
 	main.globe.set_sdf("4k")
+	_check_shanghai_route()
 	main._open_settings()
 	t.check(main.settings_panel != null, "settings button opens the settings panel")
 	var cs_state := CloudSave.state
@@ -46,6 +47,27 @@ func run(tester: Node) -> void:
 	await _check_faction(main)
 	main.queue_free()
 	await t.get_tree().process_frame
+
+
+func _check_shanghai_route() -> void:
+	var pts := GameData.routes.points("busan", "shanghai")
+	var coast: Image = main.globe.coast_image
+	var segments := FleetOverlay._clip_route(pts, coast)
+	t.check(not segments.is_empty(), "Shanghai route has a visible approach from Busan")
+	if segments.is_empty():
+		return
+	var anchorage := FleetOverlay._point_vec(pts[-1])
+	t.check(not FleetOverlay._is_water(coast, anchorage) and FleetOverlay._is_water(coast, segments[-1])
+		and segments[-1].angle_to(anchorage) < deg_to_rad(2.0),
+		"Shanghai approach stops at the coast before the inland anchorage")
+	var water_only := true
+	for i in range(0, segments.size(), 2):
+		var a := segments[i]
+		var b := segments[i + 1]
+		var steps := maxi(2, ceili(a.angle_to(b) * coast.get_width() / PI))
+		for j in steps + 1:
+			water_only = water_only and FleetOverlay._is_water(coast, a.slerp(b, float(j) / steps))
+	t.check(water_only, "Shanghai route line and sailing position use only water segments")
 
 
 func _check_sdf() -> void:
@@ -132,28 +154,36 @@ func _send(cam: GlobeCamera, e: InputEvent, gui_took_it: bool = false) -> void:
 
 func _check_clamp(cam: GlobeCamera) -> void:
 	cam.zoom_by(0.0001, false)
-	t.check(is_equal_approx(cam.d, 1.18), "zoom in stops at d = 1.18 R")
+	t.check(is_equal_approx(cam.d, cam.min_dist()), "zoom in stops at the configured minimum distance")
 	cam.zoom_by(1000.0, false)
 	t.check(is_equal_approx(cam.d, cam.max_dist()), "zoom out stops at max distance")
 	cam.set_view(Quaternion.IDENTITY, 3.0)
 
 
-func _check_arcball(cam: GlobeCamera) -> void:
-	cam.set_view(Quaternion.IDENTITY, 3.0)
+func _check_north_up_drag(cam: GlobeCamera) -> void:
+	var start_view := GlobeMath.facing(35.0, -179.0)
+	cam.set_view(Quaternion(Vector3.BACK, PI * 0.5) * start_view, 3.0)
+	t.check(cam.q.is_equal_approx(start_view), "restoring a tilted view preserves its center and puts north up")
 	var start := _center(cam) + Vector2(-60, 20)
-	var hit0 := cam.sphere_hit(start)
-	var local0 := cam.q.inverse() * hit0
 	_touch(cam, 0, start, true)
 	var end := start + Vector2(140, -50)
 	for i in range(1, 11):
 		_drag(cam, 0, start.lerp(end, i / 10.0))
-	var local1 := cam.q.inverse() * cam.sphere_hit(end)
-	t.check(local0.distance_to(local1) < 0.002, "arcball: grabbed point stays under the finger (err %.4f)" % local0.distance_to(local1))
-	_drag(cam, 0, Vector2(5, 5))   # off the sphere
-	_drag(cam, 0, Vector2(2, 2))
-	t.check(cam.q.is_normalized() and is_finite(cam.q.w), "off-sphere drag keeps a valid rotation")
-	_touch(cam, 0, Vector2(2, 2), false)
+	var center := GlobeMath.to_latlon(cam.q.inverse() * Vector3.BACK)
+	t.check(center.x < 35.0 and center.y > 0.0 and _north_is_up(cam),
+		"off-center diagonal drag pans across the date line with north up")
+	var past_pole := end + Vector2(0, -10000)
+	_drag(cam, 0, past_pole)
+	center = GlobeMath.to_latlon(cam.q.inverse() * Vector3.BACK)
+	t.check(is_equal_approx(center.x, -GlobeCamera.MAX_VIEW_LAT) and _north_is_up(cam),
+		"a long vertical drag stops before the pole without turning the view upside down")
+	_touch(cam, 0, past_pole, false)
 	cam.set_view(Quaternion.IDENTITY, 3.0)
+
+
+func _north_is_up(cam: GlobeCamera) -> bool:
+	var north := cam.q * Vector3.UP
+	return absf(north.x) < 0.0001 and north.y > 0.0
 
 
 func _check_pinch(cam: GlobeCamera) -> void:
@@ -284,12 +314,12 @@ func _check_inertia(cam: GlobeCamera) -> void:
 	_touch(cam, 0, c, true)
 	for i in range(1, 6):
 		await t.get_tree().process_frame
-		_drag(cam, 0, c + Vector2(30 * i, 0))
-	_touch(cam, 0, c + Vector2(150, 0), false)
+		_drag(cam, 0, c + Vector2(30 * i, 20 * i))
+	_touch(cam, 0, c + Vector2(150, 100), false)
 	var q_rel := cam.q
 	for i in 5:
 		await t.get_tree().process_frame
-	t.check(not cam.q.is_equal_approx(q_rel), "inertia keeps turning after release")
+	t.check(not cam.q.is_equal_approx(q_rel) and _north_is_up(cam), "inertia keeps panning north-up after release")
 	cam.set_view(Quaternion.IDENTITY, 3.0)
 
 
@@ -323,7 +353,7 @@ func _check_markers(m: Node) -> void:
 	mk.refresh()
 	var rect := cam.camera.get_viewport().get_visible_rect()
 	var off := mk.visible_ports.filter(func(v: Dictionary) -> bool:
-		return not rect.grow(PortMarkers.DOT_RADIUS[2] + 4.0).has_point(v["pos"]) or (v["tappable"] and not rect.has_point(v["pos"])))
+		return not rect.grow(PortMarkers.BADGE_CULL_MARGIN).has_point(v["pos"]) or (v["tappable"] and not rect.has_point(v["pos"])))
 	t.check(off.is_empty(), "close zoom: no off-screen port in the list (%d)" % off.size())
 	# A viewport size change re-projects the markers without a camera move.
 	cam.set_view(GlobeMath.facing(float(a["lat"]), float(a["lon"])), 1.6)

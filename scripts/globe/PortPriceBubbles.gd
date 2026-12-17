@@ -4,9 +4,18 @@ extends Control
 
 const LOW := Color("#28764D")
 const HIGH := Color("#A46B06")
-const EDGE := Color("#408183")
+const EDGE := Color("#5C9FBC")
+const HEADER := Color("#174364")
+const PAPER := Color("#FFF8E9")
+const INK := Color("#183B53")
+const ANCHOR_ART := preload("res://assets/art/map/price_anchor.png")
 const COMPACT_HEIGHT := 72.0
 const DETAIL_HEIGHT := 88.0
+const LOCK_ART := preload("res://assets/art/map/price_padlock.png")
+const LOCK_SIZE := 30.0
+const ANCHOR_SIZE := 18.0
+const PAD := 10.0
+const COLUMN_GAP := 8.0
 
 var selected_good := ""
 var bubbles: Array[Dictionary] = []
@@ -62,6 +71,10 @@ func refresh() -> void:
 				reserved.append(control.get_global_rect().grow(6.0))
 		var bounds := get_viewport_rect().grow(-12.0)
 		bubbles = _place_bubbles(_markers.compute_visible(true), compact, bounds, reserved)
+	var label_ids := {}
+	for item in bubbles:
+		label_ids[item["id"]] = true
+	_markers.set_price_label_ids(label_ids)
 	queue_redraw()
 
 
@@ -115,6 +128,8 @@ func _find_rect(item: Dictionary, bounds: Rect2, occupied: Array[Rect2]) -> Rect
 	var compact: bool = item["compact"]
 	var width := _bubble_width(item)
 	var height := COMPACT_HEIGHT if compact else DETAIL_HEIGHT
+	if width > bounds.size.x:
+		return Rect2()
 	var dot: Vector2 = item["pos"]
 	var gap := 19.0 if compact or item["locked"] else 50.0
 	var first := Vector2(dot.x - width * 0.5, dot.y - gap - height)
@@ -136,11 +151,21 @@ func _find_rect(item: Dictionary, bounds: Rect2, occupied: Array[Rect2]) -> Rect
 
 func _bubble_width(item: Dictionary) -> float:
 	var compact: bool = item["compact"]
-	var price_width := _font.get_string_size(PortPanel.gold_text(item["price"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 28 if compact else 36).x
-	var badge_width := _font.get_string_size(_edge_label(item["edge"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
-	var icon_width := 40.0 if compact else 48.0
-	var lock_width := 25.0 if item["locked"] else 0.0
-	return ceili(maxf(price_width, badge_width) + icon_width + lock_width + 28.0)
+	var price_width := _text_width(_price_label(item["price"]), 26 if compact else 32)
+	var badge_width := _text_width(_edge_label(item["edge"]), 16 if compact else 18)
+	var header_width := ANCHOR_SIZE + COLUMN_GAP + _text_width(GameData.port_name(item["id"]), 20 if compact else 23)
+	var body_width := (32.0 if compact else 40.0) + COLUMN_GAP + maxf(price_width, badge_width)
+	if item["locked"]:
+		body_width += (24.0 if compact else LOCK_SIZE) + COLUMN_GAP
+	return ceilf(maxf(header_width, body_width) + PAD * 2.0)
+
+
+func _text_width(label: String, font_size: int) -> float:
+	return _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+static func _price_label(cents: int) -> String:
+	return PortPanel.gold_text(cents).trim_suffix("G")
 
 
 func _edge_label(edge: int) -> String:
@@ -164,8 +189,11 @@ func port_at(screen_position: Vector2) -> String:
 
 func _draw() -> void:
 	for item in bubbles:
-		var alpha := _bubble_alpha(item)
-		_draw_tail(item["rect"], item["pos"], Color(Color("#FFF9E9"), alpha), Color(_bubble_color(item), alpha))
+		var rect: Rect2 = item["rect"]
+		var dot: Vector2 = item["pos"]
+		var alpha := float(item["alpha"])
+		var fill := PAPER if rect.get_center().y < dot.y else HEADER
+		_draw_tail(rect, dot, Color(fill, alpha), Color(_bubble_color(item), alpha))
 	for item in bubbles:
 		_draw_bubble(item)
 
@@ -175,35 +203,55 @@ func _bubble_color(item: Dictionary) -> Color:
 	return LOW if edge < 0 else (HIGH if edge > 0 else EDGE)
 
 
-func _bubble_alpha(item: Dictionary) -> float:
-	return (0.67 if item["locked"] else 1.0) * float(item["alpha"])
-
-
 func _draw_bubble(item: Dictionary) -> void:
 	var rect: Rect2 = item["rect"]
 	var compact: bool = item["compact"]
-	var locked: bool = item["locked"]
-	var edge := int(item["edge"])
-	var alpha := _bubble_alpha(item)
+	var alpha := float(item["alpha"])
 	var color := _bubble_color(item)
-	var sb := Hud.box(Color(Color("#FFF9E9"), alpha), 16)
+	var sb := Hud.box(Color(PAPER, alpha), 14)
 	sb.border_color = Color(color, alpha)
-	sb.set_border_width_all(3 if edge == 0 else 5)
+	sb.set_border_width_all(2)
+	sb.shadow_color = Color(INK, 0.22 * alpha)
+	sb.shadow_size = 3
+	sb.shadow_offset = Vector2(0, 2)
 	draw_style_box(sb, rect)
 
-	var icon_size := 40.0 if compact else 48.0
-	var content_x := rect.position.x + 12.0
+	var header_height := 27.0 if compact else 32.0
+	var header_rect := Rect2(rect.position + Vector2(2, 2), Vector2(rect.size.x - 4, header_height))
+	var header := Hud.box(Color(HEADER, alpha), 12)
+	header.corner_radius_bottom_left = 0
+	header.corner_radius_bottom_right = 0
+	draw_style_box(header, header_rect)
+	var header_center := header_rect.get_center().y
+	var content_x := rect.position.x + PAD
+	var anchor_rect := Rect2(Vector2(content_x, header_center - ANCHOR_SIZE * 0.5), Vector2.ONE * ANCHOR_SIZE)
+	draw_texture_rect(ANCHOR_ART, anchor_rect, false, Color(Color.WHITE, alpha))
+	_draw_centered_line(GameData.port_name(item["id"]), Vector2(anchor_rect.end.x + COLUMN_GAP, header_center),
+		20 if compact else 23, Color(Color.WHITE, alpha))
+	_draw_price_row(item, header_rect.end.y, alpha)
+
+
+func _draw_price_row(item: Dictionary, body_top: float, alpha: float) -> void:
+	var rect: Rect2 = item["rect"]
+	var compact: bool = item["compact"]
+	var icon_size := 32.0 if compact else 40.0
+	var body_center := (body_top + rect.end.y - 2.0) * 0.5
+	var content_x := rect.position.x + PAD
 	if _icon != null:
-		var icon_rect := Rect2(Vector2(content_x, rect.get_center().y - icon_size * 0.5), Vector2.ONE * icon_size)
+		var icon_rect := Rect2(Vector2(content_x, body_center - icon_size * 0.5), Vector2.ONE * icon_size)
 		draw_texture_rect(_icon, icon_rect, false, Color(Color.WHITE, alpha))
-	var price_size := 28 if compact else 36
-	var text_x := content_x + icon_size + 6.0
-	var price_y := rect.get_center().y if edge == 0 else rect.get_center().y - 10.0
-	_draw_centered_line(PortPanel.gold_text(item["price"]), Vector2(text_x, price_y), price_size, Color(Hud.C_TEXT, alpha))
-	if edge != 0:
-		_draw_centered_line(_edge_label(edge), Vector2(text_x, price_y + 24.0), 21, Color(color, alpha))
-	if locked:
-		PortMarkers.draw_lock(self, Vector2(rect.end.x - 16.0, rect.get_center().y), 18.0, Color(Hud.C_TEXT, alpha))
+	var label := _edge_label(item["edge"])
+	var text_x := content_x + icon_size + COLUMN_GAP
+	var price_y := body_center if label.is_empty() else body_center - (7.0 if compact else 9.0)
+	_draw_centered_line(_price_label(item["price"]), Vector2(text_x, price_y), 26 if compact else 32, Color(INK, alpha))
+	if not label.is_empty():
+		var badge_y := body_center + (12.0 if compact else 14.0)
+		_draw_centered_line(label, Vector2(text_x, badge_y), 16 if compact else 18, Color(_bubble_color(item), alpha))
+	if item["locked"]:
+		var lock_height := 24.0 if compact else LOCK_SIZE
+		var size := LOCK_ART.get_size() * (lock_height / LOCK_ART.get_height())
+		var center := Vector2(rect.end.x - PAD - lock_height * 0.5, body_center)
+		draw_texture_rect(LOCK_ART, Rect2(center - size * 0.5, size), false, Color(Color.WHITE, alpha))
 
 
 func _draw_centered_line(label: String, at: Vector2, font_size: int, color: Color) -> void:

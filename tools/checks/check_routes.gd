@@ -53,7 +53,47 @@ func run(t: Node) -> void:
 		return
 	var probe := _crosses([34.0, 128.0], [34.0, 140.0]) and not _crosses([30.0, 140.0], [31.0, 141.0])
 	t.check(probe, "crossing test: Korea Strait to Pacific crosses Kyushu, open Pacific does not")
+	_check_nagasaki_routes(t, db)
 	_check_segments(t, db)
+
+
+func _check_nagasaki_routes(t: Node, db: RouteDb) -> void:
+	var crossings: Array[String] = []
+	for size in ["4k", "2k"]:
+		var path := "res://data/baked/land_sdf_%s.png" % size
+		var coast := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if coast == null or coast.is_empty():
+			crossings.append(path)
+			continue
+		for origin in ["busan", "izuhara"]:
+			var route: Dictionary = db.routes.get(RouteDb.key(origin, "nagasaki"), {})
+			if route.is_empty() or _crosses_drawn_land(route, coast):
+				crossings.append("%s via %s" % [origin, size])
+	t.check(crossings.is_empty(), "Busan and Izuhara routes to Nagasaki clear the drawn islands %s" % [crossings])
+
+
+func _crosses_drawn_land(route: Dictionary, coast: Image) -> bool:
+	var points: Array = route["points"]
+	var scale := Vector2(coast.get_width() / (360.0 * ppd), coast.get_height() / (180.0 * ppd))
+	for i in points.size() - 1:
+		if i in route["reviewed"]:
+			continue
+		var arc := _arc_px(points[i], points[i + 1])
+		for j in range(0, arc.size() - 2, 2):
+			var a := Vector2(arc[j], arc[j + 1]) * scale - Vector2(0.5, 0.5)
+			var b := Vector2(arc[j + 2], arc[j + 3]) * scale - Vector2(0.5, 0.5)
+			for sample in 5:
+				if _sample_coast(coast, a.lerp(b, sample / 4.0)) > 0.5:
+					return true
+	return false
+
+
+func _sample_coast(coast: Image, p: Vector2) -> float:
+	var cell := Vector2i(p.floor())
+	var f := p - Vector2(cell)
+	var top := lerpf(coast.get_pixel(cell.x, cell.y).r, coast.get_pixel(cell.x + 1, cell.y).r, f.x)
+	var bottom := lerpf(coast.get_pixel(cell.x, cell.y + 1).r, coast.get_pixel(cell.x + 1, cell.y + 1).r, f.x)
+	return lerpf(top, bottom, f.y)
 
 
 func _check_segments(t: Node, db: RouteDb) -> void:

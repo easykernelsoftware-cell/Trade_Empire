@@ -1,5 +1,5 @@
 {
-	"camera": {"minDist": 1.18, "maxDist": 4.0, "startDist": 3.0},
+	"camera": {"minDist": 1.10, "maxDist": 4.0, "startDist": 3.0},
 	"ads": {"enabled": true, "intervalSeconds": 600},
 	"shop": {"products": []}
 }

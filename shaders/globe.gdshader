@@ -8,6 +8,9 @@ render_mode unshaded, cull_back;
 // Data, not color: no source_color (that would convert the distances from sRGB and move the coastline).
 // repeat_enable joins the left and right edges (lon -180 / +180) when filtering; v is clamped below so the poles never wrap.
 uniform sampler2D land_sdf : filter_linear_mipmap, repeat_enable;
+uniform sampler2D land_details : filter_linear_mipmap, repeat_enable;
+uniform sampler2D land_details_asia : filter_linear_mipmap, repeat_disable;
+uniform bool show_rivers = false;
 uniform float tex_width = 4096.0;      // SDF texture width in px (distances below are in these px)
 uniform float fine_range = 4.0;        // must match tools/bake_land_sdf.py FINE_RANGE
 uniform float coarse_range = 32.0;     // must match tools/bake_land_sdf.py COARSE_RANGE
@@ -18,6 +21,7 @@ uniform vec4 coast_line : source_color = vec4(0.169, 0.616, 0.690, 1.0);  // #2B
 uniform vec4 land : source_color = vec4(0.984, 0.945, 0.863, 1.0);        // #FBF1DC
 uniform vec4 grid_land : source_color = vec4(0.914, 0.867, 0.776, 1.0);   // #E9DDC6
 uniform vec4 grid_sea : source_color = vec4(0.302, 0.729, 0.847, 1.0);    // #4DBAD8
+uniform vec4 river_ink : source_color = vec4(0.102, 0.439, 0.510, 1.0);
 
 // Band widths in texture px of a 4K texture (scaled for 2K by tex_width).
 uniform float shelf_px = 9.0;          // shelf / deep-sea edge: a crisp line, antialiased over ~1 screen px
@@ -92,7 +96,7 @@ void fragment() {
 	float fine_ok = fine_range / px_scale * 0.75;
 	float d_scr = abs(d_fine) < fine_ok ? d_fine / aa : d_coarse / aa_c;
 
-	// Sea: deep -> shelf (crisp edge); coast outline on top; land is one flat colour.
+	// Sea: deep -> shelf (crisp edge); coast outline on top.
 	float shelf_t = 1.0 - smoothstep(shelf_px - aa_c, shelf_px + aa_c, -d_coarse);
 	vec3 sea = mix(deep_sea.rgb, shelf.rgb, shelf_t);
 	float line_t = 1.0 - smoothstep(coast_line_px - 0.5, coast_line_px + 0.5, -d_scr);
@@ -109,5 +113,27 @@ void fragment() {
 
 	vec3 sea_c = mix(mix(sea, grid_sea.rgb, grid), coast_line.rgb, line_t);
 	vec3 land_c = mix(land.rgb, grid_land.rgb, grid);
+	float river = textureGrad(land_details, uv, vec2(gx.x, gy.x), vec2(gx.y, gy.y)).r;
+	// Regional raster bounds in bake_land_details.py: lon 65..150, lat -10..55.
+	vec2 asia_uv = (vec2(degrees(lon), -degrees(lat)) - vec2(65.0, -55.0)) / vec2(85.0, 65.0);
+	vec2 asia_edge = min(asia_uv, 1.0 - asia_uv);
+	float asia_weight = smoothstep(0.0, 0.065, min(asia_edge.x, asia_edge.y));
+	float camera_distance = distance(CAMERA_POSITION_WORLD, NODE_POSITION_WORLD);
+	if (asia_weight > 0.0) {
+		vec2 asia_scale = vec2(360.0 / 85.0, 180.0 / 65.0);
+		vec2 ax = vec2(gx.x, gy.x) * asia_scale;
+		vec2 ay = vec2(gx.y, gy.y) * asia_scale;
+		vec2 sample_rg = textureGrad(land_details_asia, asia_uv, ax, ay).rg;
+		vec2 size = vec2(textureSize(land_details_asia, 0));
+		float aa_river = max(0.08, 0.55 * max(length(ax * size), length(ay * size)));
+		float river_distance = (sample_rg.g * 255.0 - 128.0) * (3.0 / 127.0);
+		float crisp_river = 1.0 - smoothstep(-aa_river, aa_river, river_distance - 0.12);
+		float asia_river = mix(sample_rg.r, crisp_river, 1.0 - smoothstep(1.35, 1.85, camera_distance));
+		river = mix(river, asia_river, asia_weight);
+	}
+	float detail_strength = mix(0.45, 1.0, 1.0 - smoothstep(1.4, 3.1, camera_distance));
+	if (show_rivers) {
+		land_c = mix(land_c, river_ink.rgb, river * detail_strength);
+	}
 	ALBEDO = mix(sea_c, land_c, land_t);
 }
