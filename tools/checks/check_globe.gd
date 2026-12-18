@@ -81,6 +81,10 @@ func _check_sdf() -> void:
 		t.check(not _land(img, 30.0, 140.0), "SDF %s: Pacific is sea" % key)
 		t.check(_land(img, 34.4, 129.3), "SDF %s: Tsushima is land" % key)
 		t.check(not _land(img, 34.0, 128.6), "SDF %s: Korea Strait is sea" % key)
+		# Stylized coast (design.md §2.1 v0.20): islands under 800 km2 without a port are dropped, larger ones stay.
+		t.check(_land(img, 33.37, 126.55), "SDF %s: Jeju is kept" % key)
+		t.check(not _land(img, 33.79, 129.72) and not _land(img, 32.7, 128.8), "SDF %s: Iki and the Goto islands are dropped" % key)
+	_check_reviewed_channels()
 	# Port review list: every anchorage should sit on the coast (within 4 px of the 4K coastline). A river port
 	# with a reviewed river reason in waypoints.json (Hugli 150 km up the Hooghly) may lie inland, up to 12 px.
 	var img4 := Image.load_from_file(ProjectSettings.globalize_path(GlobeView.SDF_PATHS["4k"]))
@@ -95,6 +99,32 @@ func _check_sdf() -> void:
 			t.check(dpx >= -4.0 and dpx <= 12.0, "river port %s anchorage on land within 12 px of the coast" % p["port_id"])
 		else:
 			t.check(absf(dpx) <= 4.0, "port %s anchorage within 4 px of the coast" % p["port_id"])
+
+
+## Reviewed sea edges (waypoints.json, not river edges) are drawn as water on the 4K map: the baker keeps a channel
+## open along them, so no sample along an edge lies more than half a 4K pixel inside the drawn land.
+func _check_reviewed_channels() -> void:
+	var img4 := Image.load_from_file(ProjectSettings.globalize_path(GlobeView.SDF_PATHS["4k"]))
+	var wp: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/waypoints.json"))
+	if img4 == null or typeof(wp) != TYPE_DICTIONARY:
+		t.check(false, "reviewed channels: SDF and waypoints load")
+		return
+	var on_land: Array[String] = []
+	var count := 0
+	for e in wp["edges"]:
+		if e.get("river", false):
+			continue
+		count += 1
+		var a: Array = wp["nodes"][e["a"]]
+		var b: Array = wp["nodes"][e["b"]]
+		# samples at most half a 4K pixel apart, so a one-pixel block is not skipped
+		var span := Vector2((b[1] - a[1]) / 360.0 * img4.get_width(), (b[0] - a[0]) / 180.0 * img4.get_height()).length()
+		var steps := maxi(8, ceili(span * 2.0))
+		for i in steps + 1:
+			var f := float(i) / steps
+			if _dist_px(img4, lerpf(a[0], b[0], f), lerpf(a[1], b[1], f)) > 0.5:
+				on_land.append("%s>%s@%.2f" % [e["a"], e["b"], f])
+	t.check(count > 20 and on_land.is_empty(), "%d reviewed sea edges drawn as water (4K) %s" % [count, on_land])
 
 
 func _pixel(img: Image, lat: float, lon: float) -> Color:
